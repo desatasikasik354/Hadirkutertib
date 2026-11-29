@@ -1,0 +1,1291 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<base target="_top">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HADIRKUTERTIB — Desa Indihiang</title>
+<link rel="icon" href="https://drive.google.com/thumbnail?id=1Si-X7uVze3rfZNkYGe9PuV8q71MfHPrK&sz=w500">
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root {
+--deep:#042f24;
+--green:#065f46;
+--gold:#d4af37;
+--goldlight:#f5df94;
+--cream:#f7f4eb
+}
+* {
+box-sizing:border-box
+}
+body {
+margin:0;
+background:var(--cream);
+font-family:'Plus Jakarta Sans',Arial,sans-serif;
+color:#142c24;
+min-height:100vh
+}
+.islamic-header {
+background:linear-gradient(135deg,#042f24,#065f46,#0f3f31);
+color:#fff;
+padding:26px 14px 30px;
+border-bottom:3px solid var(--gold);
+border-radius:0 0 24px 24px;
+text-align:center
+}
+.brand-logo {
+width:100px;
+height:100px;
+object-fit:contain;
+border-radius:50%;
+border:2px solid var(--gold);
+background:white;
+padding:4px
+}
+.brand-title {
+font-family:Cinzel,serif;
+color:var(--goldlight);
+font-weight:800;
+letter-spacing:2px;
+margin:8px 0
+}
+.brand-arabic {
+font:700 22px serif;
+color:var(--goldlight);
+direction:rtl
+}
+.main-container {
+max-width:1060px;
+margin:22px auto;
+padding:0 14px
+}
+.app-card {
+background:#fff;
+border:1px solid #e4d6a6;
+border-radius:17px;
+padding:20px;
+margin-bottom:17px;
+box-shadow:0 6px 20px #042f2410
+}
+.section-heading {
+font-weight:800;
+color:var(--deep)
+}
+.btn-main {
+background:linear-gradient(135deg,var(--deep),var(--green));
+color:white;
+border:1px solid var(--gold);
+font-weight:700;
+border-radius:11px;
+padding:11px 16px
+}
+.btn-main:hover {
+color:var(--goldlight)
+}
+.form-control,.form-select {
+border-radius:10px;
+padding:10px
+}
+.hidden {
+display:none!important
+}
+.status-message {
+display:none;
+margin-top:12px;
+padding:12px;
+border-radius:10px
+}
+.metric {
+border-left:5px solid var(--gold);
+min-height:100px
+}
+.metric h2 {
+color:var(--green);
+font-weight:800
+}
+.table thead th {
+background:var(--deep);
+color:var(--goldlight);
+white-space:nowrap
+}
+.nav-pills .nav-link {
+color:var(--deep);
+font-weight:700
+}
+.nav-pills .nav-link.active {
+background:var(--deep);
+color:var(--goldlight)
+}
+.scan-toast {
+position:fixed;
+right:15px;
+top:15px;
+z-index:9999;
+max-width:380px;
+display:none
+}
+footer {
+text-align:center;
+color:#667;
+padding:22px;
+font-size:12px
+}
+/* Kalender Styling */
+.calendar-grid {
+display: grid;
+grid-template-columns: repeat(7, 1fr);
+gap: 5px;
+text-align: center;
+}
+.calendar-day-header {
+font-weight: bold;
+background: var(--deep);
+color: var(--goldlight);
+padding: 6px;
+border-radius: 6px;
+}
+.calendar-day {
+min-height: 75px;
+background: #f8fafc;
+border: 1px solid #cbd5e1;
+border-radius: 8px;
+padding: 4px;
+cursor: pointer;
+position: relative;
+}
+.calendar-day:hover {
+background: #e2e8f0;
+}
+.calendar-day .day-num {
+font-weight: bold;
+font-size: 13px;
+}
+.calendar-event-badge {
+background: var(--green);
+color: white;
+font-size: 10px;
+border-radius: 4px;
+padding: 2px 4px;
+margin-top: 2px;
+white-space: nowrap;
+overflow: hidden;
+text-overflow: ellipsis;
+display: block;
+}
+</style>
+</head>
+<body>
+<div id="scanToast" class="scan-toast alert alert-success shadow">
+<b id="scanToastTitle">Informasi</b>
+<div id="scanToastBody"></div>
+</div>
+<header class="islamic-header">
+<img class="brand-logo" src="https://drive.google.com/thumbnail?id=1Si-X7uVze3rfZNkYGe9PuV8q71MfHPrK&sz=w500" alt="Logo HADIRKUTERTIB">
+<h2 class="brand-title">HADIRKUTERTIB</h2>
+<div class="brand-arabic">أَنْتُمْ شُهَدَاءُ اللَّهِ فِي الْأَرْضِ</div>
+<div>Digital Attendance Management System • Desa Indihiang</div>
+<div id="tanggalJamRealtime" class="small mt-2"></div>
+</header>
+<div class="main-container">
+<ul class="nav nav-pills nav-fill gap-2 mb-3" id="mainTabs">
+<li class="nav-item">
+<button class="nav-link active" data-bs-toggle="pill" data-bs-target="#tabPetugas">Petugas</button>
+</li>
+<li class="nav-item">
+<button class="nav-link" data-bs-toggle="pill" data-bs-target="#tabIzin">Izin / Sakit</button>
+</li>
+<li class="nav-item">
+<button class="nav-link" data-bs-toggle="pill" data-bs-target="#tabJadwal">Jadwal Amrin Jami'</button>
+</li>
+<li class="nav-item">
+<button class="nav-link" data-bs-toggle="pill" data-bs-target="#tabDashboard" onclick="loadDashboard()">Dashboard & Rekap</button>
+</li>
+</ul>
+
+<div class="tab-content">
+<!-- TAB PETUGAS -->
+<section class="tab-pane fade show active" id="tabPetugas">
+<div class="app-card" id="eventCard">
+<h5 class="section-heading"><i class="bi bi-calendar-event"></i> Pilih Kegiatan</h5>
+<p class="text-muted small">Pilih kegiatan terlebih dahulu sebelum membuka akses PIN petugas.</p>
+<label class="form-label fw-semibold">Tingkat Kegiatan</label>
+<select id="eventLevel" class="form-select mb-3" onchange="updateEventKinds()">
+<option value="">Pilih tingkat kegiatan</option>
+<option>Kelompok</option>
+<option>Desa</option>
+</select>
+<div id="eventKindWrap" class="hidden">
+<label class="form-label fw-semibold">Jenis Kegiatan Desa</label>
+<select id="eventKind" class="form-select mb-3" onchange="updateEventNames()">
+<option value="">Pilih jenis kegiatan</option>
+</select>
+</div>
+<label class="form-label fw-semibold">Nama Acara</label>
+<select id="eventName" class="form-select" onchange="renderEventSelection()">
+<option value="">Pilih nama acara</option>
+</select>
+<div id="eventHint" class="small text-success mt-2"></div>
+</div>
+
+<div class="app-card" id="pinLockCard">
+<h5 class="section-heading" id="pinLockTitle"><i class="bi bi-shield-lock"></i> Akses Petugas Terkunci</h5>
+<div id="pinRoleHint" class="small text-muted mb-2"></div>
+<label class="form-label" id="pinInputLabel">PIN Petugas</label>
+<input id="staffPinInput" type="password" class="form-control mb-3" placeholder="Masukkan PIN" onkeydown="if(event.key==='Enter')unlockStaffSession()">
+<button id="btnUnlockPin" class="btn btn-main w-100" onclick="unlockStaffSession()">BUKA AKSES PETUGAS</button>
+<div id="pinMessage" class="status-message"></div>
+</div>
+
+<div class="app-card hidden" id="staffWorkspaceCard">
+<div class="d-flex justify-content-between align-items-center gap-2 flex-wrap">
+<div>
+<h5 class="section-heading">Absensi Petugas</h5>
+<span class="badge text-bg-success" id="activeEventBadge"></span>
+</div>
+<button class="btn btn-outline-danger btn-sm" onclick="lockStaffSession('Keluar dari mode petugas.')">Keluar</button>
+</div>
+<div class="alert alert-warning small mt-3">Scanner QR eksternal hanya memproses ID jamaah tetap. Pastikan acara yang dipilih sudah benar.</div>
+<button class="btn btn-main w-100 py-3" onclick="openExternalQrScanner()">
+<i class="bi bi-qr-code-scan"></i> BUKA SCANNER EKSTERNAL
+</button>
+<div id="staffMessage" class="status-message"></div>
+<hr>
+<h6 class="fw-bold">Absensi Manual</h6>
+<label class="form-label">Jenis Peserta</label>
+<select id="participantType" class="form-select mb-2" onchange="updateParticipantList()">
+<option value="jamaah">Jamaah Tetap</option>
+<option value="tamu">Tamu</option>
+</select>
+
+<!-- Field Pencarian Nama Berdasarkan Huruf Awal -->
+<div style="position: relative; margin-bottom: 12px;">
+<label class="form-label fw-semibold">Cari Nama (Huruf Awal)</label>
+<input
+id="staffSearch"
+class="form-control"
+placeholder="Ketik huruf awal nama..."
+autocomplete="off"
+oninput="filterParticipantByPrefix()"
+>
+<div
+id="staffSearchDropdown"
+style="
+display: none;
+position: absolute;
+left: 0;
+right: 0;
+top: 100%;
+background: #ffffff;
+border: 1px solid #cbd5e1;
+max-height: 200px;
+overflow-y: auto;
+z-index: 1000;
+box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+border-radius: 0 0 8px 8px;
+"
+></div>
+</div>
+
+<!-- Keterangan Kolom yang Terisi Otomatis (Format Baru Spesifikasi 2) -->
+<div class="row g-2 mt-2">
+<div class="col-md-4">
+<label class="form-label">1) Nama</label>
+<input id="staffName" class="form-control" readonly>
+</div>
+<div class="col-md-4">
+<label class="form-label">2) ID Jamaah</label>
+<input id="staffId" class="form-control" readonly>
+</div>
+<div class="col-md-4">
+<label class="form-label">3) Jenis Kelamin</label>
+<input id="staffGender" class="form-control" readonly>
+</div>
+<div class="col-md-6 mt-2">
+<label class="form-label">4) Kelompok</label>
+<input id="staffGroup" class="form-control" readonly>
+</div>
+<div class="col-md-6 mt-2">
+<label class="form-label">5) Dapukan</label>
+<input id="staffDapukan" class="form-control" readonly>
+</div>
+</div>
+
+<button id="btnSubmitManual" class="btn btn-main w-100 mt-3" onclick="submitManualAttendance()" disabled>
+CATAT HADIR MANUAL
+</button>
+<div class="border rounded-3 p-3 mt-4">
+<h6 class="fw-bold">Daftarkan Tamu Baru</h6>
+<p class="small text-muted">Identitas tamu disimpan permanen dan dapat dipilih kembali pada kegiatan berikutnya.</p>
+<label class="form-label">Nama Tamu</label>
+<input id="newGuestName" class="form-control mb-2">
+<label class="form-label">Jenis Kelamin</label>
+<select id="newGuestGender" class="form-select mb-2">
+<option value="">Pilih</option>
+<option value="L">Laki-laki</option>
+<option value="P">Perempuan</option>
+</select>
+<label class="form-label">Asal Desa</label>
+<input id="newGuestVillage" class="form-control mb-2">
+<label class="form-label">Keterangan</label>
+<input id="newGuestNote" class="form-control mb-2">
+<button class="btn btn-outline-success w-100" onclick="registerGuest()">SIMPAN DATA TAMU</button>
+<div id="guestMessage" class="status-message"></div>
+</div>
+</div>
+</section>
+
+<!-- TAB IZIN / SAKIT (Spesifikasi 1: Pembaruan Form Perizinan) -->
+<section class="tab-pane fade" id="tabIzin">
+<div class="app-card"><div id="izinLockBox" class="border rounded-3 p-3 bg-light hidden">
+<h6 class="fw-bold text-danger"><i class="bi bi-lock-fill"></i> Akses Izin / Sakit Terkunci</h6>
+<p class="small text-muted mb-2">Masukkan PIN izin untuk membuka menu dan link perizinan.</p>
+<input
+id="izinPinInput"
+type="password"
+class="form-control mb-2"
+placeholder="Masukkan PIN izin"
+onkeydown="if(event.key==='Enter')unlockIzinTab()"
+>
+<button type="button" class="btn btn-main w-100" onclick="unlockIzinTab()">BUKA AKSES IZIN</button>
+<div id="izinLockMessage" class="status-message"></div>
+</div>
+
+<div id="izinFormContent" class="hidden">
+<h5 class="section-heading">Form Perizinan Mandiri</h5>
+<div class="alert alert-info small">Pilih tingkatan, jenis kegiatan, serta acara sebelum mengisi perizinan jamaah.</div>
+
+<label class="form-label fw-semibold">Tingkat Kegiatan</label>
+<select id="izinLevel" class="form-select mb-3" onchange="updateIzinKinds()">
+<option value="">Pilih tingkat kegiatan</option>
+<option value="Kelompok">Kelompok</option>
+<option value="Desa">Desa</option>
+</select>
+
+<div id="izinKindWrap" class="mb-3 hidden">
+<label class="form-label fw-semibold">Jenis Kegiatan</label>
+<select id="izinKind" class="form-select" onchange="updateIzinNames()">
+<option value="">Pilih jenis kegiatan</option>
+</select>
+</div>
+
+<div class="mb-3">
+<label class="form-label fw-semibold">Pilih Acara</label>
+<select id="izinEventName" class="form-select">
+<option value="">Pilih acara terlebih dahulu</option>
+</select>
+</div>
+
+<hr>
+
+<!-- Input Nama Autocomplete / Rekomendasi -->
+<div style="position: relative; margin-bottom: 12px;">
+<label class="form-label fw-semibold">Nama Jamaah (Ketik Huruf Awal)</label>
+<input
+id="izinSearch"
+class="form-control"
+placeholder="Ketik nama jamaah..."
+autocomplete="off"
+oninput="filterIzinParticipantByPrefix()"
+>
+<div
+id="izinSearchDropdown"
+style="
+display: none;
+position: absolute;
+left: 0;
+right: 0;
+top: 100%;
+background: #ffffff;
+border: 1px solid #cbd5e1;
+max-height: 200px;
+overflow-y: auto;
+z-index: 1000;
+box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+border-radius: 0 0 8px 8px;
+"
+></div>
+</div>
+
+<!-- Auto-fill Fields Jamaah -->
+<div class="row g-2 mt-2 mb-3">
+<div class="col-md-4">
+<label class="form-label">ID Jamaah</label>
+<input id="izinId" class="form-control" readonly>
+</div>
+<div class="col-md-4">
+<label class="form-label">Nama Lengkap</label>
+<input id="izinName" class="form-control" readonly>
+</div>
+<div class="col-md-4">
+<label class="form-label">Jenis Kelamin</label>
+<input id="izinGender" class="form-control" readonly>
+</div>
+<div class="col-md-6 mt-2">
+<label class="form-label">Kelompok</label>
+<input id="izinGroup" class="form-control" readonly>
+</div>
+<div class="col-md-6 mt-2">
+<label class="form-label">Dapukan</label>
+<input id="izinDapukan" class="form-control" readonly>
+</div>
+</div>
+
+<label class="form-label mt-2">Status Perizinan</label>
+<select id="izinStatus" class="form-select">
+<option>Izin</option>
+<option>Sakit</option>
+</select>
+<label class="form-label mt-3">Alasan / Keterangan</label>
+<textarea id="izinReason" class="form-control" rows="3" maxlength="500"></textarea>
+<hr>
+<h6 class="fw-bold">Shodaqoh (Opsional)</h6>
+<label class="form-label">Nominal / Keterangan Shodaqoh</label>
+<input id="izinShodaqoh" class="form-control" placeholder="Kosongkan jika tidak ada">
+<label class="form-label mt-2">Cara Penyetoran</label>
+<select id="izinCara" class="form-select">
+<option value="">Tidak ada / belum disetor</option>
+<option>Titip ke Ulil Amri kelompok</option>
+<option>Transfer ke rekening KU DESA</option>
+</select>
+<div class="small text-muted mt-2">Transfer BSI: 7115091179 a.n. SUGIYANTORO</div>
+<button class="btn btn-main w-100 mt-4" onclick="submitPermission()">KLIK IZIN</button>
+<div id="izinMessage" class="status-message"></div>
+</div>
+</div>
+</section>
+
+<!-- TAB JADWAL AMRIN JAMI' (Spesifikasi 4: Menu Baru) -->
+<section class="tab-pane fade" id="tabJadwal">
+<div class="app-card">
+<h5 class="section-heading"><i class="bi bi-calendar-check"></i> Jadwal Amrin Jami'</h5>
+<label class="form-label fw-semibold">Pilih Wilayah Jadwal</label>
+<select id="amrinRegionSelect" class="form-select mb-3" onchange="onAmrinRegionChange()">
+<option value="">-- Pilih Wilayah --</option>
+<option value="Desa Indihiang">Jadwal Amrin Jami' Desa Indihiang</option>
+<optgroup label="Jadwal Amrin Jami' Kelompok">
+<option value="Panyingkiran">Kelompok Panyingkiran</option>
+<option value="Bungursari">Kelompok Bungursari</option>
+<option value="Cihideung">Kelompok Cihideung</option>
+<option value="Cilembang">Kelompok Cilembang</option>
+<option value="Linggajaya">Kelompok Linggajaya</option>
+<option value="Cilamajang">Kelompok Cilamajang</option>
+</optgroup>
+</select>
+
+<div class="alert alert-info small mb-3">Jadwal Desa dan enam kelompok dapat dilihat oleh seluruh pengunjung. PIN hanya diperlukan untuk menambah, mengubah, atau menghapus jadwal.</div>
+
+<!-- Modul Kalender Jadwal -->
+<div id="amrinCalendarCard" class="hidden mt-3">
+<div class="d-flex justify-content-between align-items-center mb-3">
+<h6 class="fw-bold text-success mb-0" id="amrinActiveRegionTitle">Jadwal: -</h6>
+<button class="btn btn-sm btn-outline-secondary" onclick="changeMonth(-1)"><i class="bi bi-chevron-left"></i></button>
+<span class="fw-bold" id="calendarMonthYear"></span>
+<button class="btn btn-sm btn-outline-secondary" onclick="changeMonth(1)"><i class="bi bi-chevron-right"></i></button>
+</div>
+
+<div class="calendar-grid mb-2">
+<div class="calendar-day-header">Min</div>
+<div class="calendar-day-header">Sen</div>
+<div class="calendar-day-header">Sel</div>
+<div class="calendar-day-header">Rab</div>
+<div class="calendar-day-header">Kam</div>
+<div class="calendar-day-header">Jum</div>
+<div class="calendar-day-header">Sab</div>
+</div>
+<div id="calendarDays" class="calendar-grid"></div>
+</div>
+</div>
+</section>
+
+<!-- TAB DASHBOARD & REKAP -->
+<section class="tab-pane fade" id="tabDashboard">
+<div class="app-card">
+<div class="d-flex justify-content-between align-items-center">
+<h5 class="section-heading">Dashboard Kehadiran</h5>
+<button class="btn btn-outline-success" onclick="loadDashboard()">Refresh</button>
+</div>
+<div id="dashboardDate" class="small text-muted"></div>
+</div>
+<div class="row g-2">
+<div class="col-6 col-md-3">
+<div class="app-card metric">
+<div>Total Jamaah</div>
+<h2 id="mTotal">0</h2>
+</div>
+</div>
+<div class="col-6 col-md-3">
+<div class="app-card metric">
+<div>Hadir</div>
+<h2 id="mHadir">0</h2>
+</div>
+</div>
+<div class="col-6 col-md-3">
+<div class="app-card metric">
+<div>Izin</div>
+<h2 id="mIzin">0</h2>
+</div>
+</div>
+<div class="col-6 col-md-3">
+<div class="app-card metric">
+<div>Sakit</div>
+<h2 id="mSakit">0</h2>
+</div>
+</div>
+</div>
+<div class="app-card">
+<h6 class="fw-bold">Rekap Per Jenjang</h6>
+<div class="table-responsive">
+<table class="table table-bordered table-sm">
+<thead>
+<tr>
+<th>Jenjang</th>
+<th>Total</th>
+<th>Hadir</th>
+<th>Izin</th>
+<th>Sakit</th>
+<th>Tanpa Ket.</th>
+<th>%</th>
+</tr>
+</thead>
+<tbody id="jenjangTable"></tbody>
+</table>
+</div>
+</div>
+<div class="app-card">
+<h6 class="fw-bold">Rekap Per Kelompok</h6>
+<div class="table-responsive">
+<table class="table table-bordered table-sm">
+<thead>
+<tr>
+<th>Kelompok</th>
+<th>Total</th>
+<th>Hadir</th>
+<th>Izin</th>
+<th>Sakit</th>
+<th>Tanpa Ket.</th>
+<th>%</th>
+</tr>
+</thead>
+<tbody id="groupTable"></tbody>
+</table>
+</div>
+</div>
+
+<!-- Rekap Acara Hari Ini (Spesifikasi 3: Fix Filter Acara) -->
+<div class="app-card">
+<h6 class="fw-bold">Rekap Acara Hari Ini</h6>
+<label class="form-label">Tingkat</label>
+<select id="dashLevel" class="form-select" onchange="updateDashEvents()">
+<option value="Kelompok">Kelompok</option>
+<option value="Desa">Desa</option>
+</select>
+<div id="dashKindWrap" class="hidden">
+<label class="form-label mt-2">Jenis Kegiatan</label>
+<select id="dashKind" class="form-select" onchange="updateDashEvents()"></select>
+</div>
+<label class="form-label mt-2">Acara</label>
+<select id="dashEvent" class="form-select"></select>
+<button class="btn btn-main w-100 mt-2" onclick="loadEventDashboard()">Tampilkan Rekap Acara</button>
+<div id="eventDashboardResult" class="mt-3"></div>
+</div>
+<div class="app-card">
+<h6 class="fw-bold">Rekap Absensi Perorangan</h6>
+<label class="form-label">Jenis Peserta</label>
+<select id="recapType" class="form-select" onchange="updateRecapOptions()">
+<option value="jamaah">Jamaah Tetap</option>
+<option value="tamu">Tamu</option>
+</select>
+<label class="form-label mt-2">Cari Peserta</label>
+<input id="recapSearch" class="form-control" list="recapOptions" placeholder="Nama atau ID">
+<datalist id="recapOptions"></datalist>
+<button class="btn btn-main w-100 mt-2" onclick="loadPersonalRecap()">Tampilkan Riwayat</button>
+<div id="personalRecapResult" class="mt-3"></div>
+</div>
+</section>
+</div>
+</div>
+
+<!-- Modal Input / Detail Jadwal Amrin Jami' -->
+<div class="modal fade" id="amrinScheduleModal" tabindex="-1">
+<div class="modal-dialog">
+<div class="modal-content">
+<div class="modal-header bg-success text-white">
+<h5 class="modal-title" id="amrinModalTitle">Jadwal Acara</h5>
+<button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+</div>
+<div class="modal-body">
+<div id="amrinExistingEvents" class="mb-3"></div>
+<hr>
+<h6 class="fw-bold" id="amrinFormHeading">Tambah Jadwal Baru</h6>
+<input type="hidden" id="amrinModalSelectedDate"><input type="hidden" id="amrinModalScheduleId">
+<label class="form-label">Tingkat Kegiatan</label>
+<select id="amrinModalLevel" class="form-select mb-2" onchange="updateAmrinModalEvents()">
+<option value="Kelompok">Kelompok</option>
+<option value="Desa">Desa</option>
+</select>
+<div id="amrinModalKindWrap" class="mb-2 hidden">
+<label class="form-label">Jenis Kegiatan</label>
+<select id="amrinModalKind" class="form-select" onchange="updateAmrinModalEvents()"></select>
+</div>
+<label class="form-label">Nama Acara</label>
+<select id="amrinModalEvent" class="form-select mb-2"></select>
+<div class="row g-2"><div class="col-6"><label class="form-label">Waktu Mulai</label><input id="amrinModalStart" type="time" class="form-control"></div><div class="col-6"><label class="form-label">Waktu Selesai</label><input id="amrinModalEnd" type="time" class="form-control"></div></div>
+<label class="form-label mt-2">Materi</label><input id="amrinModalMateri" class="form-control mb-2" placeholder="Materi acara">
+<label class="form-label">Keterangan Tambahan</label><input id="amrinModalNote" class="form-control mb-2" placeholder="Contoh: Tempat di Masjid Al-Ikhlas">
+</div>
+<div class="modal-footer">
+<button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Tutup</button>
+<button type="button" class="btn btn-main" onclick="saveAmrinSchedule()">Simpan Jadwal</button>
+</div>
+</div>
+</div>
+</div>
+
+<footer>
+<b>HADIRKUTERTIB</b> — Digital Attendance Management System • Desa Indihiang<br>Sistem Informasi Kehadiran Jamaah
+</footer>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+// Lapisan kompatibilitas RPC melalui API same-origin Vercel.
+const gas = (() => {
+  function invoke(action, args, success, failure) {
+    const request = fetch('/api/gas', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action, args }),
+      keepalive: action === 'logoutStaff'
+    }).then(async response => {
+      let payload;
+      try { payload = await response.json(); }
+      catch (_) { throw new Error('Respons server tidak dapat dibaca. Periksa konfigurasi Vercel dan Apps Script.'); }
+      if (!response.ok || !payload || payload.ok !== true) {
+        throw new Error((payload && payload.error) || 'Permintaan ke server gagal.');
+      }
+      return payload.result;
+    });
+    if (typeof success === 'function' || typeof failure === 'function') {
+      request.then(value => { if (typeof success === 'function') success(value); })
+        .catch(error => {
+          if (typeof failure === 'function') failure({ message: error.message || String(error) });
+          else console.error(error);
+        });
+    } else {
+      request.catch(error => console.error('HADIRKUTERTIB API:', error));
+    }
+    return request;
+  }
+  function runner(success, failure) {
+    return new Proxy({}, {
+      get(_target, property) {
+        if (property === 'withSuccessHandler') return callback => runner(callback, failure);
+        if (property === 'withFailureHandler') return callback => runner(success, callback);
+        if (property === 'then') return undefined;
+        return (...args) => invoke(String(property), args, success, failure);
+      }
+    });
+  }
+  return { run: runner() };
+})();
+
+const INITIAL_PAGE = (new URLSearchParams(window.location.search).get('page') === 'izin') ? 'izin' : 'petugas', EXTERNAL_SCANNER_ORIGIN = 'https://desatasikasik354.github.io', EXTERNAL_SCANNER_URL = 'https://desatasikasik354.github.io/scanner-absensi-pengajian/', TIMEOUT = 10 * 60 * 1000;
+const KEY = { TOKEN: 'hadirkutertib_staff_token', LAST: 'hadirkutertib_staff_last_active' };
+let jamaahData = [], tamuData = [], selectedStaff = null, selectedPermission = null, scannerWindowRef = null, events = null, eventContext = null, sessionTimer = null, isProcessingScan = false;
+let izinUnlockedSession = '';
+let izinAccessType = INITIAL_PAGE === 'izin' ? 'link' : 'menu';
+
+// Variabel Pendukung Jadwal Amrin
+let currentCalDate = new Date();
+let amrinUnlockedRegion = '';
+let amrinEventsData = [];
+
+function $(id) { return document.getElementById(id); }
+function msg(id, text, ok) { const e = $(id); e.style.display = 'block'; e.className = 'status-message alert ' + (ok ? 'alert-success' : 'alert-danger'); e.textContent = text; }
+function hide(id) { $(id).style.display = 'none'; }
+function clock() { const d = new Date(); $('tanggalJamRealtime').textContent = d.toLocaleString('id-ID', { timeZone: 'Asia/Jakarta', dateStyle: 'full', timeStyle: 'medium' }) + ' WIB'; }
+function token() { return sessionStorage.getItem(KEY.TOKEN) || localStorage.getItem(KEY.TOKEN) || ''; }
+function expired() { const t = token(), last = +(sessionStorage.getItem(KEY.LAST) || localStorage.getItem(KEY.LAST) || 0); return !t || !last || Date.now() - last > TIMEOUT; }
+function touch() { if (!token()) return; const n = String(Date.now()); sessionStorage.setItem(KEY.LAST, n); localStorage.setItem(KEY.LAST, n); }
+
+function isCurrentEventPiket() {
+return !!(eventContext && String(eventContext.jenisKegiatan || '').trim().toLowerCase() === 'piket');
+}
+
+function syncPinPromptUI() {
+const piket = isCurrentEventPiket();
+const titleEl = $('pinLockTitle');
+const labelEl = $('pinInputLabel');
+const inputEl = $('staffPinInput');
+const btnEl = $('btnUnlockPin');
+const hintEl = $('pinRoleHint');
+
+if (titleEl) {
+titleEl.innerHTML = piket
+? '<i class="bi bi-shield-lock"></i> Akses Piket Terkunci'
+: '<i class="bi bi-shield-lock"></i> Akses Petugas Terkunci';
+}
+if (labelEl) labelEl.textContent = piket ? 'PIN Piket' : 'PIN Petugas';
+if (inputEl) inputEl.placeholder = piket ? 'Masukkan PIN Piket' : 'Masukkan PIN Petugas';
+if (btnEl) btnEl.textContent = piket ? 'BUKA AKSES PIKET' : 'BUKA AKSES PETUGAS';
+if (hintEl) {
+hintEl.textContent = piket
+? 'Kegiatan Piket aktif: gunakan PIN khusus Piket.'
+: 'Kegiatan Absen Petugas aktif: gunakan PIN Petugas.';
+}
+}
+
+function renderLock() {
+const locked = expired();
+$('pinLockCard').classList.toggle('hidden', !locked);
+$('staffWorkspaceCard').classList.toggle('hidden', locked);
+syncPinPromptUI();
+}
+
+function lockStaffSession(reason, backend = true) { const t = token(); sessionStorage.removeItem(KEY.TOKEN); sessionStorage.removeItem(KEY.LAST); localStorage.removeItem(KEY.TOKEN); localStorage.removeItem(KEY.LAST); renderLock(); if (backend && t) gas.run.logoutStaff(t); if (reason) msg('pinMessage', reason, false); }
+
+function unlockStaffSession() {
+if (!eventContext) { msg('pinMessage', 'Pilih tingkat kegiatan dan nama acara terlebih dahulu.', false); return; }
+const b = $('btnUnlockPin'), p = $('staffPinInput').value.trim();
+if (!p) { msg('pinMessage', 'PIN wajib diisi.', false); return; }
+
+const piket = isCurrentEventPiket();
+const rpcName = piket ? 'verifyPiketPin' : 'verifyStaffPin';
+
+b.disabled = true;
+gas.run.withSuccessHandler(r => {
+b.disabled = false; $('staffPinInput').value = '';
+sessionStorage.setItem(KEY.TOKEN, r.token); localStorage.setItem(KEY.TOKEN, r.token);
+touch(); renderLock();
+$('activeEventBadge').textContent = eventContext.namaAcara + (piket ? ' (PIKET)' : '');
+msg('staffMessage', (piket ? 'Akses piket' : 'Akses petugas') + ' terbuka. Sesi aktif 10 menit.', true);
+}).withFailureHandler(e => { b.disabled = false; msg('pinMessage', e.message, false); })[rpcName](p);
+}
+
+function loadEvents() { gas.run.withSuccessHandler(x => { events = x; updateEventKinds(); updateIzinKinds(); updateDashEvents(); }).withFailureHandler(e => msg('pinMessage', e.message, false)).getEventOptions(); }
+
+function updateEventKinds() { if (!events) return; const level = $('eventLevel').value, wrap = $('eventKindWrap'), kind = $('eventKind'), name = $('eventName'); wrap.classList.toggle('hidden', level !== 'Desa'); kind.innerHTML = '<option value="">Pilih jenis kegiatan</option>'; name.innerHTML = '<option value="">Pilih nama acara</option>'; if (level === 'Kelompok') { Object.keys(events.kelompok.reduce((a, x) => (a[x] = 1, a), {})).forEach(x => name.add(new Option(x, x))); } else if (level === 'Desa') { events.desa.forEach(x => kind.add(new Option(x, x))); } eventContext = null; renderLock(); }
+function updateEventNames() { if (!events) return; const k = $('eventKind').value, n = $('eventName'); n.innerHTML = '<option value="">Pilih nama acara</option>'; Object.keys((events.desaAcara || {})[k] || {}).forEach(x => n.add(new Option(x, x))); eventContext = null; }
+function renderEventSelection() { const level = $('eventLevel').value, kind = level === 'Kelompok' ? 'Pengajian' : $('eventKind').value, name = $('eventName').value; if (!level || !name) { eventContext = null; $('eventHint').textContent = ''; syncPinPromptUI(); return; } eventContext = { tingkatKegiatan: level, jenisKegiatan: kind, namaAcara: name }; $('eventHint').textContent = 'Acara dipilih: ' + name + '. Kelayakan peserta akan divalidasi oleh server.'; renderLock(); }
+
+/* --- SPESIFIKASI 1: FORM PERIZINAN DROPDOWN ACARA --- */
+function updateIzinKinds() {
+if (!events) return;
+const level = $('izinLevel').value;
+const wrap = $('izinKindWrap');
+const kind = $('izinKind');
+const name = $('izinEventName');
+
+wrap.classList.toggle('hidden', level !== 'Desa');
+kind.innerHTML = '<option value="">Pilih jenis kegiatan</option>';
+name.innerHTML = '<option value="">Pilih nama acara</option>';
+
+if (level === 'Kelompok') {
+events.kelompok.forEach(x => name.add(new Option(x, x)));
+} else if (level === 'Desa') {
+events.desa.forEach(x => kind.add(new Option(x, x)));
+}
+}
+
+function updateIzinNames() {
+if (!events) return;
+const k = $('izinKind').value;
+const n = $('izinEventName');
+n.innerHTML = '<option value="">Pilih nama acara</option>';
+Object.keys((events.desaAcara || {})[k] || {}).forEach(x => n.add(new Option(x, x)));
+}
+
+/* --- PENGUNCIAN MENU DAN LINK IZIN/SAKIT --- */
+function renderIzinAccess(locked, message) {
+const lockBox = $('izinLockBox');
+const formBox = $('izinFormContent');
+if (lockBox) lockBox.classList.toggle('hidden', !locked);
+if (formBox) formBox.classList.toggle('hidden', !!locked);
+if (locked) {
+  if ($('izinPinInput')) $('izinPinInput').disabled = false;
+  if (message) msg('izinLockMessage', message, false);
+} else {
+  if ($('izinPinInput')) $('izinPinInput').value = '';
+  hide('izinLockMessage');
+}
+}
+
+function checkIzinAccess() {
+  // Selalu baca status terbaru dari Script Properties, baik dari menu maupun URL ?page=izin.
+  gas.run
+    .withSuccessHandler(status => {
+      const locked = !status || status.locked !== false;
+      if (!locked) {
+        izinUnlockedSession = '';
+        renderIzinAccess(false);
+        return;
+      }
+      if (!status.hasPin) {
+        izinUnlockedSession = '';
+        renderIzinAccess(true, 'Akses sedang terkunci, tetapi PIN izin belum diatur. Atur PIN melalui menu ABSENSI PENGAJIAN di Spreadsheet.');
+        return;
+      }
+      if (izinUnlockedSession) {
+        gas.run
+          .withSuccessHandler(result => {
+            if (result && result.valid) renderIzinAccess(false);
+            else {
+              izinUnlockedSession = '';
+              renderIzinAccess(true, 'Sesi izin berakhir. Masukkan PIN kembali.');
+            }
+          })
+          .withFailureHandler(() => {
+            izinUnlockedSession = '';
+            renderIzinAccess(true, 'Sesi izin tidak dapat diverifikasi. Masukkan PIN kembali.');
+          })
+          .checkPermissionSession(izinUnlockedSession, izinAccessType);
+      } else {
+        renderIzinAccess(true);
+      }
+    })
+    .withFailureHandler(err => {
+      izinUnlockedSession = '';
+      renderIzinAccess(true, 'Tidak dapat memeriksa status kunci: ' + (err.message || 'kesalahan server'));
+    })
+    .getPermissionAccessStatus(izinAccessType);
+}
+
+function unlockIzinTab() {
+  const pin = String($('izinPinInput').value || '').trim();
+  if (!pin) {
+    msg('izinLockMessage', 'Masukkan PIN izin terlebih dahulu.', false);
+    return;
+  }
+  const button = $('izinLockBox').querySelector('button');
+  button.disabled = true;
+  gas.run
+    .withSuccessHandler(result => {
+      button.disabled = false;
+      $('izinPinInput').value = '';
+      izinUnlockedSession = result.token || '';
+      renderIzinAccess(false);
+      msg('izinLockMessage', result.message || 'Akses izin berhasil dibuka.', true);
+    })
+    .withFailureHandler(err => {
+      button.disabled = false;
+      izinUnlockedSession = '';
+      msg('izinLockMessage', err.message || 'PIN izin tidak benar.', false);
+    })
+    .unlockPermissionAccess(pin, izinAccessType);
+}
+
+function loadPeople() {
+gas.run.withSuccessHandler(d => { jamaahData = d || []; fillList('jamaahOptions', jamaahData); updateParticipantList(); updateRecapOptions(); }).getJamaahList();
+gas.run.withSuccessHandler(d => { tamuData = d || []; updateParticipantList(); updateRecapOptions(); }).getTamuList();
+}
+
+function fillList(id, data) { const l = $(id); if (!l) return; l.innerHTML = ''; data.forEach(p => l.add(new Option(p.id + ' - ' + p.nama, p.id + ' - ' + p.nama))); }
+function findIn(data, v) { const s = String(v || '').trim().toLowerCase(); return data.find(p => p.id.toLowerCase() === s || p.nama.toLowerCase() === s || (p.id + ' - ' + p.nama).toLowerCase() === s) || null; }
+
+/* --- SPESIFIKASI 2: PENEPATAN FIELD AUTOFILL PETUGAS --- */
+function updateParticipantList() {
+resetManualFields(true);
+}
+
+function filterParticipantByPrefix() {
+const input = $('staffSearch');
+const dropdown = $('staffSearchDropdown');
+const prefix = input.value.trim().toLowerCase();
+const dataSet = $('participantType').value === 'tamu' ? tamuData : jamaahData;
+
+dropdown.innerHTML = '';
+resetManualFields(false);
+
+if (!prefix) {
+dropdown.style.display = 'none';
+return;
+}
+
+const matches = dataSet
+.filter(item => String(item.nama || '').trim().toLowerCase().startsWith(prefix))
+.slice(0, 10);
+
+if (matches.length === 0) {
+dropdown.style.display = 'none';
+return;
+}
+
+matches.forEach(item => {
+const row = document.createElement('div');
+row.style.padding = '8px 12px';
+row.style.cursor = 'pointer';
+row.style.borderBottom = '1px solid #f1f5f9';
+const detailKelompok = item.kelompok || item.asalDesa || '-';
+row.textContent = `${item.nama} — ${detailKelompok} (${item.id})`;
+
+row.addEventListener('mouseenter', function() { this.style.background = '#e2e8f0'; });
+row.addEventListener('mouseleave', function() { this.style.background = '#ffffff'; });
+row.addEventListener('click', function() {
+selectParticipantItem(item);
+});
+
+dropdown.appendChild(row);
+});
+
+dropdown.style.display = 'block';
+}
+
+function selectParticipantItem(item) {
+selectedStaff = item;
+$('staffSearch').value = item.nama;
+$('staffName').value = item.nama || '';
+$('staffId').value = item.id || '';
+$('staffGender').value = item.jenisKelamin || '-';
+$('staffGroup').value = item.kelompok || item.asalDesa || '';
+$('staffDapukan').value = item.dapukan || '-';
+
+$('staffSearchDropdown').style.display = 'none';
+$('btnSubmitManual').disabled = false;
+}
+
+function resetManualFields(clearSearchInput = true) {
+selectedStaff = null;
+if (clearSearchInput && $('staffSearch')) $('staffSearch').value = '';
+if ($('staffName')) $('staffName').value = '';
+if ($('staffId')) $('staffId').value = '';
+if ($('staffGender')) $('staffGender').value = '';
+if ($('staffGroup')) $('staffGroup').value = '';
+if ($('staffDapukan')) $('staffDapukan').value = '';
+if ($('btnSubmitManual')) $('btnSubmitManual').disabled = true;
+const dropdown = $('staffSearchDropdown');
+if (dropdown) dropdown.style.display = 'none';
+}
+
+/* --- SPESIFIKASI 1: AUTOCOMPLETE NAMA PADA FORM IZIN --- */
+function filterIzinParticipantByPrefix() {
+const input = $('izinSearch');
+const dropdown = $('izinSearchDropdown');
+const prefix = input.value.trim().toLowerCase();
+
+dropdown.innerHTML = '';
+resetIzinFields(false);
+
+if (!prefix) {
+dropdown.style.display = 'none';
+return;
+}
+
+const matches = jamaahData
+.filter(item => String(item.nama || '').trim().toLowerCase().startsWith(prefix))
+.slice(0, 10);
+
+if (matches.length === 0) {
+dropdown.style.display = 'none';
+return;
+}
+
+matches.forEach(item => {
+const row = document.createElement('div');
+row.style.padding = '8px 12px';
+row.style.cursor = 'pointer';
+row.style.borderBottom = '1px solid #f1f5f9';
+row.textContent = `${item.nama} — ${item.kelompok || '-'} (${item.id})`;
+
+row.addEventListener('mouseenter', function() { this.style.background = '#e2e8f0'; });
+row.addEventListener('mouseleave', function() { this.style.background = '#ffffff'; });
+row.addEventListener('click', function() {
+selectIzinParticipantItem(item);
+});
+
+dropdown.appendChild(row);
+});
+
+dropdown.style.display = 'block';
+}
+
+function selectIzinParticipantItem(item) {
+selectedPermission = item;
+$('izinSearch').value = item.nama;
+$('izinId').value = item.id || '';
+$('izinName').value = item.nama || '';
+$('izinGender').value = item.jenisKelamin || '-';
+$('izinGroup').value = item.kelompok || '';
+$('izinDapukan').value = item.dapukan || '-';
+
+$('izinSearchDropdown').style.display = 'none';
+}
+
+function resetIzinFields(clearSearchInput = true) {
+selectedPermission = null;
+if (clearSearchInput && $('izinSearch')) $('izinSearch').value = '';
+if ($('izinId')) $('izinId').value = '';
+if ($('izinName')) $('izinName').value = '';
+if ($('izinGender')) $('izinGender').value = '';
+if ($('izinGroup')) $('izinGroup').value = '';
+if ($('izinDapukan')) $('izinDapukan').value = '';
+const dropdown = $('izinSearchDropdown');
+if (dropdown) dropdown.style.display = 'none';
+}
+
+document.addEventListener('click', function(e) {
+const sIn = $('staffSearch'), sDrop = $('staffSearchDropdown');
+if (sIn && sDrop && !sIn.contains(e.target) && !sDrop.contains(e.target)) sDrop.style.display = 'none';
+
+const iIn = $('izinSearch'), iDrop = $('izinSearchDropdown');
+if (iIn && iDrop && !iIn.contains(e.target) && !iDrop.contains(e.target)) iDrop.style.display = 'none';
+});
+
+function openExternalQrScanner() { if (expired()) { lockStaffSession('Sesi berakhir. Masukkan PIN kembali.'); return; } if (!eventContext) { msg('staffMessage', 'Konteks acara tidak tersedia. Pilih acara kembali.', false); return; } touch(); scannerWindowRef = window.open(EXTERNAL_SCANNER_URL, '_blank'); if (!scannerWindowRef) msg('staffMessage', 'Izinkan pop-up browser untuk membuka scanner.', false); }
+function notifyScan(title, detail, ok) { $('scanToastTitle').textContent = title; $('scanToastBody').textContent = detail; $('scanToast').className = 'scan-toast alert ' + (ok ? 'alert-success' : 'alert-danger'); $('scanToast').style.display = 'block'; setTimeout(() => $('scanToast').style.display = 'none', 4500); if (ok && scannerWindowRef && !scannerWindowRef.closed) scannerWindowRef.postMessage({ type: 'ABSENSI_HADIR_BERHASIL', title, message: detail }, EXTERNAL_SCANNER_ORIGIN); }
+function processExternalScanAttendance(raw) { if (expired()) { lockStaffSession('Sesi berakhir. Masukkan PIN kembali.'); return; } if (!eventContext) { notifyScan('Gagal', 'Pilih acara terlebih dahulu.', false); return; } if (isProcessingScan) return; isProcessingScan = true; gas.run.withSuccessHandler(r => { isProcessingScan = false; touch(); const d = r.nama + ' (' + r.id + ') tercatat hadir di ' + r.acara + ' pukul ' + r.waktu + ' WIB.'; msg('staffMessage', d, true); notifyScan('Berhasil Discan', d, true); if (scannerWindowRef && !scannerWindowRef.closed) scannerWindowRef.close(); scannerWindowRef = null; }).withFailureHandler(e => { isProcessingScan = false; const t = e.message || 'Gagal mencatat.'; msg('staffMessage', t, false); notifyScan('Gagal Mencatat', t, false); if (t.toLowerCase().includes('sesi')) lockStaffSession(t, false); }).submitAttendanceByScan({ token: token(), scannedId: raw, ...eventContext }); }
+window.addEventListener('message', e => { if (e.origin !== EXTERNAL_SCANNER_ORIGIN || !e.data || e.data.type !== 'JAMAAH_QR_SCANNED') return; processExternalScanAttendance(e.data.id); });
+
+function submitManualAttendance() {
+if (expired()) { lockStaffSession('Sesi berakhir.'); return; }
+if (!selectedStaff) { msg('staffMessage', 'Pilih peserta terlebih dahulu.', false); return; }
+if (!eventContext) { msg('staffMessage', 'Pilih acara terlebih dahulu.', false); return; }
+const p = { token: token(), id: selectedStaff.id, tipePeserta: $('participantType').value, kelompok: selectedStaff.kelompok || '', ...eventContext };
+$('btnSubmitManual').disabled = true;
+gas.run.withSuccessHandler(check => {
+if (check && check.warning && !confirm(check.message + '\n\nLanjutkan absensi dengan pilihan ini?')) { $('btnSubmitManual').disabled = false; return; }
+gas.run.withSuccessHandler(r => {
+msg('staffMessage', r.nama + ' berhasil dicatat HADIR pada ' + r.acara + '.', true);
+resetManualFields(true);
+touch();
+}).withFailureHandler(e => {
+$('btnSubmitManual').disabled = false;
+msg('staffMessage', e.message, false);
+}).submitAttendance(p);
+}).withFailureHandler(e => { $('btnSubmitManual').disabled = false; msg('staffMessage', e.message || 'Gagal memeriksa jadwal.', false); }).checkAttendanceSchedule({...eventContext, kelompok:selectedStaff.kelompok || ''});
+}
+
+function registerGuest() { if (expired()) { lockStaffSession('Sesi berakhir.'); return; } const p = { token: token(), nama: $('newGuestName').value, jenisKelamin: $('newGuestGender').value, asalDesa: $('newGuestVillage').value, keterangan: $('newGuestNote').value }; gas.run.withSuccessHandler(r => { msg('guestMessage', 'Tamu tersimpan: ' + r.nama + ' (' + r.id + ').', true); $('newGuestName').value = ''; $('newGuestGender').value = ''; $('newGuestVillage').value = ''; $('newGuestNote').value = ''; gas.run.withSuccessHandler(d => { tamuData = d || []; updateParticipantList(); updateRecapOptions(); }).getTamuList(); }).withFailureHandler(e => msg('guestMessage', e.message, false)).addTamu(p); }
+
+function submitPermission() {
+if (!selectedPermission) { msg('izinMessage', 'Pilih jamaah dari rekomendasi nama terlebih dahulu.', false); return; }
+
+const level = $('izinLevel').value;
+const name = $('izinEventName').value;
+if (!level || !name) { msg('izinMessage', 'Lengkapi Tingkat Kegiatan dan Nama Acara.', false); return; }
+
+const p = {
+id: selectedPermission.id,
+status: $('izinStatus').value,
+keterangan: $('izinReason').value.trim(),
+shodaqoh: $('izinShodaqoh').value.trim(),
+caraPenyetoran: $('izinCara').value,
+tingkatKegiatan: level,
+jenisKegiatan: level === 'Kelompok' ? 'Pengajian' : $('izinKind').value,
+namaAcara: name,
+permissionToken: izinUnlockedSession,
+accessType: izinAccessType
+};
+
+gas.run.withSuccessHandler(r => {
+msg('izinMessage', r.message + ' ' + r.nama, true);
+resetIzinFields(true);
+$('izinReason').value = '';
+$('izinShodaqoh').value = '';
+$('izinCara').value = '';
+}).withFailureHandler(e => {
+  msg('izinMessage', e.message || 'Gagal menyimpan perizinan.', false);
+  const text = String(e.message || '').toLowerCase();
+  if (text.includes('sesi izin') || text.includes('pin terlebih dahulu') || text.includes('sesi tidak valid')) {
+    izinUnlockedSession = '';
+    checkIzinAccess();
+  }
+}).submitPermission(p);
+}
+
+function renderRows(id, rows, key) { const b = $(id); b.innerHTML = ''; (rows || []).forEach(x => { const tr = document.createElement('tr'); [x[key], x.total, x.hadir, x.izin, x.sakit, x.tanpaKeterangan, x.persentase + '%'].forEach(v => { const td = document.createElement('td'); td.textContent = v; tr.appendChild(td); }); b.appendChild(tr); }); }
+function loadDashboard() { gas.run.withSuccessHandler(d => { $('dashboardDate').textContent = 'Tanggal: ' + d.tanggal; $('mTotal').textContent = d.totalJamaah; $('mHadir').textContent = d.totalHadir; $('mIzin').textContent = d.totalIzin; $('mSakit').textContent = d.totalSakit; renderRows('jenjangTable', d.jenjang, 'jenjang'); renderRows('groupTable', d.kelompok, 'kelompok'); }).withFailureHandler(e => alert(e.message)).getDashboard(); }
+
+function populateDashEventOptions(kindValue) {
+const n = $('dashEvent');
+if (!n || !events) return;
+n.innerHTML = '';
+const listObj = (events.desaAcara && events.desaAcara[kindValue]) ? events.desaAcara[kindValue] : {};
+Object.keys(listObj).forEach(x => {
+n.add(new Option(x, x));
+});
+}
+
+function updateDashEvents() {
+if (!events) return;
+const level = $('dashLevel').value;
+const kindWrap = $('dashKindWrap');
+const kind = $('dashKind');
+const name = $('dashEvent');
+
+name.innerHTML = '';
+
+if (level === 'Kelompok') {
+kindWrap.classList.add('hidden');
+kind.innerHTML = '';
+(events.kelompok || []).forEach(x => name.add(new Option(x, x)));
+} else if (level === 'Desa') {
+kindWrap.classList.remove('hidden');
+const previousKind = kind.value;
+kind.innerHTML = '';
+(events.desa || []).forEach(x => kind.add(new Option(x, x)));
+
+const selectedKind = (previousKind && events.desaAcara && events.desaAcara[previousKind])
+? previousKind
+: ((events.desa && events.desa[0]) || '');
+
+kind.value = selectedKind;
+populateDashEventOptions(selectedKind);
+}
+}
+
+$('dashKind').addEventListener('change', () => {
+populateDashEventOptions($('dashKind').value);
+});
+
+function loadEventDashboard() {
+const level = $('dashLevel').value;
+const kind = level === 'Kelompok' ? 'Pengajian' : $('dashKind').value;
+const eventName = $('dashEvent').value;
+
+if (!level || !eventName) {
+msg('eventDashboardResult', 'Pilih tingkat dan acara terlebih dahulu.', false);
+return;
+}
+
+hide('eventDashboardResult');
+const p = {
+tingkatKegiatan: level,
+jenisKegiatan: kind,
+namaAcara: eventName
+};
+
+gas.run
+.withSuccessHandler(d => {
+const e = $('eventDashboardResult');
+e.style.display = 'block';
+e.className = 'mt-3 p-3 border rounded bg-light';
+
+let html = '<div><b>' + esc(d.namaAcara) + '</b> <span class="badge text-bg-secondary">' + esc(d.tingkat) + ' • ' + esc(d.jenis) + '</span></div>';
+html += '<p class="mt-2 mb-1">Hadir: <b>' + d.totalHadir + '</b> | Izin: <b>' + d.totalIzin + '</b> | Sakit: <b>' + d.totalSakit + '</b></p>';
+if (d.janokoStatus) {
+html += '<p class="mb-2">Status Piket Janoko: <b>' + esc(d.janokoStatus) + '</b></p>';
+}
+if (d.hadir && d.hadir.length > 0) {
+html += '<ul class="mb-0">' + d.hadir.map(x =>
+'<li>' + esc(x.nama) + ' — ' + esc(x.id) + (x.kelompok ? ' (' + esc(x.kelompok) + ')' : '') + ' [' + esc(x.waktu) + ']</li>'
+).join('') + '</ul>';
+} else {
+html += '<div class="small text-muted">Belum ada peserta hadir tercatat untuk acara ini hari ini.</div>';
+}
+e.innerHTML = html;
+})
+.withFailureHandler(err => {
+msg('eventDashboardResult', err && err.message ? err.message : 'Gagal memuat rekap acara.', false);
+})
+.getEventDashboard(p);
+}function esc(s) { return String(s || '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+function updateRecapOptions() { const d = $('recapType').value === 'tamu' ? tamuData : jamaahData; fillList('recapOptions', d); }
+function loadPersonalRecap() { const type = $('recapType').value, d = type === 'tamu' ? tamuData : jamaahData, p = findIn(d, $('recapSearch').value); if (!p) { msg('personalRecapResult', 'Pilih peserta yang valid.', false); return; } gas.run.withSuccessHandler(r => { let h = '<b>' + esc(r.peserta.nama) + ' (' + esc(r.peserta.id) + ')</b><p>Hadir: ' + r.totalHadir + ' | Izin: ' + r.totalIzin + ' | Sakit: ' + r.totalSakit + '</p><div class="table-responsive"><table class="table table-sm"><thead><tr><th>Tanggal</th><th>Acara</th><th>Status</th><th>Keterangan</th></tr></thead><tbody>'; r.riwayat.forEach(x => h += '<tr><td>' + esc(x.tanggal) + '</td><td>' + esc(x.acara) + '</td><td>' + esc(x.status) + '</td><td>' + esc(x.keterangan) + '</td></tr>'); h += '</tbody></table></div>'; $('personalRecapResult').innerHTML = h; }).withFailureHandler(e => msg('personalRecapResult', e.message, false)).getPersonalAttendance(type, p.id); }
+
+/* --- KALENDER AMRIN JAMI': PUBLIK BACA, PIN UNTUK MUTASI --- */
+function onAmrinRegionChange() {
+  const region = $('amrinRegionSelect').value;
+  amrinUnlockedRegion = region;
+  $('amrinCalendarCard').classList.toggle('hidden', !region);
+  if (!region) return;
+  $('amrinActiveRegionTitle').textContent = 'Jadwal: ' + region;
+  fetchAndRenderCalendar();
+}
+function unlockAmrinRegion() { onAmrinRegionChange(); }
+function fetchAndRenderCalendar() {
+  if (!amrinUnlockedRegion) return;
+  gas.run.withSuccessHandler(data => { amrinEventsData = data || []; renderCalendar(); })
+    .withFailureHandler(e => alert(e.message || 'Gagal memuat jadwal.')).getJadwalAmrin(amrinUnlockedRegion);
+}
+function changeMonth(offset) { currentCalDate.setMonth(currentCalDate.getMonth() + offset); renderCalendar(); }
+function renderCalendar() {
+  const year=currentCalDate.getFullYear(), month=currentCalDate.getMonth();
+  const firstDay=new Date(year,month,1).getDay(), daysInMonth=new Date(year,month+1,0).getDate();
+  const monthNames=['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
+  $('calendarMonthYear').textContent=monthNames[month]+' '+year;
+  const body=$('calendarDays'); body.innerHTML='';
+  for(let i=0;i<firstDay;i++){const d=document.createElement('div');d.className='calendar-day bg-light border-0';body.appendChild(d);}
+  for(let day=1;day<=daysInMonth;day++){
+    const dateStr=`${year}-${String(month+1).padStart(2,'0')}-${String(day).padStart(2,'0')}`;
+    const cell=document.createElement('div');cell.className='calendar-day';
+    const num=document.createElement('div');num.className='day-num';num.textContent=day;cell.appendChild(num);
+    const dayEvents=amrinEventsData.filter(e=>e.tanggal===dateStr);
+    dayEvents.forEach(ev=>{const badge=document.createElement('span');badge.className='calendar-event-badge';badge.textContent=ev.namaAcara;cell.appendChild(badge);});
+    cell.addEventListener('click',()=>openAmrinModal(dateStr,dayEvents));body.appendChild(cell);
+  }
+}
+function openAmrinModal(dateStr, dayEvents) {
+  $('amrinModalSelectedDate').value=dateStr; $('amrinModalScheduleId').value='';
+  $('amrinModalTitle').textContent='Jadwal '+amrinUnlockedRegion+' ('+dateStr+')';
+  let html='';
+  if(!dayEvents.length) html='<p class="small text-muted">Belum ada agenda pada tanggal ini.</p>';
+  else dayEvents.forEach(e=>{
+    html+=`<div class="border rounded p-2 mb-2"><div class="fw-bold">${esc(e.namaAcara)}</div><div class="small text-muted">${esc(e.tingkatKegiatan)} • ${esc(e.waktuMulai||'Waktu belum diatur')}${e.waktuSelesai?' – '+esc(e.waktuSelesai):''}</div><div class="small">Materi: ${esc(e.materi||'-')}</div><div class="small">${esc(e.keterangan||'')}</div><div class="mt-2 d-flex gap-2"><button class="btn btn-sm btn-outline-primary" onclick="editAmrinSchedule('${esc(e.id)}')">Edit</button><button class="btn btn-sm btn-outline-danger" onclick="deleteAmrinSchedule('${esc(e.id)}')">Hapus</button></div></div>`;
+  });
+  $('amrinExistingEvents').innerHTML=html;
+  $('amrinFormHeading').textContent='Tambah Jadwal Baru';
+  $('amrinModalLevel').value=amrinUnlockedRegion==='Desa Indihiang'?'Desa':'Kelompok';
+  updateAmrinModalEvents();
+  $('amrinModalStart').value='';$('amrinModalEnd').value='';$('amrinModalMateri').value='';$('amrinModalNote').value='';
+  bootstrap.Modal.getOrCreateInstance($('amrinScheduleModal')).show();
+}
+function updateAmrinModalEvents() {
+  if(!events)return;
+  const level=$('amrinModalLevel').value, kindWrap=$('amrinModalKindWrap'),kind=$('amrinModalKind'),name=$('amrinModalEvent');
+  kindWrap.classList.toggle('hidden',level!=='Desa');kind.innerHTML='';name.innerHTML='';
+  if(level==='Kelompok') (events.kelompok||[]).forEach(v=>name.add(new Option(v,v)));
+  else { (events.desa||[]).forEach(v=>kind.add(new Option(v,v))); const k=kind.value;Object.keys((events.desaAcara||{})[k]||{}).forEach(v=>name.add(new Option(v,v))); }
+}
+function getAmrinPin(){const pin=prompt('Masukkan PIN pengelola jadwal '+amrinUnlockedRegion+':');return pin===null?'':pin.trim();}
+function schedulePayload(pin){const level=$('amrinModalLevel').value;return {pin,wilayah:amrinUnlockedRegion,tanggal:$('amrinModalSelectedDate').value,tingkatKegiatan:level,jenisKegiatan:level==='Kelompok'?'Pengajian':$('amrinModalKind').value,namaAcara:$('amrinModalEvent').value,waktuMulai:$('amrinModalStart').value,waktuSelesai:$('amrinModalEnd').value,materi:$('amrinModalMateri').value,keterangan:$('amrinModalNote').value};}
+function saveAmrinSchedule(){
+  const pin=getAmrinPin();if(!pin)return;
+  const p=schedulePayload(pin);if(!p.namaAcara){alert('Pilih nama acara.');return;}
+  const id=$('amrinModalScheduleId').value;const runner=gas.run.withSuccessHandler(r=>{alert(r.message);bootstrap.Modal.getOrCreateInstance($('amrinScheduleModal')).hide();fetchAndRenderCalendar();}).withFailureHandler(e=>alert(e.message||'Gagal menyimpan jadwal.'));
+  if(id) runner.updateJadwalAmrin({...p,id}); else runner.saveJadwalAmrin(p);
+}
+function editAmrinSchedule(id){
+  const e=amrinEventsData.find(x=>x.id===id);if(!e)return;
+  $('amrinModalScheduleId').value=e.id;$('amrinModalSelectedDate').value=e.tanggal;
+  $('amrinModalLevel').value=e.tingkatKegiatan;updateAmrinModalEvents();
+  if(e.tingkatKegiatan==='Desa'){$('amrinModalKind').value=e.jenisKegiatan;updateAmrinModalEvents();}
+  $('amrinModalEvent').value=e.namaAcara;$('amrinModalStart').value=e.waktuMulai||'';$('amrinModalEnd').value=e.waktuSelesai||'';$('amrinModalMateri').value=e.materi||'';$('amrinModalNote').value=e.keterangan||'';
+  $('amrinFormHeading').textContent='Edit Jadwal';$('amrinModalTitle').textContent='Ubah Jadwal '+e.tanggal;
+  $('amrinExistingEvents').scrollIntoView({behavior:'smooth',block:'nearest'});
+}
+function deleteAmrinSchedule(id){
+  if(!confirm('Yakin ingin menghapus jadwal ini?'))return;const pin=getAmrinPin();if(!pin)return;
+  gas.run.withSuccessHandler(r=>{alert(r.message);fetchAndRenderCalendar();bootstrap.Modal.getOrCreateInstance($('amrinScheduleModal')).hide();}).withFailureHandler(e=>alert(e.message||'Gagal menghapus jadwal.')).deleteJadwalAmrin({id,wilayah:amrinUnlockedRegion,pin});
+}
+
+window.addEventListener('click', () => { if (token() && !expired()) touch(); });
+window.addEventListener('keydown', () => { if (token() && !expired()) touch(); });
+window.addEventListener('pagehide', () => { const t = token(); if (t) gas.run.logoutStaff(t); });
+
+document.addEventListener('DOMContentLoaded', () => {
+clock();
+setInterval(clock, 1000);
+loadEvents();
+loadPeople();
+renderLock();
+checkIzinAccess();
+
+const izinTabBtn = document.querySelector('#mainTabs button[data-bs-target="#tabIzin"]');
+if (izinTabBtn) {
+izinTabBtn.addEventListener('click', () => {
+  izinAccessType = INITIAL_PAGE === 'izin' ? 'link' : 'menu';
+  checkIzinAccess();
+});
+}
+
+sessionTimer = setInterval(() => {
+if (token() && expired()) lockStaffSession('Sesi berakhir karena 10 menit tidak aktif.');
+}, 15000);
+if (INITIAL_PAGE === 'izin') {
+document.querySelector('#mainTabs button[data-bs-target="#tabIzin"]').click();
+}
+});
+</script>
+</body>
+</html>
