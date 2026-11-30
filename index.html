@@ -174,6 +174,7 @@ overflow: hidden;
 text-overflow: ellipsis;
 display: block;
 }
+.field-bullet::before{content:"●";display:inline-block;margin-right:.55em;font-size:.72em;font-weight:900;color:#0D5C46;vertical-align:middle}
 </style>
 </head>
 <body>
@@ -210,7 +211,7 @@ display: block;
 <div class="app-card" id="eventCard">
 <h5 class="section-heading"><i class="bi bi-calendar-event"></i> Pilih Kegiatan</h5>
 <p class="text-muted small">Pilih kegiatan terlebih dahulu sebelum membuka akses PIN petugas.</p>
-<label class="form-label fw-semibold">Tingkat Kegiatan</label>
+<label class="form-label fw-semibold field-bullet">Tingkat Kegiatan</label>
 <select id="eventLevel" class="form-select mb-3" onchange="updateEventKinds()">
 <option value="">Pilih tingkat kegiatan</option>
 <option>Kelompok</option>
@@ -291,23 +292,23 @@ border-radius: 0 0 8px 8px;
 <!-- Keterangan Kolom yang Terisi Otomatis (Format Baru Spesifikasi 2) -->
 <div class="row g-2 mt-2">
 <div class="col-md-4">
-<label class="form-label">1) Nama</label>
+<label class="form-label field-bullet">Nama</label>
 <input id="staffName" class="form-control" readonly>
 </div>
 <div class="col-md-4">
-<label class="form-label">2) ID Jamaah</label>
+<label class="form-label field-bullet">ID Jamaah</label>
 <input id="staffId" class="form-control" readonly>
 </div>
 <div class="col-md-4">
-<label class="form-label">3) Jenis Kelamin</label>
+<label class="form-label field-bullet">Jenis Kelamin</label>
 <input id="staffGender" class="form-control" readonly>
 </div>
 <div class="col-md-6 mt-2">
-<label class="form-label">4) Kelompok</label>
+<label class="form-label field-bullet">Kelompok</label>
 <input id="staffGroup" class="form-control" readonly>
 </div>
 <div class="col-md-6 mt-2">
-<label class="form-label">5) Dapukan</label>
+<label class="form-label field-bullet">Dapukan</label>
 <input id="staffDapukan" class="form-control" readonly>
 </div>
 </div>
@@ -320,7 +321,7 @@ CATAT HADIR MANUAL
 <p class="small text-muted">Identitas tamu disimpan permanen dan dapat dipilih kembali pada kegiatan berikutnya.</p>
 <label class="form-label">Nama Tamu</label>
 <input id="newGuestName" class="form-control mb-2">
-<label class="form-label">Jenis Kelamin</label>
+<label class="form-label field-bullet">Jenis Kelamin</label>
 <select id="newGuestGender" class="form-select mb-2">
 <option value="">Pilih</option>
 <option value="L">Laki-laki</option>
@@ -356,7 +357,7 @@ onkeydown="if(event.key==='Enter')unlockIzinTab()"
 <h5 class="section-heading">Form Perizinan Mandiri</h5>
 <div class="alert alert-info small">Pilih tingkatan, jenis kegiatan, serta acara sebelum mengisi perizinan jamaah.</div>
 
-<label class="form-label fw-semibold">Tingkat Kegiatan</label>
+<label class="form-label fw-semibold field-bullet">Tingkat Kegiatan</label>
 <select id="izinLevel" class="form-select mb-3" onchange="updateIzinKinds()">
 <option value="">Pilih tingkat kegiatan</option>
 <option value="Kelompok">Kelompok</option>
@@ -364,14 +365,14 @@ onkeydown="if(event.key==='Enter')unlockIzinTab()"
 </select>
 
 <div id="izinKindWrap" class="mb-3 hidden">
-<label class="form-label fw-semibold">Jenis Kegiatan</label>
+<label class="form-label fw-semibold field-bullet">Jenis Kegiatan</label>
 <select id="izinKind" class="form-select" onchange="updateIzinNames()">
 <option value="">Pilih jenis kegiatan</option>
 </select>
 </div>
 
 <div class="mb-3">
-<label class="form-label fw-semibold">Pilih Acara</label>
+<label class="form-label fw-semibold field-bullet">Pilih Acara</label>
 <select id="izinEventName" class="form-select">
 <option value="">Pilih acara terlebih dahulu</option>
 </select>
@@ -381,7 +382,7 @@ onkeydown="if(event.key==='Enter')unlockIzinTab()"
 
 <!-- Input Nama Autocomplete / Rekomendasi -->
 <div style="position: relative; margin-bottom: 12px;">
-<label class="form-label fw-semibold">Nama Jamaah (Ketik Huruf Awal)</label>
+<label class="form-label fw-semibold field-bullet">Nama Jamaah (Ketik Huruf Awal)</label>
 <input
 id="izinSearch"
 class="form-control"
@@ -411,39 +412,39 @@ border-radius: 0 0 8px 8px;
 <!-- Auto-fill Fields Jamaah -->
 <div class="row g-2 mt-2 mb-3">
 <div class="col-md-4">
-<label class="form-label">ID Jamaah</label>
+<label class="form-label field-bullet">ID Jamaah</label>
 <input id="izinId" class="form-control" readonly>
 </div>
 <div class="col-md-4">
-<label class="form-label">Nama Lengkap</label>
+<label class="form-label field-bullet">Nama Lengkap</label>
 <input id="izinName" class="form-control" readonly>
 </div>
 <div class="col-md-4">
-<label class="form-label">Jenis Kelamin</label>
+<label class="form-label field-bullet">Jenis Kelamin</label>
 <input id="izinGender" class="form-control" readonly>
 </div>
 <div class="col-md-6 mt-2">
-<label class="form-label">Kelompok</label>
+<label class="form-label field-bullet">Kelompok</label>
 <input id="izinGroup" class="form-control" readonly>
 </div>
 <div class="col-md-6 mt-2">
-<label class="form-label">Dapukan</label>
+<label class="form-label field-bullet">Dapukan</label>
 <input id="izinDapukan" class="form-control" readonly>
 </div>
 </div>
 
-<label class="form-label mt-2">Status Perizinan</label>
+<label class="form-label mt-2 field-bullet">Status Perizinan</label>
 <select id="izinStatus" class="form-select">
 <option>Izin</option>
 <option>Sakit</option>
 </select>
-<label class="form-label mt-3">Alasan / Keterangan</label>
+<label class="form-label mt-3 field-bullet">Alasan / Keterangan</label>
 <textarea id="izinReason" class="form-control" rows="3" maxlength="500"></textarea>
 <hr>
 <h6 class="fw-bold">Shodaqoh (Opsional)</h6>
-<label class="form-label">Nominal / Keterangan Shodaqoh</label>
+<label class="form-label field-bullet">Nominal / Keterangan Shodaqoh</label>
 <input id="izinShodaqoh" class="form-control" placeholder="Kosongkan jika tidak ada">
-<label class="form-label mt-2">Cara Penyetoran</label>
+<label class="form-label mt-2 field-bullet">Cara Penyetoran</label>
 <select id="izinCara" class="form-select">
 <option value="">Tidak ada / belum disetor</option>
 <option>Titip ke Ulil Amri kelompok</option>
@@ -772,7 +773,7 @@ b.disabled = false; $('staffPinInput').value = '';
 sessionStorage.setItem(KEY.TOKEN, r.token); localStorage.setItem(KEY.TOKEN, r.token);
 touch(); renderLock();
 $('activeEventBadge').textContent = eventContext.namaAcara + (piket ? ' (PIKET)' : '');
-msg('staffMessage', (piket ? 'Akses piket' : 'Akses petugas') + ' terbuka. Sesi aktif 10 menit.', true);
+msg('staffMessage', piket ? 'Akses Piket Absensi Terbuka. Sesi akan berakhir apabila tidak ada aktivitas selama 10 menit.' : 'Akses Petugas Absensi Terbuka. Sesi akan berakhir apabila tidak ada aktivitas selama 10 menit.', true);
 }).withFailureHandler(e => { b.disabled = false; msg('pinMessage', e.message, false); })[rpcName](p);
 }
 
@@ -1044,28 +1045,99 @@ const iIn = $('izinSearch'), iDrop = $('izinSearchDropdown');
 if (iIn && iDrop && !iIn.contains(e.target) && !iDrop.contains(e.target)) iDrop.style.display = 'none';
 });
 
-function openExternalQrScanner() { if (expired()) { lockStaffSession('Sesi berakhir. Masukkan PIN kembali.'); return; } if (!eventContext) { msg('staffMessage', 'Konteks acara tidak tersedia. Pilih acara kembali.', false); return; } touch(); scannerWindowRef = window.open(EXTERNAL_SCANNER_URL, '_blank'); if (!scannerWindowRef) msg('staffMessage', 'Izinkan pop-up browser untuk membuka scanner.', false); }
-function notifyScan(title, detail, ok) { $('scanToastTitle').textContent = title; $('scanToastBody').textContent = detail; $('scanToast').className = 'scan-toast alert ' + (ok ? 'alert-success' : 'alert-danger'); $('scanToast').style.display = 'block'; setTimeout(() => $('scanToast').style.display = 'none', 4500); if (ok && scannerWindowRef && !scannerWindowRef.closed) scannerWindowRef.postMessage({ type: 'ABSENSI_HADIR_BERHASIL', title, message: detail }, EXTERNAL_SCANNER_ORIGIN); }
-function processExternalScanAttendance(raw) { if (expired()) { lockStaffSession('Sesi berakhir. Masukkan PIN kembali.'); return; } if (!eventContext) { notifyScan('Gagal', 'Pilih acara terlebih dahulu.', false); return; } if (isProcessingScan) return; isProcessingScan = true; gas.run.withSuccessHandler(r => { isProcessingScan = false; touch(); const d = r.nama + ' (' + r.id + ') tercatat hadir di ' + r.acara + ' pukul ' + r.waktu + ' WIB.'; msg('staffMessage', d, true); notifyScan('Berhasil Discan', d, true); if (scannerWindowRef && !scannerWindowRef.closed) scannerWindowRef.close(); scannerWindowRef = null; }).withFailureHandler(e => { isProcessingScan = false; const t = e.message || 'Gagal mencatat.'; msg('staffMessage', t, false); notifyScan('Gagal Mencatat', t, false); if (t.toLowerCase().includes('sesi')) lockStaffSession(t, false); }).submitAttendanceByScan({ token: token(), scannedId: raw, ...eventContext }); }
+function openExternalQrScanner() {
+  if (expired()) { lockStaffSession('Sesi berakhir. Masukkan PIN kembali.'); return; }
+  if (!eventContext) { msg('staffMessage', 'Konteks acara tidak tersedia. Pilih acara kembali.', false); return; }
+  touch();
+  scannerWindowRef = window.open(EXTERNAL_SCANNER_URL, '_blank');
+  if (!scannerWindowRef) msg('staffMessage', 'Izinkan pop-up browser untuk membuka scanner.', false);
+}
+function notifyScan(title, detail, ok) {
+  $('scanToastTitle').textContent = title;
+  $('scanToastBody').textContent = detail;
+  $('scanToast').className = 'scan-toast alert ' + (ok ? 'alert-success' : 'alert-danger');
+  $('scanToast').style.display = 'block';
+  setTimeout(() => $('scanToast').style.display = 'none', 4500);
+}
+function returnToStaffPage(ok, title, detail) {
+  if (scannerWindowRef && !scannerWindowRef.closed) {
+    try {
+      scannerWindowRef.postMessage({
+        type: ok ? 'ABSENSI_HADIR_BERHASIL' : 'ABSENSI_HADIR_GAGAL',
+        title: title,
+        message: detail
+      }, EXTERNAL_SCANNER_ORIGIN);
+      scannerWindowRef.close();
+    } catch (err) {}
+  }
+  scannerWindowRef = null;
+  window.focus();
+}
+function processExternalScanAttendance(raw) {
+  if (expired()) {
+    const reason = 'Sesi berakhir. Masukkan PIN kembali.';
+    notifyScan('Sesi Berakhir', reason, false);
+    lockStaffSession(reason);
+    returnToStaffPage(false, 'Sesi Berakhir', reason);
+    return;
+  }
+  if (!eventContext) {
+    const reason = 'Pilih acara terlebih dahulu.';
+    msg('staffMessage', reason, false);
+    notifyScan('Gagal', reason, false);
+    returnToStaffPage(false, 'Gagal', reason);
+    return;
+  }
+  if (isProcessingScan) return;
+  isProcessingScan = true;
+  gas.run.withSuccessHandler(r => {
+    isProcessingScan = false;
+    touch();
+    const detail = r.nama + ' (' + r.id + ') tercatat hadir di ' + r.acara + ' pukul ' + r.waktu + ' WIB.';
+    msg('staffMessage', detail, true);
+    notifyScan('Berhasil Discan', detail, true);
+    returnToStaffPage(true, 'Berhasil Discan', detail);
+  }).withFailureHandler(e => {
+    isProcessingScan = false;
+    const detail = e.message || 'Gagal mencatat kehadiran.';
+    msg('staffMessage', detail, false);
+    notifyScan('Gagal Mencatat', detail, false);
+    returnToStaffPage(false, 'Gagal Mencatat', detail);
+    if (detail.toLowerCase().includes('sesi')) lockStaffSession(detail, false);
+  }).submitAttendanceByScan({ token: token(), scannedId: raw, ...eventContext });
+}
 window.addEventListener('message', e => { if (e.origin !== EXTERNAL_SCANNER_ORIGIN || !e.data || e.data.type !== 'JAMAAH_QR_SCANNED') return; processExternalScanAttendance(e.data.id); });
 
 function submitManualAttendance() {
-if (expired()) { lockStaffSession('Sesi berakhir.'); return; }
-if (!selectedStaff) { msg('staffMessage', 'Pilih peserta terlebih dahulu.', false); return; }
-if (!eventContext) { msg('staffMessage', 'Pilih acara terlebih dahulu.', false); return; }
-const p = { token: token(), id: selectedStaff.id, tipePeserta: $('participantType').value, kelompok: selectedStaff.kelompok || '', ...eventContext };
-$('btnSubmitManual').disabled = true;
-gas.run.withSuccessHandler(check => {
-if (check && check.warning && !confirm(check.message + '\n\nLanjutkan absensi dengan pilihan ini?')) { $('btnSubmitManual').disabled = false; return; }
-gas.run.withSuccessHandler(r => {
-msg('staffMessage', r.nama + ' berhasil dicatat HADIR pada ' + r.acara + '.', true);
-resetManualFields(true);
-touch();
-}).withFailureHandler(e => {
-$('btnSubmitManual').disabled = false;
-msg('staffMessage', e.message, false);
-}).submitAttendance(p);
-}).withFailureHandler(e => { $('btnSubmitManual').disabled = false; msg('staffMessage', e.message || 'Gagal memeriksa jadwal.', false); }).checkAttendanceSchedule({...eventContext, kelompok:selectedStaff.kelompok || ''});
+  if (expired()) { lockStaffSession('Sesi berakhir.'); return; }
+  if (!selectedStaff) { msg('staffMessage', 'Pilih peserta terlebih dahulu.', false); return; }
+  if (!eventContext) { msg('staffMessage', 'Pilih acara terlebih dahulu.', false); return; }
+
+  const button = $('btnSubmitManual');
+  const payload = {
+    token: token(), id: selectedStaff.id,
+    tipePeserta: $('participantType').value,
+    kelompok: selectedStaff.kelompok || '', ...eventContext
+  };
+  button.disabled = true;
+
+  function send(confirmWarning) {
+    gas.run.withSuccessHandler(result => {
+      if (result && result.warning) {
+        if (confirm(result.message + '\n\nLanjutkan absensi dengan pilihan ini?')) send(true);
+        else button.disabled = false;
+        return;
+      }
+      msg('staffMessage', result.nama + ' berhasil dicatat HADIR pada ' + result.acara + '.', true);
+      resetManualFields(true);
+      touch();
+    }).withFailureHandler(error => {
+      button.disabled = false;
+      msg('staffMessage', error.message || 'Gagal mencatat absensi.', false);
+      if (String(error.message || '').toLowerCase().includes('sesi')) lockStaffSession(error.message, false);
+    }).submitAttendanceFast({ ...payload, confirmScheduleWarning: !!confirmWarning });
+  }
+  send(false);
 }
 
 function registerGuest() { if (expired()) { lockStaffSession('Sesi berakhir.'); return; } const p = { token: token(), nama: $('newGuestName').value, jenisKelamin: $('newGuestGender').value, asalDesa: $('newGuestVillage').value, keterangan: $('newGuestNote').value }; gas.run.withSuccessHandler(r => { msg('guestMessage', 'Tamu tersimpan: ' + r.nama + ' (' + r.id + ').', true); $('newGuestName').value = ''; $('newGuestGender').value = ''; $('newGuestVillage').value = ''; $('newGuestNote').value = ''; gas.run.withSuccessHandler(d => { tamuData = d || []; updateParticipantList(); updateRecapOptions(); }).getTamuList(); }).withFailureHandler(e => msg('guestMessage', e.message, false)).addTamu(p); }
@@ -1164,50 +1236,79 @@ wrap.innerHTML = `<label class="form-label">${label}</label><input id="dashDateV
 }
 
 function loadEventDashboard() {
-const level = $('dashLevel').value;
-const kind = level === 'Kelompok' ? 'Pengajian' : $('dashKind').value;
-const eventName = $('dashEvent').value;
-const modeTanggal = $('dashDateMode').value;
-const nilaiTanggal = $('dashDateValue').value;
-if (!level || !eventName) {
-msg('eventDashboardResult', 'Pilih tingkat dan acara terlebih dahulu.', false);
-return;
+  const level = $('dashLevel').value;
+  const kind = level === 'Kelompok' ? 'Pengajian' : $('dashKind').value;
+  const eventName = $('dashEvent').value;
+  const modeTanggal = $('dashDateMode').value;
+  const nilaiTanggal = $('dashDateValue').value;
+  if (!level || !eventName) { msg('eventDashboardResult', 'Pilih tingkat dan acara terlebih dahulu.', false); return; }
+  if (!nilaiTanggal) { msg('eventDashboardResult', 'Pilih periode rekap terlebih dahulu.', false); return; }
+  hide('eventDashboardResult');
+  const p = { tingkatKegiatan: level, jenisKegiatan: kind, namaAcara: eventName, modeTanggal, nilaiTanggal };
+  gas.run.withSuccessHandler(d => {
+    const el = $('eventDashboardResult');
+    el.style.display = 'block';
+    el.className = 'mt-3 p-3 border rounded bg-light';
+    let html = '<div><b>' + esc(d.namaAcara) + '</b> <span class="badge text-bg-secondary">' + esc(d.tingkat) + ' • ' + esc(d.jenis) + '</span></div>';
+    html += '<div class="small text-muted mt-1">Periode: <b>' + esc(d.periodeLabel || d.tanggal) + '</b></div>';
+    html += '<div class="row g-2 mt-2">';
+    const metrics = [
+      ['Jumlah Peserta', d.totalPeserta], ['Hadir', d.totalHadir + ' (' + d.persentaseHadir + '%)'],
+      ['Izin', d.totalIzin + ' (' + d.persentaseIzin + '%)'], ['Sakit', d.totalSakit + ' (' + d.persentaseSakit + '%)'],
+      ['Tanpa Keterangan', d.totalTanpaKeterangan + ' (' + d.persentaseTanpaKeterangan + '%)']
+    ];
+    metrics.forEach(m => { html += '<div class="col-6 col-md"><div class="border rounded bg-white p-2 h-100"><div class="small text-muted">' + esc(m[0]) + '</div><b>' + esc(m[1]) + '</b></div></div>'; });
+    html += '</div>';
+    if (d.janokoStatus) html += '<p class="mb-2 mt-2">Status Piket Janoko: <b>' + esc(d.janokoStatus) + '</b></p>';
+
+    html += '<h6 class="fw-bold mt-3">Rincian per Kelompok / Desa</h6>';
+    html += '<div class="table-responsive"><table class="table table-sm table-bordered bg-white align-middle"><thead><tr>' +
+      '<th>Kelompok</th><th>Jumlah Peserta</th><th>Hadir</th><th>% Hadir</th><th>Izin</th><th>% Izin</th><th>Sakit</th><th>% Sakit</th><th>TK</th><th>% TK</th></tr></thead><tbody>';
+    const groups = d.rekapKelompok || [];
+    groups.forEach((g, index) => {
+      html += '<tr><td><button type="button" class="btn btn-link btn-sm p-0 fw-bold text-start" onclick="toggleEventGroupDetail(' + index + ')">' + esc(g.kelompok) + ' <i class="bi bi-chevron-down"></i></button></td>' +
+        '<td>' + g.totalPeserta + '</td><td>' + g.hadir + '</td><td>' + g.persentaseHadir + '%</td>' +
+        '<td>' + g.izin + '</td><td>' + g.persentaseIzin + '%</td><td>' + g.sakit + '</td><td>' + g.persentaseSakit + '%</td>' +
+        '<td>' + g.tanpaKeterangan + '</td><td>' + g.persentaseTanpaKeterangan + '%</td></tr>';
+      const list = (d.hadir || []).filter(person => String(person.kelompok || 'Belum Dikelompokkan') === g.kelompok);
+      html += '<tr id="eventGroupDetail' + index + '" style="display:none"><td colspan="10"><div class="p-2">' +
+        '<b>Rincian Daftar Hadir — ' + esc(g.kelompok) + '</b>';
+      if (list.length) {
+        html += '<div class="table-responsive mt-2"><table class="table table-sm mb-0"><thead><tr><th>No.</th><th>Waktu Absensi</th><th>Nama</th><th>ID</th><th>Kelompok</th></tr></thead><tbody>';
+        list.forEach((person, i) => { html += '<tr><td>' + (i+1) + '</td><td>' + esc(person.tanggal + ' ' + person.waktu) + '</td><td>' + esc(person.nama) + '</td><td>' + esc(person.id) + '</td><td>' + esc(person.kelompok) + '</td></tr>'; });
+        html += '</tbody></table></div>';
+      } else html += '<div class="small text-muted mt-2">Belum ada daftar hadir pada kelompok ini.</div>';
+      html += '</div></td></tr>';
+    });
+    if (!groups.length) html += '<tr><td colspan="10" class="text-center text-muted">Belum ada peserta yang memenuhi ketentuan acara.</td></tr>';
+    html += '</tbody></table></div>';
+
+    if (d.perbandinganGender && d.perbandinganGender.tersedia) {
+      const g = d.perbandinganGender;
+      html += '<hr><h6 class="fw-bold">Perbandingan Kehadiran Laki-laki dan Perempuan</h6>';
+      html += '<div class="row g-2 mb-2"><div class="col-6"><div class="border rounded p-2 bg-white"><div class="small text-muted">Laki-laki</div><b>' + g.lakiLaki + '</b> (' + g.persentaseLakiLaki + '%)</div></div>' +
+        '<div class="col-6"><div class="border rounded p-2 bg-white"><div class="small text-muted">Perempuan</div><b>' + g.perempuan + '</b> (' + g.persentasePerempuan + '%)</div></div></div>';
+      html += '<div class="small text-muted">Persentase gender dihitung dari jamaah hadir yang jenis kelaminnya teridentifikasi. Tamu ditampilkan pada daftar hadir, tidak masuk penyebut jumlah jamaah.</div>';
+    } else if (d.perbandinganGender) {
+      html += '<div class="alert alert-secondary mt-2 mb-2">' + esc(d.perbandinganGender.alasan || 'Perbandingan gender tidak diterapkan pada acara khusus satu jenis kelamin.') + '</div>';
+    }
+
+    html += '<h6 class="fw-bold mt-3">Rincian Daftar Hadir (urut waktu, nama, kelompok)</h6>';
+    if (d.hadir && d.hadir.length) {
+      html += '<div class="table-responsive"><table class="table table-sm table-bordered bg-white"><thead><tr><th>No.</th><th>Waktu Absensi</th><th>Nama</th><th>ID</th><th>Kelompok</th></tr></thead><tbody>';
+      d.hadir.forEach((person, i) => { html += '<tr><td>' + (i+1) + '</td><td>' + esc(person.tanggal + ' ' + person.waktu) + '</td><td>' + esc(person.nama) + '</td><td>' + esc(person.id) + '</td><td>' + esc(person.kelompok) + '</td></tr>'; });
+      html += '</tbody></table></div>';
+    } else html += '<div class="small text-muted">Belum ada peserta hadir tercatat untuk acara ini pada periode yang dipilih.</div>';
+    el.innerHTML = html;
+  }).withFailureHandler(error => {
+    msg('eventDashboardResult', error && error.message ? error.message : 'Gagal memuat rekap acara.', false);
+  }).getEventDashboard(p);
 }
-if (!nilaiTanggal) {
-msg('eventDashboardResult', 'Pilih periode rekap terlebih dahulu.', false);
-return;
-}
-hide('eventDashboardResult');
-const p = { tingkatKegiatan: level, jenisKegiatan: kind, namaAcara: eventName, modeTanggal, nilaiTanggal };
-gas.run.withSuccessHandler(d => {
-const e = $('eventDashboardResult');
-e.style.display = 'block';
-e.className = 'mt-3 p-3 border rounded bg-light';
-let html = '<div><b>' + esc(d.namaAcara) + '</b> <span class="badge text-bg-secondary">' + esc(d.tingkat) + ' • ' + esc(d.jenis) + '</span></div>';
-html += '<div class="small text-muted mt-1">Periode: <b>' + esc(d.periodeLabel || d.tanggal) + '</b></div>';
-html += '<p class="mt-2 mb-1">Hadir: <b>' + d.totalHadir + '</b> | Izin: <b>' + d.totalIzin + '</b> | Sakit: <b>' + d.totalSakit + '</b></p>';
-if (d.janokoStatus) html += '<p class="mb-2">Status Piket Janoko: <b>' + esc(d.janokoStatus) + '</b></p>';
-if (d.perbandinganGender && d.perbandinganGender.tersedia) {
-const g = d.perbandinganGender;
-html += '<hr><h6 class="fw-bold">Perbandingan Kehadiran Laki-laki dan Perempuan</h6>';
-html += '<div class="row g-2 mb-3"><div class="col-6"><div class="border rounded p-2 bg-white"><div class="small text-muted">Laki-laki</div><b>' + g.lakiLaki + '</b> (' + g.persentaseLakiLaki + '%)</div></div>';
-html += '<div class="col-6"><div class="border rounded p-2 bg-white"><div class="small text-muted">Perempuan</div><b>' + g.perempuan + '</b> (' + g.persentasePerempuan + '%)</div></div></div>';
-html += '<div class="small text-muted mb-2">Persentase dihitung dari peserta hadir yang jenis kelaminnya terisi. Belum teridentifikasi: ' + g.tanpaJenisKelamin + '.</div>';
-if (g.perKelompok && g.perKelompok.length) {
-html += '<h6 class="fw-bold mt-3">Rincian per Kelompok / Asal Desa</h6><div class="table-responsive"><table class="table table-sm table-bordered bg-white"><thead><tr><th>Kelompok / Desa</th><th>Total</th><th>Laki-laki</th><th>%</th><th>Perempuan</th><th>%</th></tr></thead><tbody>';
-g.perKelompok.forEach(x => { html += '<tr><td>' + esc(x.kelompok) + '</td><td>' + x.totalHadir + '</td><td>' + x.lakiLaki + '</td><td>' + x.persentaseLakiLaki + '%</td><td>' + x.perempuan + '</td><td>' + x.persentasePerempuan + '%</td></tr>'; });
-html += '</tbody></table></div>';
-}
-} else if (d.perbandinganGender) {
-html += '<div class="alert alert-secondary mt-2 mb-2">' + esc(d.perbandinganGender.alasan || 'Perbandingan gender tidak diterapkan pada acara khusus satu jenis kelamin.') + '</div>';
-}
-if (d.hadir && d.hadir.length > 0) {
-html += '<h6 class="fw-bold mt-3">Daftar Hadir</h6><ul class="mb-0">' + d.hadir.map(x => '<li>' + esc(x.nama) + ' — ' + esc(x.id) + (x.kelompok ? ' (' + esc(x.kelompok) + ')' : '') + (x.jenisKelamin ? ' [' + (x.jenisKelamin === 'L' ? 'Laki-laki' : 'Perempuan') + ']' : '') + ' [' + esc(x.tanggal || '') + ' ' + esc(x.waktu) + ']</li>').join('') + '</ul>';
-} else html += '<div class="small text-muted">Belum ada peserta hadir tercatat untuk acara ini pada periode yang dipilih.</div>';
-e.innerHTML = html;
-}).withFailureHandler(err => {
-msg('eventDashboardResult', err && err.message ? err.message : 'Gagal memuat rekap acara.', false);
-}).getEventDashboard(p);
+
+function toggleEventGroupDetail(index) {
+  const row = $('eventGroupDetail' + index);
+  if (!row) return;
+  row.style.display = row.style.display === 'none' ? 'table-row' : 'none';
 }
 
 function esc(s) { return String(s || '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
