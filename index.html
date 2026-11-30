@@ -573,9 +573,19 @@ border-radius: 0 0 8px 8px;
 </div>
 </div>
 
-<!-- Rekap Acara Hari Ini (Spesifikasi 3: Fix Filter Acara) -->
+<!-- Rekap Acara berdasarkan Tanggal, Bulan, atau Tahun -->
 <div class="app-card">
-<h6 class="fw-bold">Rekap Acara Hari Ini</h6>
+<h6 class="fw-bold">Rekap Acara</h6>
+<label class="form-label mt-2">Periode Rekap</label>
+<select id="dashDateMode" class="form-select" onchange="updateDashDateInput()">
+<option value="tanggal">Tanggal tertentu</option>
+<option value="bulan">Bulan tertentu</option>
+<option value="tahun">Tahun tertentu</option>
+</select>
+<div id="dashDateInputWrap" class="mt-2">
+<label class="form-label">Pilih Tanggal</label>
+<input id="dashDateValue" type="date" class="form-control">
+</div>
 <label class="form-label">Tingkat</label>
 <select id="dashLevel" class="form-select" onchange="updateDashEvents()">
 <option value="Kelompok">Kelompok</option>
@@ -597,9 +607,12 @@ border-radius: 0 0 8px 8px;
 <option value="jamaah">Jamaah Tetap</option>
 <option value="tamu">Tamu</option>
 </select>
-<label class="form-label mt-2">Cari Peserta</label>
-<input id="recapSearch" class="form-control" list="recapOptions" placeholder="Nama atau ID">
-<datalist id="recapOptions"></datalist>
+<div class="mt-2" style="position:relative">
+<label class="form-label">Cari Nama Peserta</label>
+<input id="recapSearch" class="form-control" placeholder="Ketik beberapa huruf nama atau ID..." autocomplete="off" oninput="filterRecapParticipants()">
+<div id="recapSearchDropdown" class="list-group" style="display:none;position:absolute;left:0;right:0;top:100%;max-height:230px;overflow-y:auto;z-index:1100;box-shadow:0 5px 14px #0002"></div>
+<div class="form-text">Ketik beberapa huruf, lalu pilih nama dari daftar yang muncul.</div>
+</div>
 <button class="btn btn-main w-100 mt-2" onclick="loadPersonalRecap()">Tampilkan Riwayat</button>
 <div id="personalRecapResult" class="mt-3"></div>
 </div>
@@ -1138,20 +1151,40 @@ $('dashKind').addEventListener('change', () => {
 populateDashEventOptions($('dashKind').value);
 });
 
+function updateDashDateInput() {
+const mode = $('dashDateMode').value;
+const wrap = $('dashDateInputWrap');
+const label = mode === 'bulan' ? 'Pilih Bulan' : (mode === 'tahun' ? 'Masukkan Tahun' : 'Pilih Tanggal');
+const type = mode === 'bulan' ? 'month' : (mode === 'tahun' ? 'number' : 'date');
+const today = new Date();
+const value = mode === 'bulan'
+  ? `${today.getFullYear()}-${String(today.getMonth()+1).padStart(2,'0')}`
+  : (mode === 'tahun' ? String(today.getFullYear()) : `${today.getFullYear()}-${String(today.getMonth()+1).padStart(2,'0')}-${String(today.getDate()).padStart(2,'0')}`);
+wrap.innerHTML = `<label class="form-label">${label}</label><input id="dashDateValue" type="${type}" class="form-control" value="${value}" ${mode === 'tahun' ? 'min="2000" max="2100" step="1"' : ''}>`;
+}
+
 function loadEventDashboard() {
 const level = $('dashLevel').value;
 const kind = level === 'Kelompok' ? 'Pengajian' : $('dashKind').value;
 const eventName = $('dashEvent').value;
+const modeTanggal = $('dashDateMode').value;
+const nilaiTanggal = $('dashDateValue').value;
 if (!level || !eventName) {
 msg('eventDashboardResult', 'Pilih tingkat dan acara terlebih dahulu.', false);
 return;
 }
+if (!nilaiTanggal) {
+msg('eventDashboardResult', 'Pilih periode rekap terlebih dahulu.', false);
+return;
+}
 hide('eventDashboardResult');
+const p = { tingkatKegiatan: level, jenisKegiatan: kind, namaAcara: eventName, modeTanggal, nilaiTanggal };
 gas.run.withSuccessHandler(d => {
 const e = $('eventDashboardResult');
 e.style.display = 'block';
 e.className = 'mt-3 p-3 border rounded bg-light';
 let html = '<div><b>' + esc(d.namaAcara) + '</b> <span class="badge text-bg-secondary">' + esc(d.tingkat) + ' • ' + esc(d.jenis) + '</span></div>';
+html += '<div class="small text-muted mt-1">Periode: <b>' + esc(d.periodeLabel || d.tanggal) + '</b></div>';
 html += '<p class="mt-2 mb-1">Hadir: <b>' + d.totalHadir + '</b> | Izin: <b>' + d.totalIzin + '</b> | Sakit: <b>' + d.totalSakit + '</b></p>';
 if (d.janokoStatus) html += '<p class="mb-2">Status Piket Janoko: <b>' + esc(d.janokoStatus) + '</b></p>';
 if (d.perbandinganGender && d.perbandinganGender.tersedia) {
@@ -1169,16 +1202,67 @@ html += '</tbody></table></div>';
 html += '<div class="alert alert-secondary mt-2 mb-2">' + esc(d.perbandinganGender.alasan || 'Perbandingan gender tidak diterapkan pada acara khusus satu jenis kelamin.') + '</div>';
 }
 if (d.hadir && d.hadir.length > 0) {
-html += '<h6 class="fw-bold mt-3">Daftar Hadir</h6><ul class="mb-0">' + d.hadir.map(x => '<li>' + esc(x.nama) + ' — ' + esc(x.id) + (x.kelompok ? ' (' + esc(x.kelompok) + ')' : '') + (x.jenisKelamin ? ' [' + (x.jenisKelamin === 'L' ? 'Laki-laki' : 'Perempuan') + ']' : '') + ' [' + esc(x.waktu) + ']</li>').join('') + '</ul>';
-} else html += '<div class="small text-muted">Belum ada peserta hadir tercatat untuk acara ini hari ini.</div>';
+html += '<h6 class="fw-bold mt-3">Daftar Hadir</h6><ul class="mb-0">' + d.hadir.map(x => '<li>' + esc(x.nama) + ' — ' + esc(x.id) + (x.kelompok ? ' (' + esc(x.kelompok) + ')' : '') + (x.jenisKelamin ? ' [' + (x.jenisKelamin === 'L' ? 'Laki-laki' : 'Perempuan') + ']' : '') + ' [' + esc(x.tanggal || '') + ' ' + esc(x.waktu) + ']</li>').join('') + '</ul>';
+} else html += '<div class="small text-muted">Belum ada peserta hadir tercatat untuk acara ini pada periode yang dipilih.</div>';
 e.innerHTML = html;
 }).withFailureHandler(err => {
 msg('eventDashboardResult', err && err.message ? err.message : 'Gagal memuat rekap acara.', false);
 }).getEventDashboard(p);
 }
+
 function esc(s) { return String(s || '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
-function updateRecapOptions() { const d = $('recapType').value === 'tamu' ? tamuData : jamaahData; fillList('recapOptions', d); }
-function loadPersonalRecap() { const type = $('recapType').value, d = type === 'tamu' ? tamuData : jamaahData, p = findIn(d, $('recapSearch').value); if (!p) { msg('personalRecapResult', 'Pilih peserta yang valid.', false); return; } gas.run.withSuccessHandler(r => { let h = '<b>' + esc(r.peserta.nama) + ' (' + esc(r.peserta.id) + ')</b><p>Hadir: ' + r.totalHadir + ' | Izin: ' + r.totalIzin + ' | Sakit: ' + r.totalSakit + '</p><div class="table-responsive"><table class="table table-sm"><thead><tr><th>Tanggal</th><th>Acara</th><th>Status</th><th>Keterangan</th></tr></thead><tbody>'; r.riwayat.forEach(x => h += '<tr><td>' + esc(x.tanggal) + '</td><td>' + esc(x.acara) + '</td><td>' + esc(x.status) + '</td><td>' + esc(x.keterangan) + '</td></tr>'); h += '</tbody></table></div>'; $('personalRecapResult').innerHTML = h; }).withFailureHandler(e => msg('personalRecapResult', e.message, false)).getPersonalAttendance(type, p.id); }
+let selectedRecapPerson = null;
+function updateRecapOptions() {
+selectedRecapPerson = null;
+if ($('recapSearch')) $('recapSearch').value = '';
+if ($('recapSearchDropdown')) { $('recapSearchDropdown').innerHTML = ''; $('recapSearchDropdown').style.display = 'none'; }
+}
+
+function filterRecapParticipants() {
+const input = $('recapSearch');
+const dropdown = $('recapSearchDropdown');
+const query = String(input.value || '').trim().toLowerCase();
+const data = $('recapType').value === 'tamu' ? tamuData : jamaahData;
+selectedRecapPerson = null;
+$('personalRecapResult').innerHTML = '';
+dropdown.innerHTML = '';
+if (query.length < 1) { dropdown.style.display = 'none'; return; }
+const matches = data.filter(person =>
+String(person.nama || '').toLowerCase().includes(query) ||
+String(person.id || '').toLowerCase().includes(query)
+).slice(0, 15);
+if (!matches.length) {
+const empty = document.createElement('div'); empty.className = 'list-group-item small text-muted'; empty.textContent = 'Nama atau ID tidak ditemukan.'; dropdown.appendChild(empty);
+} else {
+matches.forEach(person => {
+const option = document.createElement('button'); option.type = 'button'; option.className = 'list-group-item list-group-item-action';
+option.textContent = `${person.nama} — ${person.id}${person.kelompok ? ' • ' + person.kelompok : (person.asalDesa ? ' • ' + person.asalDesa : '')}`;
+option.addEventListener('click', () => {
+selectedRecapPerson = person;
+input.value = person.nama + ' — ' + person.id;
+dropdown.style.display = 'none';
+});
+dropdown.appendChild(option);
+});
+}
+dropdown.style.display = 'block';
+}
+
+function loadPersonalRecap() {
+const type = $('recapType').value;
+const typed = String($('recapSearch').value || '').trim();
+const data = type === 'tamu' ? tamuData : jamaahData;
+const person = selectedRecapPerson || findIn(data, typed);
+if (!person) { msg('personalRecapResult', 'Ketik beberapa huruf lalu pilih peserta dari daftar saran.', false); return; }
+selectedRecapPerson = person;
+gas.run.withSuccessHandler(r => {
+let h = '<b>' + esc(r.peserta.nama) + ' (' + esc(r.peserta.id) + ')</b><p>Hadir: ' + r.totalHadir + ' | Izin: ' + r.totalIzin + ' | Sakit: ' + r.totalSakit + '</p><div class="table-responsive"><table class="table table-sm"><thead><tr><th>Tanggal</th><th>Acara</th><th>Status</th><th>Keterangan</th></tr></thead><tbody>';
+r.riwayat.forEach(x => h += '<tr><td>' + esc(x.tanggal) + '</td><td>' + esc(x.acara) + '</td><td>' + esc(x.status) + '</td><td>' + esc(x.keterangan) + '</td></tr>');
+h += '</tbody></table></div>';
+$('personalRecapResult').innerHTML = h;
+}).withFailureHandler(e => msg('personalRecapResult', e.message, false)).getPersonalAttendance(type, person.id);
+}
+
 
 /* --- KALENDER AMRIN JAMI': PUBLIK BACA, PIN UNTUK MUTASI --- */
 function onAmrinRegionChange() {
@@ -1284,6 +1368,7 @@ window.addEventListener('keydown', () => { if (token() && !expired()) touch(); }
 window.addEventListener('pagehide', () => { const t = token(); if (t) gas.run.logoutStaff(t); });
 
 document.addEventListener('DOMContentLoaded', () => {
+updateDashDateInput();
 clock();
 setInterval(clock, 1000);
 loadEvents();
