@@ -10,6 +10,19 @@
 <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
 <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/css.css">
+
+<style>
+/* Penanda titik hijau untuk label formulir yang tidak tebal */
+.form-label.field-bullet::before {
+  content: "●";
+  display: inline-block;
+  color: #16a34a;
+  font-size: 0.68em;
+  margin-right: 0.5rem;
+  vertical-align: middle;
+}
+</style>
+
 </head>
 <body>
 <div id="scanToast" class="scan-toast alert alert-success shadow">
@@ -153,7 +166,7 @@ CATAT HADIR MANUAL
 <div class="border rounded-3 p-3 mt-4">
 <h6 class="fw-bold">Daftarkan Tamu Baru</h6>
 <p class="small text-muted">Identitas tamu disimpan permanen dan dapat dipilih kembali pada kegiatan berikutnya.</p>
-<label class="form-label">Nama Tamu</label>
+<label class="form-label field-bullet">Nama Tamu</label>
 <input id="newGuestName" class="form-control mb-2">
 <label class="form-label field-bullet">Jenis Kelamin</label>
 <select id="newGuestGender" class="form-select mb-2">
@@ -161,7 +174,7 @@ CATAT HADIR MANUAL
 <option value="L">Laki-laki</option>
 <option value="P">Perempuan</option>
 </select>
-<label class="form-label">Asal Desa</label>
+<label class="form-label field-bullet">Alamat</label>
 <input id="newGuestVillage" class="form-control mb-2">
 <label class="form-label field-bullet">Keterangan</label>
 <input id="newGuestNote" class="form-control mb-2">
