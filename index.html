@@ -45,7 +45,7 @@
 <div class="app-card" id="eventCard">
 <h5 class="section-heading"><i class="bi bi-calendar-event"></i> Pilih Kegiatan</h5>
 <p class="text-muted small">Pilih kegiatan terlebih dahulu sebelum membuka akses PIN petugas.</p>
-<label class="form-label fw-semibold field-bullet">Tingkat Kegiatan</label>
+<label class="form-label fw-semibold">Tingkat Kegiatan</label>
 <select id="eventLevel" class="form-select mb-3" onchange="updateEventKinds()">
 <option value="">Pilih tingkat kegiatan</option>
 <option>Kelompok</option>
@@ -163,7 +163,7 @@ CATAT HADIR MANUAL
 </select>
 <label class="form-label">Asal Desa</label>
 <input id="newGuestVillage" class="form-control mb-2">
-<label class="form-label">Keterangan</label>
+<label class="form-label field-bullet">Keterangan</label>
 <input id="newGuestNote" class="form-control mb-2">
 <button class="btn btn-outline-success w-100" onclick="registerGuest()">SIMPAN DATA TAMU</button>
 <div id="guestMessage" class="status-message"></div>
@@ -191,7 +191,7 @@ onkeydown="if(event.key==='Enter')unlockIzinTab()"
 <h5 class="section-heading">Form Perizinan Mandiri</h5>
 <div class="alert alert-info small">Pilih tingkatan, jenis kegiatan, serta acara sebelum mengisi perizinan jamaah.</div>
 
-<label class="form-label fw-semibold field-bullet">Tingkat Kegiatan</label>
+<label class="form-label fw-semibold">Tingkat Kegiatan</label>
 <select id="izinLevel" class="form-select mb-3" onchange="updateIzinKinds()">
 <option value="">Pilih tingkat kegiatan</option>
 <option value="Kelompok">Kelompok</option>
