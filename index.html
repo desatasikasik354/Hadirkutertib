@@ -62,10 +62,14 @@
                     <div>
                         <label class="block text-xs font-medium text-slate-500 mb-1">1. Pilih Acara</label>
                         <select id="selectAcara" onchange="handleFilterChange()" class="w-full border border-slate-300 text-slate-800 text-sm rounded-md focus:ring-emerald-500 focus:border-emerald-500 p-2">
-                            <option value="Pengajian Umum">Pengajian Umum</option>
-                            <option value="Pengajian Bapak-Bapak">Pengajian Bapak-Bapak</option>
-                            <option value="Pengajian Ibu-Ibu">Pengajian Ibu-Ibu</option>
-                            <option value="Kajian Remaja">Kajian Remaja</option>
+                            <option value="Kelompok|Pengajian Umum|Pengajian Umum">Kelompok — Pengajian Umum</option>
+                            <option value="Kelompok|Pengajian Khusus Caberawit|Pengajian Khusus Caberawit">Kelompok — Pengajian Khusus Caberawit</option>
+                            <option value="Kelompok|Pengajian Khusus APR/AR|Pengajian Khusus APR/AR">Kelompok — Pengajian Khusus APR/AR</option>
+                            <option value="Kelompok|Pengajian Khusus Usman|Pengajian Khusus Usman">Kelompok — Pengajian Khusus Usman</option>
+                            <option value="Kelompok|Pengajian Khusus Ibu-Ibu|Pengajian Khusus Ibu-Ibu">Kelompok — Pengajian Khusus Ibu-Ibu</option>
+                            <option value="Desa|Pengajian|Pengajian Desaan Umum">Desa — Pengajian Desaan Umum</option>
+                            <option value="Desa|Pengajian|Pengajian Ibu-Ibu Desa">Desa — Pengajian Ibu-Ibu Desa</option>
+                            <option value="Desa|Piket|Piket Janoko Masjid Baitul A'la">Desa — Piket Janoko Masjid Baitul A'la</option>
                         </select>
                     </div>
 
@@ -84,10 +88,10 @@
                         <label class="block text-xs font-medium text-slate-500 mb-1">Jenjang</label>
                         <select id="filterJenjang" onchange="handleFilterChange()" class="w-full border border-slate-300 text-slate-700 text-sm rounded-md focus:ring-emerald-500 focus:border-emerald-500 p-2">
                             <option value="ALL">Semua Jenjang</option>
+                            <option value="Caberawit">Caberawit</option>
+                            <option value="APR/AR">APR/AR</option>
+                            <option value="Usman">Usman</option>
                             <option value="Dewasa">Dewasa</option>
-                            <option value="Lansia">Lansia</option>
-                            <option value="Remaja">Remaja</option>
-                            <option value="Cabe Rawit">Cabe Rawit</option>
                         </select>
                     </div>
 
@@ -100,6 +104,19 @@
                             <option value="IZIN_SAKIT">Izin / Sakit</option>
                         </select>
                     </div>
+                </div>
+            </div>
+
+            <!-- Panel Sesi Petugas / Piket untuk Sinkronisasi Sheet -->
+            <div class="bg-white rounded-lg border border-slate-200 px-4 py-2.5 shadow-sm flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 text-xs">
+                <div class="flex flex-wrap items-center gap-2">
+                    <span class="font-medium text-slate-600">Sesi Petugas:</span>
+                    <input type="password" id="inputStaffPin" placeholder="PIN Petugas / Piket" class="border border-slate-300 rounded px-2.5 py-1 text-xs w-36 focus:ring-emerald-500 focus:border-emerald-500">
+                    <button type="button" onclick="loginPetugasSession()" class="bg-emerald-700 hover:bg-emerald-800 text-white px-3 py-1 rounded font-medium transition">Hubungkan Sesi</button>
+                    <button type="button" onclick="logoutPetugasSession()" class="border border-slate-300 text-slate-600 hover:bg-slate-50 px-2.5 py-1 rounded transition">Keluar</button>
+                </div>
+                <div class="flex items-center gap-2">
+                    <span id="sessionStatusBadge" class="px-2 py-0.5 rounded bg-slate-100 text-slate-600 font-medium">Mode Lokal (Tanpa PIN)</span>
                 </div>
             </div>
 
@@ -117,11 +134,14 @@
 
                     <div class="flex items-center justify-between text-xs text-slate-600">
                         <div class="flex items-center space-x-2">
-                            <button onclick="selectAllFiltered(true)" class="text-emerald-700 hover:underline font-medium">Pilih Semua</button>
+                            <button type="button" onclick="selectAllFiltered(true)" class="text-emerald-700 hover:underline font-medium">Pilih Semua</button>
                             <span>•</span>
-                            <button onclick="selectAllFiltered(false)" class="text-slate-500 hover:underline">Batal Semua</button>
+                            <button type="button" onclick="selectAllFiltered(false)" class="text-slate-500 hover:underline">Batal Semua</button>
                         </div>
-                        <div id="genderRuleText" class="text-slate-500 italic">Pengajian Umum</div>
+                        <div class="flex items-center space-x-2">
+                            <span id="syncStatusBadge" class="px-2 py-0.5 rounded bg-amber-100 text-amber-800 font-medium">Mode Lokal / Menunggu Sesi</span>
+                            <span id="genderRuleText" class="text-slate-500 italic">Pengajian Umum</span>
+                        </div>
                     </div>
                 </div>
 
@@ -245,30 +265,167 @@
     </div>
 
     <script>
-        // API Endpoint Google Apps Script
-        const API_URL = "https://script.google.com/macros/s/AKfycbwZi4mXjbJt4obKNdSCyvZbzTPleHK0FmvtB9KLM7jT7z1L9lJJLqluymrUgqSMp6hP/exec";
+        // Endpoint proxy Vercel menuju Google Apps Script (menjaga VERCEL_API_SECRET tetap di server)
+        const GAS_PROXY_URL = "/api/gas";
+        const SESSION_STORAGE_KEY = "HK_SESSION_TOKEN_V2";
+
+        const EVENT_RULES = {
+            "Kelompok|Pengajian Umum|Pengajian Umum": { tingkat: "Kelompok", jenis: "Pengajian Umum", nama: "Pengajian Umum", jenjang: ["APR/AR", "Usman", "Dewasa"], gender: "" },
+            "Kelompok|Pengajian Khusus Caberawit|Pengajian Khusus Caberawit": { tingkat: "Kelompok", jenis: "Pengajian Khusus Caberawit", nama: "Pengajian Khusus Caberawit", jenjang: ["Caberawit"], gender: "" },
+            "Kelompok|Pengajian Khusus APR/AR|Pengajian Khusus APR/AR": { tingkat: "Kelompok", jenis: "Pengajian Khusus APR/AR", nama: "Pengajian Khusus APR/AR", jenjang: ["APR/AR"], gender: "" },
+            "Kelompok|Pengajian Khusus Usman|Pengajian Khusus Usman": { tingkat: "Kelompok", jenis: "Pengajian Khusus Usman", nama: "Pengajian Khusus Usman", jenjang: ["Usman"], gender: "" },
+            "Kelompok|Pengajian Khusus Ibu-Ibu|Pengajian Khusus Ibu-Ibu": { tingkat: "Kelompok", jenis: "Pengajian Khusus Ibu-Ibu", nama: "Pengajian Khusus Ibu-Ibu", jenjang: ["Dewasa"], gender: "P" },
+            "Desa|Pengajian|Pengajian Desaan Umum": { tingkat: "Desa", jenis: "Pengajian", nama: "Pengajian Desaan Umum", jenjang: ["Caberawit", "APR/AR", "Usman", "Dewasa"], gender: "" },
+            "Desa|Pengajian|Pengajian Ibu-Ibu Desa": { tingkat: "Desa", jenis: "Pengajian", nama: "Pengajian Ibu-Ibu Desa", jenjang: ["Dewasa"], gender: "P" },
+            "Desa|Piket|Piket Janoko Masjid Baitul A'la": { tingkat: "Desa", jenis: "Piket", nama: "Piket Janoko Masjid Baitul A'la", jenjang: ["APR/AR", "Usman", "Dewasa"], gender: "L" }
+        };
 
         let masterJamaah = [
-            { id: "JMH-001", nama: "Ahmad Fauzi", gender: "L", kelompok: "Kelompok Barat", jenjang: "Dewasa", status: "HADIR", waktuHadir: "19:30" },
-            { id: "JMH-002", nama: "Abdul Rohman", gender: "L", kelompok: "Kelompok Barat", jenjang: "Lansia", status: "BELUM", waktuHadir: "" },
-            { id: "JMH-003", nama: "Budi Santoso", gender: "L", kelompok: "Kelompok Timur", jenjang: "Dewasa", status: "HADIR", waktuHadir: "19:32" },
-            { id: "JMH-004", nama: "Dedi Kurniawan", gender: "L", kelompok: "Kelompok Selatan", jenjang: "Remaja", status: "BELUM", waktuHadir: "" },
-            { id: "JMH-005", nama: "Siti Aminah", gender: "P", kelompok: "Kelompok Barat", jenjang: "Dewasa", status: "BELUM", waktuHadir: "" },
-            { id: "JMH-006", nama: "Dewi Lestari", gender: "P", kelompok: "Kelompok Utara", jenjang: "Dewasa", status: "BELUM", waktuHadir: "" }
+            { id: "JMH-0001", nama: "Ahmad Fauzi", gender: "L", kelompok: "Kelompok Barat", jenjang: "Dewasa", status: "HADIR", waktuHadir: "19:30" },
+            { id: "JMH-0002", nama: "Abdul Rohman", gender: "L", kelompok: "Kelompok Barat", jenjang: "Dewasa", status: "BELUM", waktuHadir: "" },
+            { id: "JMH-0003", nama: "Budi Santoso", gender: "L", kelompok: "Kelompok Timur", jenjang: "Dewasa", status: "HADIR", waktuHadir: "19:32" },
+            { id: "JMH-0004", nama: "Dedi Kurniawan", gender: "L", kelompok: "Kelompok Selatan", jenjang: "APR/AR", status: "BELUM", waktuHadir: "" },
+            { id: "JMH-0005", nama: "Siti Aminah", gender: "P", kelompok: "Kelompok Barat", jenjang: "Dewasa", status: "BELUM", waktuHadir: "" },
+            { id: "JMH-0006", nama: "Dewi Lestari", gender: "P", kelompok: "Kelompok Utara", jenjang: "Dewasa", status: "BELUM", waktuHadir: "" }
         ];
 
         let selectedJamaahIds = new Set();
+        let activeSessionToken = sessionStorage.getItem(SESSION_STORAGE_KEY) || "";
+
+        function getActiveEventMeta() {
+            const key = document.getElementById('selectAcara').value;
+            return EVENT_RULES[key] || { tingkat: "Kelompok", jenis: "Pengajian Umum", nama: "Pengajian Umum", jenjang: ["APR/AR", "Usman", "Dewasa"], gender: "" };
+        }
+
+        async function callGasProxy(action, args = []) {
+            const response = await fetch(GAS_PROXY_URL, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ action, args })
+            });
+            const rawText = await response.text();
+            let parsed = null;
+            try {
+                parsed = JSON.parse(rawText);
+            } catch (e) {
+                throw new Error("Respons proxy /api/gas tidak valid.");
+            }
+            if (!response.ok || !parsed || parsed.ok === false) {
+                throw new Error((parsed && parsed.error) || "Permintaan ke backend gagal.");
+            }
+            return parsed.result;
+        }
+
+        function updateSessionBadge(isConnected, labelText) {
+            const badge = document.getElementById('sessionStatusBadge');
+            const syncBadge = document.getElementById('syncStatusBadge');
+            if (badge) {
+                badge.className = isConnected
+                    ? "px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 font-medium"
+                    : "px-2 py-0.5 rounded bg-slate-100 text-slate-600 font-medium";
+                badge.textContent = labelText || (isConnected ? "Sesi Petugas Aktif" : "Mode Lokal (Tanpa PIN)");
+            }
+            if (syncBadge) {
+                syncBadge.className = isConnected
+                    ? "px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 font-medium"
+                    : "px-2 py-0.5 rounded bg-amber-100 text-amber-800 font-medium";
+                syncBadge.textContent = isConnected ? "Terhubung Code.gs" : "Mode Lokal / Menunggu Sesi";
+            }
+        }
+
+        async function loginPetugasSession() {
+            const pinInput = document.getElementById('inputStaffPin');
+            const pin = pinInput ? pinInput.value.trim() : "";
+            if (!pin) {
+                showToast("Masukkan PIN petugas atau PIN piket terlebih dahulu.");
+                return;
+            }
+            const ev = getActiveEventMeta();
+            const isPiket = ev.jenis === "Piket";
+            try {
+                const res = await callGasProxy(isPiket ? "verifyPiketPin" : "verifyStaffPin", [pin]);
+                if (res && res.token) {
+                    activeSessionToken = res.token;
+                    sessionStorage.setItem(SESSION_STORAGE_KEY, activeSessionToken);
+                    if (pinInput) pinInput.value = "";
+                    updateSessionBadge(true, `Sesi ${res.role || (isPiket ? "piket" : "petugas")} aktif`);
+                    showToast(res.message || "Sesi berhasil terhubung.");
+                    await syncTodayAttendanceFromApi();
+                }
+            } catch (err) {
+                showToast(err.message || "Gagal verifikasi PIN.");
+            }
+        }
+
+        async function logoutPetugasSession() {
+            const token = activeSessionToken;
+            activeSessionToken = "";
+            sessionStorage.removeItem(SESSION_STORAGE_KEY);
+            updateSessionBadge(false, "Mode Lokal (Tanpa PIN)");
+            if (token) {
+                try { await callGasProxy("logoutStaff", [token]); } catch (e) {}
+            }
+            showToast("Sesi petugas ditutup.");
+        }
 
         window.onload = function() {
             handleFilterChange();
+            fetchMasterDataFromApi();
+            if (activeSessionToken) {
+                updateSessionBadge(true, "Sesi tersimpan");
+            }
             
             document.addEventListener('keydown', function(e) {
-                if (e.key === '/' && document.activeElement.tagName !== 'INPUT') {
+                if (e.key === '/' && document.activeElement.tagName !== 'INPUT' && document.activeElement.tagName !== 'TEXTAREA') {
                     e.preventDefault();
                     document.getElementById('inputSearchNama').focus();
                 }
             });
         };
+
+        async function fetchMasterDataFromApi() {
+            try {
+                const list = await callGasProxy("getJamaahList", []);
+                if (Array.isArray(list) && list.length > 0) {
+                    masterJamaah = list.map(item => ({
+                        id: String(item.id || "").trim(),
+                        nama: String(item.nama || "").trim(),
+                        gender: String(item.jenisKelamin || "").trim().toUpperCase(),
+                        kelompok: String(item.kelompok || "").trim(),
+                        jenjang: String(item.jenjang || "").trim(),
+                        status: "BELUM",
+                        waktuHadir: ""
+                    }));
+                    await syncTodayAttendanceFromApi();
+                    renderJamaahList();
+                }
+            } catch (e) {
+                console.warn("Sinkronisasi getJamaahList belum aktif atau masih memakai data lokal:", e);
+            }
+        }
+
+        async function syncTodayAttendanceFromApi() {
+            const ev = getActiveEventMeta();
+            try {
+                const statusMap = await callGasProxy("getTodayAttendanceStatus", [{ namaAcara: ev.nama }]);
+                if (statusMap && typeof statusMap === "object") {
+                    masterJamaah.forEach(j => {
+                        const info = statusMap[j.id];
+                        if (info && info.status) {
+                            const st = String(info.status).toUpperCase();
+                            j.status = st === "HADIR" ? "HADIR" : st;
+                            j.waktuHadir = info.waktu || j.waktuHadir || "";
+                        } else {
+                            j.status = "BELUM";
+                            j.waktuHadir = "";
+                        }
+                    });
+                    renderJamaahList();
+                }
+            } catch (e) {
+                console.warn("getTodayAttendanceStatus belum tersedia:", e);
+            }
+        }
 
         function switchTab(tabId) {
             document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
@@ -282,15 +439,15 @@
         }
 
         function getFilteredJamaah() {
-            const acara = document.getElementById('selectAcara').value;
+            const ev = getActiveEventMeta();
             const kelompok = document.getElementById('filterKelompok').value;
             const jenjang = document.getElementById('filterJenjang').value;
             const filterStatus = document.getElementById('filterStatus').value;
             const searchKeyword = document.getElementById('inputSearchNama').value.trim().toLowerCase();
 
             return masterJamaah.filter(j => {
-                if (acara === "Pengajian Bapak-Bapak" && j.gender !== "L") return false;
-                if (acara === "Pengajian Ibu-Ibu" && j.gender !== "P") return false;
+                if (Array.isArray(ev.jenjang) && ev.jenjang.length > 0 && j.jenjang && !ev.jenjang.includes(j.jenjang)) return false;
+                if (ev.gender && j.gender && j.gender !== ev.gender) return false;
                 if (kelompok !== "ALL" && j.kelompok !== kelompok) return false;
                 if (jenjang !== "ALL" && j.jenjang !== jenjang) return false;
                 if (filterStatus === "BELUM" && j.status === "HADIR") return false;
@@ -314,9 +471,12 @@
         }
 
         function handleFilterChange() {
-            const acara = document.getElementById('selectAcara').value;
-            document.getElementById('genderRuleText').textContent = acara;
+            const ev = getActiveEventMeta();
+            const genderLabel = ev.gender === "P" ? " (Khusus P)" : (ev.gender === "L" ? " (Khusus L)" : "");
+            document.getElementById('genderRuleText').textContent = `${ev.nama}${genderLabel}`;
+            selectedJamaahIds.clear();
             renderJamaahList();
+            syncTodayAttendanceFromApi();
         }
 
         function renderJamaahList() {
@@ -390,50 +550,47 @@
             btnSimpan.disabled = true;
             btnSimpan.innerHTML = `<i class="fa-solid fa-spinner animate-spin"></i> <span>Menyimpan...</span>`;
 
-            const namaAcara = document.getElementById('selectAcara').value;
+            const ev = getActiveEventMeta();
             const payload = {
-                action: "BULK_HADIR",
-                acara: namaAcara,
-                jamaahIds: selectedArray,
-                waktu: new Date().toISOString()
+                token: activeSessionToken,
+                tingkatKegiatan: ev.tingkat,
+                jenisKegiatan: ev.jenis,
+                namaAcara: ev.nama,
+                ids: selectedArray
             };
 
-            try {
-                const response = await fetch(API_URL, {
-                    method: "POST",
-                    headers: { "Content-Type": "text/plain;charset=utf-8" },
-                    body: JSON.stringify(payload)
-                });
-
-                const result = await response.json();
-
-                if (result.status === "success") {
-                    selectedArray.forEach(id => {
-                        const item = masterJamaah.find(j => j.id === id);
-                        if (item) {
-                            item.status = "HADIR";
-                            item.waktuHadir = new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
-                        }
-                    });
-
-                    showToast(`Berhasil menyimpan ${selectedArray.length} jamaah.`);
-                    selectedJamaahIds.clear();
-                    renderJamaahList();
-                } else {
-                    showToast("Gagal menyimpan data.");
-                }
-            } catch (err) {
-                // Fallback Mode / Simulation
-                selectedArray.forEach(id => {
+            const applyLocalSuccess = (messageText, savedIds) => {
+                const targetIds = Array.isArray(savedIds) && savedIds.length ? savedIds : selectedArray;
+                targetIds.forEach(id => {
                     const item = masterJamaah.find(j => j.id === id);
                     if (item) {
                         item.status = "HADIR";
                         item.waktuHadir = new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
                     }
                 });
-                showToast(`Kehadiran ${selectedArray.length} jamaah berhasil dicatat.`);
                 selectedJamaahIds.clear();
                 renderJamaahList();
+                showToast(messageText);
+            };
+
+            try {
+                if (!activeSessionToken) {
+                    throw new Error("Sesi petugas belum aktif. Gunakan Mode Lokal atau hubungkan PIN Petugas.");
+                }
+                const result = await callGasProxy("submitAttendanceBulk", [payload]);
+                const savedIds = Array.isArray(result && result.saved) ? result.saved.map(x => x.id) : selectedArray;
+                const skippedCount = Array.isArray(result && result.skipped) ? result.skipped.length : 0;
+                const msg = (result && result.message)
+                    ? `${result.message}${skippedCount ? ` (${skippedCount} sudah tercatat)` : ""}`
+                    : `Berhasil menyimpan ${savedIds.length} jamaah ke Sheets.`;
+                applyLocalSuccess(msg, savedIds);
+            } catch (err) {
+                if (!activeSessionToken) {
+                    console.warn("Menyimpan pada mode lokal karena sesi PIN belum dihubungkan:", err);
+                    applyLocalSuccess(`Tercatat di tampilan (${selectedArray.length} jamaah). Hubungkan PIN untuk simpan ke Sheets.`);
+                } else {
+                    showToast(err.message || "Gagal menyimpan kehadiran ke server.");
+                }
             } finally {
                 btnSimpan.disabled = false;
                 btnSimpan.innerHTML = `<i class="fa-solid fa-check"></i> <span>Simpan Kehadiran</span>`;
