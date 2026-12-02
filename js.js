@@ -394,26 +394,26 @@ function notifyScan(title, detail, ok) {
   $('scanToast').style.display = 'block';
   setTimeout(() => $('scanToast').style.display = 'none', 4500);
 }
-function returnToStaffPage(ok, title, detail) {
+function returnToStaffPage(ok, title, detail, closeScanner = false) {
+  // Kirim hasil ke tab scanner. Scanner tetap terbuka setelah hasil biasa.
   if (scannerWindowRef && !scannerWindowRef.closed) {
     try {
       scannerWindowRef.postMessage({
         type: ok ? 'ABSENSI_HADIR_BERHASIL' : 'ABSENSI_HADIR_GAGAL',
         title: title,
-        message: detail
+        message: detail,
+        closeScanner: closeScanner
       }, EXTERNAL_SCANNER_ORIGIN);
-      scannerWindowRef.close();
     } catch (err) {}
   }
-  scannerWindowRef = null;
-  window.focus();
+  if (closeScanner) scannerWindowRef = null;
 }
 function processExternalScanAttendance(raw) {
   if (expired()) {
     const reason = 'Sesi berakhir. Masukkan PIN kembali.';
     notifyScan('Sesi Berakhir', reason, false);
     lockStaffSession(reason);
-    returnToStaffPage(false, 'Sesi Berakhir', reason);
+    returnToStaffPage(false, 'Sesi Berakhir', reason, true);
     return;
   }
   if (!eventContext) {
@@ -441,7 +441,7 @@ function processExternalScanAttendance(raw) {
     if (detail.toLowerCase().includes('sesi')) lockStaffSession(detail, false);
   }).submitAttendanceByScan({ token: token(), scannedId: raw, ...eventContext });
 }
-window.addEventListener('message', e => { if (e.origin !== EXTERNAL_SCANNER_ORIGIN || !e.data || e.data.type !== 'JAMAAH_QR_SCANNED') return; processExternalScanAttendance(e.data.id); });
+window.addEventListener('message', e => { if (e.origin !== EXTERNAL_SCANNER_ORIGIN || e.source !== scannerWindowRef || !e.data || e.data.type !== 'JAMAAH_QR_SCANNED') return; processExternalScanAttendance(e.data.id); });
 
 function submitManualAttendance() {
   if (expired()) { lockStaffSession('Sesi berakhir.'); return; }
