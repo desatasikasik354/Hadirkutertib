@@ -384,6 +384,13 @@ function openExternalQrScanner() {
   if (expired()) { lockStaffSession('Sesi berakhir. Masukkan PIN kembali.'); return; }
   if (!eventContext) { msg('staffMessage', 'Konteks acara tidak tersedia. Pilih acara kembali.', false); return; }
   touch();
+
+  // Jika jendela scanner masih terbuka, gunakan kembali tanpa membuat jendela baru.
+  if (scannerWindowRef && !scannerWindowRef.closed) {
+    scannerWindowRef.focus();
+    return;
+  }
+
   scannerWindowRef = window.open(EXTERNAL_SCANNER_URL, '_blank');
   if (!scannerWindowRef) msg('staffMessage', 'Izinkan pop-up browser untuk membuka scanner.', false);
 }
@@ -394,26 +401,31 @@ function notifyScan(title, detail, ok) {
   $('scanToast').style.display = 'block';
   setTimeout(() => $('scanToast').style.display = 'none', 4500);
 }
-function returnToStaffPage(ok, title, detail, closeScanner = false) {
-  // Kirim hasil ke tab scanner. Scanner tetap terbuka setelah hasil biasa.
+
+// Mengirim hasil pencatatan ke jendela scanner tanpa menutup kamera/jendelanya.
+function returnToStaffPage(ok, title, detail) {
   if (scannerWindowRef && !scannerWindowRef.closed) {
     try {
       scannerWindowRef.postMessage({
         type: ok ? 'ABSENSI_HADIR_BERHASIL' : 'ABSENSI_HADIR_GAGAL',
         title: title,
-        message: detail,
-        closeScanner: closeScanner
+        message: detail
       }, EXTERNAL_SCANNER_ORIGIN);
-    } catch (err) {}
+    } catch (err) {
+      console.warn('Gagal mengirim konfirmasi ke scanner:', err);
+    }
   }
-  if (closeScanner) scannerWindowRef = null;
+  window.focus();
 }
 function processExternalScanAttendance(raw) {
   if (expired()) {
     const reason = 'Sesi berakhir. Masukkan PIN kembali.';
     notifyScan('Sesi Berakhir', reason, false);
     lockStaffSession(reason);
-    returnToStaffPage(false, 'Sesi Berakhir', reason, true);
+    returnToStaffPage(false, 'Sesi Berakhir', reason);
+    // Sesi berakhir: scanner memang harus ditutup.
+    if (scannerWindowRef && !scannerWindowRef.closed) scannerWindowRef.close();
+    scannerWindowRef = null;
     return;
   }
   if (!eventContext) {
@@ -425,6 +437,7 @@ function processExternalScanAttendance(raw) {
   }
   if (isProcessingScan) return;
   isProcessingScan = true;
+
   gas.run.withSuccessHandler(r => {
     isProcessingScan = false;
     touch();
@@ -438,10 +451,17 @@ function processExternalScanAttendance(raw) {
     msg('staffMessage', detail, false);
     notifyScan('Gagal Mencatat', detail, false);
     returnToStaffPage(false, 'Gagal Mencatat', detail);
-    if (detail.toLowerCase().includes('sesi')) lockStaffSession(detail, false);
+    if (detail.toLowerCase().includes('sesi')) {
+      lockStaffSession(detail, false);
+      if (scannerWindowRef && !scannerWindowRef.closed) scannerWindowRef.close();
+      scannerWindowRef = null;
+    }
   }).submitAttendanceByScan({ token: token(), scannedId: raw, ...eventContext });
 }
-window.addEventListener('message', e => { if (e.origin !== EXTERNAL_SCANNER_ORIGIN || e.source !== scannerWindowRef || !e.data || e.data.type !== 'JAMAAH_QR_SCANNED') return; processExternalScanAttendance(e.data.id); });
+window.addEventListener('message', e => {
+  if (e.origin !== EXTERNAL_SCANNER_ORIGIN || !e.data || e.data.type !== 'JAMAAH_QR_SCANNED') return;
+  processExternalScanAttendance(e.data.id);
+});
 
 function submitManualAttendance() {
   if (expired()) { lockStaffSession('Sesi berakhir.'); return; }
