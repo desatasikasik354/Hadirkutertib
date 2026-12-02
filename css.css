@@ -1,0 +1,165 @@
+:root {
+--deep:#042f24;
+--green:#065f46;
+--gold:#d4af37;
+--goldlight:#f5df94;
+--cream:#f7f4eb
+}
+* {
+box-sizing:border-box
+}
+body {
+margin:0;
+background:var(--cream);
+font-family:'Plus Jakarta Sans',Arial,sans-serif;
+color:#142c24;
+min-height:100vh
+}
+.islamic-header {
+background:linear-gradient(135deg,#042f24,#065f46,#0f3f31);
+color:#fff;
+padding:26px 14px 30px;
+border-bottom:3px solid var(--gold);
+border-radius:0 0 24px 24px;
+text-align:center
+}
+.brand-logo {
+width:100px;
+height:100px;
+object-fit:contain;
+border-radius:50%;
+border:2px solid var(--gold);
+background:white;
+padding:4px
+}
+.brand-title {
+font-family:Cinzel,serif;
+color:var(--goldlight);
+font-weight:800;
+letter-spacing:2px;
+margin:8px 0
+}
+.brand-arabic {
+font:700 22px serif;
+color:var(--goldlight);
+direction:rtl
+}
+.main-container {
+max-width:1060px;
+margin:22px auto;
+padding:0 14px
+}
+.app-card {
+background:#fff;
+border:1px solid #e4d6a6;
+border-radius:17px;
+padding:20px;
+margin-bottom:17px;
+box-shadow:0 6px 20px #042f2410
+}
+.section-heading {
+font-weight:800;
+color:var(--deep)
+}
+.btn-main {
+background:linear-gradient(135deg,var(--deep),var(--green));
+color:white;
+border:1px solid var(--gold);
+font-weight:700;
+border-radius:11px;
+padding:11px 16px
+}
+.btn-main:hover {
+color:var(--goldlight)
+}
+.form-control,.form-select {
+border-radius:10px;
+padding:10px
+}
+.hidden {
+display:none!important
+}
+.status-message {
+display:none;
+margin-top:12px;
+padding:12px;
+border-radius:10px
+}
+.metric {
+border-left:5px solid var(--gold);
+min-height:100px
+}
+.metric h2 {
+color:var(--green);
+font-weight:800
+}
+.table thead th {
+background:var(--deep);
+color:var(--goldlight);
+white-space:nowrap
+}
+.nav-pills .nav-link {
+color:var(--deep);
+font-weight:700
+}
+.nav-pills .nav-link.active {
+background:var(--deep);
+color:var(--goldlight)
+}
+.scan-toast {
+position:fixed;
+right:15px;
+top:15px;
+z-index:9999;
+max-width:380px;
+display:none
+}
+footer {
+text-align:center;
+color:#667;
+padding:22px;
+font-size:12px
+}
+/* Kalender Styling */
+.calendar-grid {
+display: grid;
+grid-template-columns: repeat(7, 1fr);
+gap: 5px;
+text-align: center;
+}
+.calendar-day-header {
+font-weight: bold;
+background: var(--deep);
+color: var(--goldlight);
+padding: 6px;
+border-radius: 6px;
+}
+.calendar-day {
+min-height: 75px;
+background: #f8fafc;
+border: 1px solid #cbd5e1;
+border-radius: 8px;
+padding: 4px;
+cursor: pointer;
+position: relative;
+}
+.calendar-day:hover {
+background: #e2e8f0;
+}
+.calendar-day .day-num {
+font-weight: bold;
+font-size: 13px;
+}
+.calendar-event-badge {
+background: var(--green);
+color: white;
+font-size: 10px;
+border-radius: 4px;
+padding: 2px 4px;
+margin-top: 2px;
+white-space: nowrap;
+overflow: hidden;
+text-overflow: ellipsis;
+display: block;
+}
+.field-bullet::before{content:"●";display:inline-block;margin-right:.55em;font-size:.72em;font-weight:900;color:#0D5C46;vertical-align:middle}
