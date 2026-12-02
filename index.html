@@ -1,657 +1,514 @@
 <!DOCTYPE html>
 <html lang="id">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>HADIRKUTERTIB - Absensi Jamaah Cepat</title>
-    <!-- Tailwind CSS -->
-    <script src="https://cdn.tailwindcss.com"></script>
-    <!-- FontAwesome for Icons -->
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    <!-- Google Fonts: Inter -->
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-    <style>
-        body { font-family: 'Inter', sans-serif; }
-        .custom-scrollbar::-webkit-scrollbar { width: 6px; }
-        .custom-scrollbar::-webkit-scrollbar-track { background: #f1f5f9; }
-        .custom-scrollbar::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
-        .custom-scrollbar::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
-    </style>
+<base target="_top">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HADIRKUTERTIB — Desa Indihiang</title>
+<link rel="icon" href="https://drive.google.com/thumbnail?id=1Si-X7uVze3rfZNkYGe9PuV8q71MfHPrK&sz=w500">
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/css.css">
+
+<style>
+/* Penanda titik hijau untuk label formulir yang tidak tebal */
+.form-label.field-bullet::before {
+  content: "●";
+  display: inline-block;
+  color: #16a34a;
+  font-size: 0.68em;
+  margin-right: 0.5rem;
+  vertical-align: middle;
+}
+</style>
+
 </head>
-<body class="bg-slate-100 text-slate-800 min-h-screen flex flex-col">
+<body>
+<div id="scanToast" class="scan-toast alert alert-success shadow">
+<b id="scanToastTitle">Informasi</b>
+<div id="scanToastBody"></div>
+</div>
+<header class="islamic-header">
+<img class="brand-logo" src="https://drive.google.com/thumbnail?id=1Si-X7uVze3rfZNkYGe9PuV8q71MfHPrK&sz=w500" alt="Logo HADIRKUTERTIB">
+<h2 class="brand-title">HADIRKUTERTIB</h2>
+<div class="brand-arabic">أَنْتُمْ شُهَدَاءُ اللَّهِ فِي الْأَرْضِ</div>
+<div>Digital Attendance Management System • Desa Indihiang</div>
+<div id="tanggalJamRealtime" class="small mt-2"></div>
+</header>
+<div class="main-container">
+<ul class="nav nav-pills nav-fill gap-2 mb-3" id="mainTabs">
+<li class="nav-item">
+<button class="nav-link active" data-bs-toggle="pill" data-bs-target="#tabPetugas">Petugas</button>
+</li>
+<li class="nav-item">
+<button class="nav-link" data-bs-toggle="pill" data-bs-target="#tabIzin">Izin / Sakit</button>
+</li>
+<li class="nav-item">
+<button class="nav-link" data-bs-toggle="pill" data-bs-target="#tabJadwal">Jadwal Amrin Jami'</button>
+</li>
+<li class="nav-item">
+<button class="nav-link" data-bs-toggle="pill" data-bs-target="#tabDashboard" onclick="loadDashboard()">Dashboard & Rekap</button>
+</li>
+</ul>
 
-    <!-- Header Navigation -->
-    <header class="bg-emerald-700 text-white shadow-md sticky top-0 z-50">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
-            <div class="flex items-center space-x-3">
-                <div class="bg-white text-emerald-700 p-2 rounded-lg font-bold text-xl flex items-center justify-center w-10 h-10 shadow">
-                    <i class="fa-solid fa-clipboard-user"></i>
-                </div>
-                <div>
-                    <h1 class="font-bold text-lg leading-tight tracking-wide">HADIRKUTERTIB</h1>
-                    <p class="text-xs text-emerald-200">Sistem Presensi Jamaah</p>
-                </div>
-            </div>
+<div class="tab-content">
+<!-- TAB PETUGAS -->
+<section class="tab-pane fade show active" id="tabPetugas">
+<div class="app-card" id="eventCard">
+<h5 class="section-heading"><i class="bi bi-calendar-event"></i> Pilih Kegiatan</h5>
+<p class="text-muted small">Pilih kegiatan terlebih dahulu sebelum membuka akses PIN petugas.</p>
+<label class="form-label fw-semibold">Tingkat Kegiatan</label>
+<select id="eventLevel" class="form-select mb-3" onchange="updateEventKinds()">
+<option value="">Pilih tingkat kegiatan</option>
+<option>Kelompok</option>
+<option>Desa</option>
+</select>
+<div id="eventKindWrap" class="hidden">
+<label class="form-label fw-semibold">Jenis Kegiatan Desa</label>
+<select id="eventKind" class="form-select mb-3" onchange="updateEventNames()">
+<option value="">Pilih jenis kegiatan</option>
+</select>
+</div>
+<label class="form-label fw-semibold">Nama Acara</label>
+<select id="eventName" class="form-select" onchange="renderEventSelection()">
+<option value="">Pilih nama acara</option>
+</select>
+<div id="eventHint" class="small text-success mt-2"></div>
+</div>
 
-            <div class="flex items-center space-x-1 sm:space-x-2">
-                <button onclick="switchTab('absensi-cepat')" class="nav-btn px-3 py-2 text-sm font-medium rounded-md bg-emerald-800 text-white transition flex items-center space-x-1.5" data-tab="absensi-cepat">
-                    <i class="fa-solid fa-bolt text-xs"></i> <span>Absensi Manual</span>
-                </button>
-                <button onclick="switchTab('qr-scan')" class="nav-btn px-3 py-2 text-sm font-medium rounded-md hover:bg-emerald-600 transition flex items-center space-x-1.5" data-tab="qr-scan">
-                    <i class="fa-solid fa-qrcode text-xs"></i> <span>Scan QR</span>
-                </button>
-                <button onclick="switchTab('dashboard')" class="nav-btn px-3 py-2 text-sm font-medium rounded-md hover:bg-emerald-600 transition flex items-center space-x-1.5" data-tab="dashboard">
-                    <i class="fa-solid fa-chart-pie text-xs"></i> <span>Dashboard</span>
-                </button>
-                <button onclick="switchTab('rekap')" class="nav-btn px-3 py-2 text-sm font-medium rounded-md hover:bg-emerald-600 transition flex items-center space-x-1.5" data-tab="rekap">
-                    <i class="fa-solid fa-table-list text-xs"></i> <span>Rekap</span>
-                </button>
-            </div>
-        </div>
-    </header>
+<div class="app-card" id="pinLockCard">
+<h5 class="section-heading" id="pinLockTitle"><i class="bi bi-shield-lock"></i> Akses Petugas Terkunci</h5>
+<div id="pinRoleHint" class="small text-muted mb-2"></div>
+<label class="form-label" id="pinInputLabel">PIN Petugas</label>
+<input id="staffPinInput" type="password" class="form-control mb-3" placeholder="Masukkan PIN" onkeydown="if(event.key==='Enter')unlockStaffSession()">
+<button id="btnUnlockPin" class="btn btn-main w-100" onclick="unlockStaffSession()">BUKA AKSES PETUGAS</button>
+<div id="pinMessage" class="status-message"></div>
+</div>
 
-    <!-- Main Container -->
-    <main class="flex-1 max-w-7xl w-full mx-auto p-4 sm:p-6 space-y-4">
+<div class="app-card hidden" id="staffWorkspaceCard">
+<div class="d-flex justify-content-between align-items-center gap-2 flex-wrap">
+<div>
+<h5 class="section-heading">Absensi Petugas</h5>
+<span class="badge text-bg-success" id="activeEventBadge"></span>
+</div>
+<button class="btn btn-outline-danger btn-sm" onclick="lockStaffSession('Keluar dari mode petugas.')">Keluar</button>
+</div>
+<div class="alert alert-warning small mt-3">Scanner QR eksternal hanya memproses ID jamaah tetap. Pastikan acara yang dipilih sudah benar.</div>
+<button class="btn btn-main w-100 py-3" onclick="openExternalQrScanner()">
+<i class="bi bi-qr-code-scan"></i> BUKA SCANNER EKSTERNAL
+</button>
+<div id="staffMessage" class="status-message"></div>
+<hr>
+<h6 class="fw-bold">Absensi Manual</h6>
+<label class="form-label field-bullet">Jenis Peserta</label>
+<select id="participantType" class="form-select mb-2" onchange="updateParticipantList()">
+<option value="jamaah">Jamaah Tetap</option>
+<option value="tamu">Tamu</option>
+</select>
 
-        <!-- ================= TAB 1: ABSENSI MANUAL CEPAT ================= -->
-        <section id="tab-absensi-cepat" class="tab-content space-y-4">
-            
-            <!-- Panel Filter -->
-            <div class="bg-white rounded-lg border border-slate-200 p-4 shadow-sm">
-                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-                    <div>
-                        <label class="block text-xs font-medium text-slate-500 mb-1">1. Pilih Acara</label>
-                        <select id="selectAcara" onchange="handleFilterChange()" class="w-full border border-slate-300 text-slate-800 text-sm rounded-md focus:ring-emerald-500 focus:border-emerald-500 p-2">
-                            <option value="Kelompok|Pengajian Umum|Pengajian Umum">Kelompok — Pengajian Umum</option>
-                            <option value="Kelompok|Pengajian Khusus Caberawit|Pengajian Khusus Caberawit">Kelompok — Pengajian Khusus Caberawit</option>
-                            <option value="Kelompok|Pengajian Khusus APR/AR|Pengajian Khusus APR/AR">Kelompok — Pengajian Khusus APR/AR</option>
-                            <option value="Kelompok|Pengajian Khusus Usman|Pengajian Khusus Usman">Kelompok — Pengajian Khusus Usman</option>
-                            <option value="Kelompok|Pengajian Khusus Ibu-Ibu|Pengajian Khusus Ibu-Ibu">Kelompok — Pengajian Khusus Ibu-Ibu</option>
-                            <option value="Desa|Pengajian|Pengajian Desaan Umum">Desa — Pengajian Desaan Umum</option>
-                            <option value="Desa|Pengajian|Pengajian Ibu-Ibu Desa">Desa — Pengajian Ibu-Ibu Desa</option>
-                            <option value="Desa|Piket|Piket Janoko Masjid Baitul A'la">Desa — Piket Janoko Masjid Baitul A'la</option>
-                        </select>
-                    </div>
+<!-- Field Pencarian Nama Berdasarkan Huruf Awal -->
+<div style="position: relative; margin-bottom: 12px;">
+<label class="form-label fw-semibold">Cari Nama (Huruf Awal)</label>
+<input
+id="staffSearch"
+class="form-control"
+placeholder="Ketik huruf awal nama..."
+autocomplete="off"
+oninput="filterParticipantByPrefix()"
+>
+<div
+id="staffSearchDropdown"
+style="
+display: none;
+position: absolute;
+left: 0;
+right: 0;
+top: 100%;
+background: #ffffff;
+border: 1px solid #cbd5e1;
+max-height: 200px;
+overflow-y: auto;
+z-index: 1000;
+box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+border-radius: 0 0 8px 8px;
+"
+></div>
+</div>
 
-                    <div>
-                        <label class="block text-xs font-medium text-slate-500 mb-1">Kelompok</label>
-                        <select id="filterKelompok" onchange="handleFilterChange()" class="w-full border border-slate-300 text-slate-700 text-sm rounded-md focus:ring-emerald-500 focus:border-emerald-500 p-2">
-                            <option value="ALL">Semua Kelompok</option>
-                            <option value="Kelompok Barat">Kelompok Barat</option>
-                            <option value="Kelompok Timur">Kelompok Timur</option>
-                            <option value="Kelompok Selatan">Kelompok Selatan</option>
-                            <option value="Kelompok Utara">Kelompok Utara</option>
-                        </select>
-                    </div>
+<!-- Keterangan Kolom yang Terisi Otomatis (Format Baru Spesifikasi 2) -->
+<div class="row g-2 mt-2">
+<div class="col-md-4">
+<label class="form-label field-bullet">Nama</label>
+<input id="staffName" class="form-control" readonly>
+</div>
+<div class="col-md-4">
+<label class="form-label field-bullet">ID Jamaah</label>
+<input id="staffId" class="form-control" readonly>
+</div>
+<div class="col-md-4">
+<label class="form-label field-bullet">Jenis Kelamin</label>
+<input id="staffGender" class="form-control" readonly>
+</div>
+<div class="col-md-6 mt-2">
+<label class="form-label field-bullet">Kelompok</label>
+<input id="staffGroup" class="form-control" readonly>
+</div>
+<div class="col-md-6 mt-2">
+<label class="form-label field-bullet">Dapukan</label>
+<input id="staffDapukan" class="form-control" readonly>
+</div>
+</div>
 
-                    <div>
-                        <label class="block text-xs font-medium text-slate-500 mb-1">Jenjang</label>
-                        <select id="filterJenjang" onchange="handleFilterChange()" class="w-full border border-slate-300 text-slate-700 text-sm rounded-md focus:ring-emerald-500 focus:border-emerald-500 p-2">
-                            <option value="ALL">Semua Jenjang</option>
-                            <option value="Caberawit">Caberawit</option>
-                            <option value="APR/AR">APR/AR</option>
-                            <option value="Usman">Usman</option>
-                            <option value="Dewasa">Dewasa</option>
-                        </select>
-                    </div>
+<button id="btnSubmitManual" class="btn btn-main w-100 mt-3" onclick="submitManualAttendance()" disabled>
+CATAT HADIR MANUAL
+</button>
+<div class="border rounded-3 p-3 mt-4">
+<h6 class="fw-bold">Daftarkan Tamu Baru</h6>
+<p class="small text-muted">Identitas tamu disimpan permanen dan dapat dipilih kembali pada kegiatan berikutnya.</p>
+<label class="form-label field-bullet">Nama Tamu</label>
+<input id="newGuestName" class="form-control mb-2">
+<label class="form-label field-bullet">Jenis Kelamin</label>
+<select id="newGuestGender" class="form-select mb-2">
+<option value="">Pilih</option>
+<option value="L">Laki-laki</option>
+<option value="P">Perempuan</option>
+</select>
+<label class="form-label field-bullet">Alamat</label>
+<input id="newGuestVillage" class="form-control mb-2">
+<label class="form-label field-bullet">Keterangan</label>
+<input id="newGuestNote" class="form-control mb-2">
+<button class="btn btn-outline-success w-100" onclick="registerGuest()">SIMPAN DATA TAMU</button>
+<div id="guestMessage" class="status-message"></div>
+</div>
+</div>
+</section>
 
-                    <div>
-                        <label class="block text-xs font-medium text-slate-500 mb-1">Status Kehadiran</label>
-                        <select id="filterStatus" onchange="handleFilterChange()" class="w-full border border-slate-300 text-slate-700 text-sm rounded-md focus:ring-emerald-500 focus:border-emerald-500 p-2">
-                            <option value="ALL">Semua Status</option>
-                            <option value="BELUM">Belum Hadir</option>
-                            <option value="HADIR">Sudah Hadir</option>
-                            <option value="IZIN_SAKIT">Izin / Sakit</option>
-                        </select>
-                    </div>
-                </div>
-            </div>
+<!-- TAB IZIN / SAKIT (Spesifikasi 1: Pembaruan Form Perizinan) -->
+<section class="tab-pane fade" id="tabIzin">
+<div class="app-card"><div id="izinLockBox" class="border rounded-3 p-3 bg-light hidden">
+<h6 class="fw-bold text-danger"><i class="bi bi-lock-fill"></i> Akses Izin / Sakit Terkunci</h6>
+<p class="small text-muted mb-2">Masukkan PIN izin untuk membuka menu dan link perizinan.</p>
+<input
+id="izinPinInput"
+type="password"
+class="form-control mb-2"
+placeholder="Masukkan PIN izin"
+onkeydown="if(event.key==='Enter')unlockIzinTab()"
+>
+<button type="button" class="btn btn-main w-100" onclick="unlockIzinTab()">BUKA AKSES IZIN</button>
+<div id="izinLockMessage" class="status-message"></div>
+</div>
 
-            <!-- Panel Sesi Petugas / Piket untuk Sinkronisasi Sheet -->
-            <div class="bg-white rounded-lg border border-slate-200 px-4 py-2.5 shadow-sm flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 text-xs">
-                <div class="flex flex-wrap items-center gap-2">
-                    <span class="font-medium text-slate-600">Sesi Petugas:</span>
-                    <input type="password" id="inputStaffPin" placeholder="PIN Petugas / Piket" class="border border-slate-300 rounded px-2.5 py-1 text-xs w-36 focus:ring-emerald-500 focus:border-emerald-500">
-                    <button type="button" onclick="loginPetugasSession()" class="bg-emerald-700 hover:bg-emerald-800 text-white px-3 py-1 rounded font-medium transition">Hubungkan Sesi</button>
-                    <button type="button" onclick="logoutPetugasSession()" class="border border-slate-300 text-slate-600 hover:bg-slate-50 px-2.5 py-1 rounded transition">Keluar</button>
-                </div>
-                <div class="flex items-center gap-2">
-                    <span id="sessionStatusBadge" class="px-2 py-0.5 rounded bg-slate-100 text-slate-600 font-medium">Mode Lokal (Tanpa PIN)</span>
-                </div>
-            </div>
+<div id="izinFormContent" class="hidden">
+<h5 class="section-heading">Form Perizinan Mandiri</h5>
+<div class="alert alert-info small">Pilih tingkatan, jenis kegiatan, serta acara sebelum mengisi perizinan jamaah.</div>
 
-            <!-- Interaktif Attendance Area -->
-            <div class="bg-white rounded-lg border border-slate-200 shadow-sm overflow-hidden">
-                <div class="p-4 border-b border-slate-200 bg-slate-50 space-y-3">
-                    <!-- 2. Pencarian Nama Instan -->
-                    <div class="relative">
-                        <input type="text" id="inputSearchNama" onkeyup="handleInstantSearch()" placeholder="Ketik nama jamaah... (min 2 huruf)" 
-                            class="w-full pl-3 pr-10 py-2.5 bg-white border border-slate-300 text-slate-900 rounded-md focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 text-sm shadow-sm transition">
-                        <button id="btnClearSearch" onclick="clearSearch()" class="hidden absolute inset-y-0 right-0 pr-3 flex items-center text-slate-400 hover:text-slate-600">
-                            <i class="fa-solid fa-xmark text-base"></i>
-                        </button>
-                    </div>
+<label class="form-label fw-semibold">Tingkat Kegiatan</label>
+<select id="izinLevel" class="form-select mb-3" onchange="updateIzinKinds()">
+<option value="">Pilih tingkat kegiatan</option>
+<option value="Kelompok">Kelompok</option>
+<option value="Desa">Desa</option>
+</select>
 
-                    <div class="flex items-center justify-between text-xs text-slate-600">
-                        <div class="flex items-center space-x-2">
-                            <button type="button" onclick="selectAllFiltered(true)" class="text-emerald-700 hover:underline font-medium">Pilih Semua</button>
-                            <span>•</span>
-                            <button type="button" onclick="selectAllFiltered(false)" class="text-slate-500 hover:underline">Batal Semua</button>
-                        </div>
-                        <div class="flex items-center space-x-2">
-                            <span id="syncStatusBadge" class="px-2 py-0.5 rounded bg-amber-100 text-amber-800 font-medium">Mode Lokal / Menunggu Sesi</span>
-                            <span id="genderRuleText" class="text-slate-500 italic">Pengajian Umum</span>
-                        </div>
-                    </div>
-                </div>
+<div id="izinKindWrap" class="mb-3 hidden">
+<label class="form-label fw-semibold">Jenis Kegiatan</label>
+<select id="izinKind" class="form-select" onchange="updateIzinNames()">
+<option value="">Pilih jenis kegiatan</option>
+</select>
+</div>
 
-                <!-- 3. Live Counter Bar -->
-                <div class="grid grid-cols-3 bg-white border-b border-slate-200 text-center py-2 text-xs divide-x divide-slate-100">
-                    <div>
-                        <span class="text-slate-500 block">Sudah Hadir</span>
-                        <span id="counterSudahHadir" class="font-bold text-emerald-600 text-sm">0</span>
-                    </div>
-                    <div class="bg-emerald-50/50">
-                        <span class="text-emerald-800 font-semibold block">Jumlah dipilih</span>
-                        <span id="counterDipilih" class="font-extrabold text-emerald-700 text-base">0</span>
-                    </div>
-                    <div>
-                        <span class="text-slate-500 block">Belum Hadir</span>
-                        <span id="counterBelumHadir" class="font-bold text-slate-600 text-sm">0</span>
-                    </div>
-                </div>
+<div class="mb-3">
+<label class="form-label fw-semibold">Pilih Acara</label>
+<select id="izinEventName" class="form-select">
+<option value="">Pilih acara terlebih dahulu</option>
+</select>
+</div>
 
-                <!-- Daftar Nama Jamaah -->
-                <div class="p-3 max-h-[420px] overflow-y-auto custom-scrollbar bg-white">
-                    <div id="jamaahListContainer" class="space-y-1.5"></div>
-                    <div id="emptyListState" class="hidden py-8 text-center text-slate-400 text-sm">
-                        Tidak ada jamaah yang sesuai pencarian.
-                    </div>
-                </div>
+<hr>
 
-                <!-- 4. Tombol Simpan Sekali -->
-                <div class="p-4 bg-slate-50 border-t border-slate-200 flex items-center justify-end">
-                    <button id="btnSimpanKehadiran" onclick="simpanKehadiranBulk()" 
-                        class="w-full sm:w-auto bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-sm px-6 py-2.5 rounded-md shadow transition flex items-center justify-center space-x-2">
-                        <i class="fa-solid fa-check"></i>
-                        <span>Simpan Kehadiran</span>
-                    </button>
-                </div>
-            </div>
-        </section>
+<!-- Input Nama Autocomplete / Rekomendasi -->
+<div style="position: relative; margin-bottom: 12px;">
+<label class="form-label fw-semibold">Nama Jamaah (Ketik Huruf Awal)</label>
+<input
+id="izinSearch"
+class="form-control"
+placeholder="Ketik nama jamaah..."
+autocomplete="off"
+oninput="filterIzinParticipantByPrefix()"
+>
+<div
+id="izinSearchDropdown"
+style="
+display: none;
+position: absolute;
+left: 0;
+right: 0;
+top: 100%;
+background: #ffffff;
+border: 1px solid #cbd5e1;
+max-height: 200px;
+overflow-y: auto;
+z-index: 1000;
+box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+border-radius: 0 0 8px 8px;
+"
+></div>
+</div>
 
-        <!-- ================= TAB SCAN QR ================= -->
-        <section id="tab-qr-scan" class="tab-content hidden space-y-4">
-            <div class="bg-white rounded-lg border border-slate-200 p-6 text-center space-y-4 max-w-md mx-auto">
-                <i class="fa-solid fa-qrcode text-4xl text-emerald-600"></i>
-                <h2 class="text-base font-bold text-slate-800">Scan Presensi QR Code</h2>
-                <div class="flex space-x-2">
-                    <input type="text" id="manualQrInput" placeholder="Masukkan ID Jamaah" class="flex-1 border border-slate-300 rounded-md px-3 py-2 text-sm">
-                    <button onclick="submitManualQr()" class="bg-emerald-600 text-white px-4 py-2 rounded-md text-sm font-medium">Scan</button>
-                </div>
-            </div>
-        </section>
+<!-- Auto-fill Fields Jamaah -->
+<div class="row g-2 mt-2 mb-3">
+<div class="col-md-4">
+<label class="form-label field-bullet">ID Jamaah</label>
+<input id="izinId" class="form-control" readonly>
+</div>
+<div class="col-md-4">
+<label class="form-label field-bullet">Nama Lengkap</label>
+<input id="izinName" class="form-control" readonly>
+</div>
+<div class="col-md-4">
+<label class="form-label field-bullet">Jenis Kelamin</label>
+<input id="izinGender" class="form-control" readonly>
+</div>
+<div class="col-md-6 mt-2">
+<label class="form-label field-bullet">Kelompok</label>
+<input id="izinGroup" class="form-control" readonly>
+</div>
+<div class="col-md-6 mt-2">
+<label class="form-label field-bullet">Dapukan</label>
+<input id="izinDapukan" class="form-control" readonly>
+</div>
+</div>
 
-        <!-- ================= TAB DASHBOARD ================= -->
-        <section id="tab-dashboard" class="tab-content hidden space-y-4">
-            <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
-                <div class="bg-white p-4 rounded-lg border border-slate-200">
-                    <p class="text-xs text-slate-500">Total Jamaah</p>
-                    <h3 id="dashTotalJamaah" class="text-xl font-bold text-slate-800 mt-0.5">0</h3>
-                </div>
-                <div class="bg-white p-4 rounded-lg border border-slate-200">
-                    <p class="text-xs text-slate-500">Total Hadir</p>
-                    <h3 id="dashTotalHadir" class="text-xl font-bold text-emerald-600 mt-0.5">0</h3>
-                </div>
-                <div class="bg-white p-4 rounded-lg border border-slate-200">
-                    <p class="text-xs text-slate-500">Izin / Sakit</p>
-                    <h3 id="dashTotalIzin" class="text-xl font-bold text-amber-600 mt-0.5">0</h3>
-                </div>
-                <div class="bg-white p-4 rounded-lg border border-slate-200">
-                    <p class="text-xs text-slate-500">Persentase</p>
-                    <h3 id="dashPersentase" class="text-xl font-bold text-slate-700 mt-0.5">0%</h3>
-                </div>
-            </div>
-        </section>
+<label class="form-label mt-2 field-bullet">Status Perizinan</label>
+<select id="izinStatus" class="form-select">
+<option>Izin</option>
+<option>Sakit</option>
+</select>
+<label class="form-label mt-3 field-bullet">Alasan / Keterangan</label>
+<textarea id="izinReason" class="form-control" rows="3" maxlength="500"></textarea>
+<hr>
+<h6 class="fw-bold">Shodaqoh (Opsional)</h6>
+<label class="form-label field-bullet">Nominal / Keterangan Shodaqoh</label>
+<input id="izinShodaqoh" class="form-control" placeholder="Kosongkan jika tidak ada">
+<label class="form-label mt-2 field-bullet">Cara Penyetoran</label>
+<select id="izinCara" class="form-select">
+<option value="">Tidak ada / belum disetor</option>
+<option>Titip ke Ulil Amri kelompok</option>
+<option>Transfer ke rekening KU DESA</option>
+</select>
+<div class="small text-muted mt-2">Transfer BSI: 7115091179 a.n. SUGIYANTORO</div>
+<button class="btn btn-main w-100 mt-4" onclick="submitPermission()">KLIK IZIN</button>
+<div id="izinMessage" class="status-message"></div>
+</div>
+</div>
+</section>
 
-        <!-- ================= TAB REKAP ================= -->
-        <section id="tab-rekap" class="tab-content hidden space-y-4">
-            <div class="bg-white rounded-lg border border-slate-200 p-4">
-                <h2 class="text-base font-bold text-slate-800 mb-3">Data Rekap Presensi</h2>
-                <div class="overflow-x-auto">
-                    <table class="w-full text-left border-collapse text-sm">
-                        <thead>
-                            <tr class="bg-slate-50 text-slate-600 text-xs border-b">
-                                <th class="p-2.5">ID</th>
-                                <th class="p-2.5">Nama Jamaah</th>
-                                <th class="p-2.5">Kelompok</th>
-                                <th class="p-2.5">Status</th>
-                                <th class="p-2.5 text-center">Aksi</th>
-                            </tr>
-                        </thead>
-                        <tbody id="rekapTableBody" class="divide-y divide-slate-100"></tbody>
-                    </table>
-                </div>
-            </div>
-        </section>
+<!-- TAB JADWAL AMRIN JAMI' (Spesifikasi 4: Menu Baru) -->
+<section class="tab-pane fade" id="tabJadwal">
+<div class="app-card">
+<h5 class="section-heading"><i class="bi bi-calendar-check"></i> Jadwal Amrin Jami'</h5>
+<label class="form-label fw-semibold">Pilih Wilayah Jadwal</label>
+<select id="amrinRegionSelect" class="form-select mb-3" onchange="onAmrinRegionChange()">
+<option value="">-- Pilih Wilayah --</option>
+<option value="Desa Indihiang">Jadwal Amrin Jami' Desa Indihiang</option>
+<optgroup label="Jadwal Amrin Jami' Kelompok">
+<option value="Panyingkiran">Kelompok Panyingkiran</option>
+<option value="Bungursari">Kelompok Bungursari</option>
+<option value="Cihideung">Kelompok Cihideung</option>
+<option value="Cilembang">Kelompok Cilembang</option>
+<option value="Linggajaya">Kelompok Linggajaya</option>
+<option value="Cilamajang">Kelompok Cilamajang</option>
+</optgroup>
+</select>
 
-    </main>
+<div class="alert alert-info small mb-3">Jadwal Desa dan enam kelompok dapat dilihat oleh seluruh pengunjung. PIN hanya diperlukan untuk menambah, mengubah, atau menghapus jadwal.</div>
 
-    <!-- Modal Status Izin/Sakit -->
-    <div id="modalIzin" class="hidden fixed inset-0 bg-slate-900/40 z-50 flex items-center justify-center p-4">
-        <div class="bg-white rounded-lg max-w-sm w-full p-5 space-y-3 shadow-lg">
-            <h3 class="font-bold text-sm text-slate-800">Ubah Status Jamaah</h3>
-            <p class="text-xs text-slate-600"><span id="modalJamaahName"></span></p>
-            <input type="hidden" id="modalJamaahId">
-            <select id="modalStatusSelect" class="w-full border border-slate-300 rounded-md p-2 text-sm">
-                <option value="IZIN">IZIN</option>
-                <option value="SAKIT">SAKIT</option>
-                <option value="ALPA">ALPA</option>
-                <option value="HADIR">HADIR</option>
-            </select>
-            <textarea id="modalAlasanText" placeholder="Keterangan..." class="w-full border border-slate-300 rounded-md p-2 text-sm" rows="2"></textarea>
-            <div class="flex justify-end space-x-2 pt-1">
-                <button onclick="closeModalIzin()" class="px-3 py-1.5 border border-slate-300 rounded-md text-xs font-medium text-slate-700">Batal</button>
-                <button onclick="submitModalIzin()" class="px-3 py-1.5 bg-emerald-600 text-white rounded-md text-xs font-medium">Simpan</button>
-            </div>
-        </div>
-    </div>
+<!-- Modul Kalender Jadwal -->
+<div id="amrinCalendarCard" class="hidden mt-3">
+<div class="d-flex justify-content-between align-items-center mb-3">
+<h6 class="fw-bold text-success mb-0" id="amrinActiveRegionTitle">Jadwal: -</h6>
+<button class="btn btn-sm btn-outline-secondary" onclick="changeMonth(-1)"><i class="bi bi-chevron-left"></i></button>
+<span class="fw-bold" id="calendarMonthYear"></span>
+<button class="btn btn-sm btn-outline-secondary" onclick="changeMonth(1)"><i class="bi bi-chevron-right"></i></button>
+</div>
 
-    <!-- Toast Notification -->
-    <div id="toastNotification" class="fixed bottom-4 right-4 z-50 transform translate-y-16 opacity-0 transition-all duration-200">
-        <div class="bg-slate-800 text-white px-4 py-2.5 rounded-md shadow-lg text-xs font-medium flex items-center space-x-2">
-            <span id="toastMessage">Notifikasi</span>
-        </div>
-    </div>
+<div class="calendar-grid mb-2">
+<div class="calendar-day-header">Min</div>
+<div class="calendar-day-header">Sen</div>
+<div class="calendar-day-header">Sel</div>
+<div class="calendar-day-header">Rab</div>
+<div class="calendar-day-header">Kam</div>
+<div class="calendar-day-header">Jum</div>
+<div class="calendar-day-header">Sab</div>
+</div>
+<div id="calendarDays" class="calendar-grid"></div>
+</div>
+</div>
+</section>
 
-    <script>
-        // Endpoint proxy Vercel menuju Google Apps Script (menjaga VERCEL_API_SECRET tetap di server)
-        const GAS_PROXY_URL = "/api/gas";
-        const SESSION_STORAGE_KEY = "HK_SESSION_TOKEN_V2";
+<!-- TAB DASHBOARD & REKAP -->
+<section class="tab-pane fade" id="tabDashboard">
+<div class="app-card">
+<div class="d-flex justify-content-between align-items-center">
+<h5 class="section-heading">Dashboard Kehadiran</h5>
+<button class="btn btn-outline-success" onclick="loadDashboard()">Refresh</button>
+</div>
+<div id="dashboardDate" class="small text-muted"></div>
+</div>
+<div class="row g-2">
+<div class="col-6 col-md-3">
+<div class="app-card metric">
+<div>Total Jamaah</div>
+<h2 id="mTotal">0</h2>
+</div>
+</div>
+<div class="col-6 col-md-3">
+<div class="app-card metric">
+<div>Hadir</div>
+<h2 id="mHadir">0</h2>
+</div>
+</div>
+<div class="col-6 col-md-3">
+<div class="app-card metric">
+<div>Izin</div>
+<h2 id="mIzin">0</h2>
+</div>
+</div>
+<div class="col-6 col-md-3">
+<div class="app-card metric">
+<div>Sakit</div>
+<h2 id="mSakit">0</h2>
+</div>
+</div>
+</div>
+<div class="app-card">
+<h6 class="fw-bold">Rekap Per Jenjang</h6>
+<div class="table-responsive">
+<table class="table table-bordered table-sm">
+<thead>
+<tr>
+<th>Jenjang</th>
+<th>Total</th>
+<th>Hadir</th>
+<th>Izin</th>
+<th>Sakit</th>
+<th>Tanpa Ket.</th>
+<th>%</th>
+</tr>
+</thead>
+<tbody id="jenjangTable"></tbody>
+</table>
+</div>
+</div>
+<div class="app-card">
+<h6 class="fw-bold">Rekap Per Kelompok</h6>
+<div class="table-responsive">
+<table class="table table-bordered table-sm">
+<thead>
+<tr>
+<th>Kelompok</th>
+<th>Total</th>
+<th>Hadir</th>
+<th>Izin</th>
+<th>Sakit</th>
+<th>Tanpa Ket.</th>
+<th>%</th>
+</tr>
+</thead>
+<tbody id="groupTable"></tbody>
+</table>
+</div>
+</div>
 
-        const EVENT_RULES = {
-            "Kelompok|Pengajian Umum|Pengajian Umum": { tingkat: "Kelompok", jenis: "Pengajian Umum", nama: "Pengajian Umum", jenjang: ["APR/AR", "Usman", "Dewasa"], gender: "" },
-            "Kelompok|Pengajian Khusus Caberawit|Pengajian Khusus Caberawit": { tingkat: "Kelompok", jenis: "Pengajian Khusus Caberawit", nama: "Pengajian Khusus Caberawit", jenjang: ["Caberawit"], gender: "" },
-            "Kelompok|Pengajian Khusus APR/AR|Pengajian Khusus APR/AR": { tingkat: "Kelompok", jenis: "Pengajian Khusus APR/AR", nama: "Pengajian Khusus APR/AR", jenjang: ["APR/AR"], gender: "" },
-            "Kelompok|Pengajian Khusus Usman|Pengajian Khusus Usman": { tingkat: "Kelompok", jenis: "Pengajian Khusus Usman", nama: "Pengajian Khusus Usman", jenjang: ["Usman"], gender: "" },
-            "Kelompok|Pengajian Khusus Ibu-Ibu|Pengajian Khusus Ibu-Ibu": { tingkat: "Kelompok", jenis: "Pengajian Khusus Ibu-Ibu", nama: "Pengajian Khusus Ibu-Ibu", jenjang: ["Dewasa"], gender: "P" },
-            "Desa|Pengajian|Pengajian Desaan Umum": { tingkat: "Desa", jenis: "Pengajian", nama: "Pengajian Desaan Umum", jenjang: ["Caberawit", "APR/AR", "Usman", "Dewasa"], gender: "" },
-            "Desa|Pengajian|Pengajian Ibu-Ibu Desa": { tingkat: "Desa", jenis: "Pengajian", nama: "Pengajian Ibu-Ibu Desa", jenjang: ["Dewasa"], gender: "P" },
-            "Desa|Piket|Piket Janoko Masjid Baitul A'la": { tingkat: "Desa", jenis: "Piket", nama: "Piket Janoko Masjid Baitul A'la", jenjang: ["APR/AR", "Usman", "Dewasa"], gender: "L" }
-        };
+<!-- Rekap Acara berdasarkan Tanggal, Bulan, atau Tahun -->
+<div class="app-card">
+<h6 class="fw-bold">Rekap Acara</h6>
+<label class="form-label mt-2 field-bullet">Periode Rekap</label>
+<select id="dashDateMode" class="form-select" onchange="updateDashDateInput()">
+<option value="tanggal">Tanggal tertentu</option>
+<option value="bulan">Bulan tertentu</option>
+<option value="tahun">Tahun tertentu</option>
+</select>
+<div id="dashDateInputWrap" class="mt-2">
+<label class="form-label field-bullet">Pilih Tanggal</label>
+<input id="dashDateValue" type="date" class="form-control">
+</div>
+<label class="form-label field-bullet">Tingkat</label>
+<select id="dashLevel" class="form-select" onchange="updateDashEvents()">
+<option value="Kelompok">Kelompok</option>
+<option value="Desa">Desa</option>
+</select>
+<div id="dashKindWrap" class="hidden">
+<label class="form-label mt-2 field-bullet">Jenis Kegiatan</label>
+<select id="dashKind" class="form-select" onchange="updateDashEvents()"></select>
+</div>
+<label class="form-label mt-2 field-bullet">Acara</label>
+<select id="dashEvent" class="form-select"></select>
+<button class="btn btn-main w-100 mt-2" onclick="loadEventDashboard()">Tampilkan Rekap Acara</button>
+<div id="eventDashboardResult" class="mt-3"></div>
+</div>
+<div class="app-card">
+<h6 class="fw-bold">Rekap Absensi Perorangan</h6>
+<label class="form-label field-bullet">Jenis Peserta</label>
+<select id="recapType" class="form-select" onchange="updateRecapOptions()">
+<option value="jamaah">Jamaah Tetap</option>
+<option value="tamu">Tamu</option>
+</select>
+<div class="mt-2" style="position:relative">
+<label class="form-label field-bullet">Cari Nama Peserta</label>
+<input id="recapSearch" class="form-control" placeholder="Ketik beberapa huruf nama atau ID..." autocomplete="off" oninput="filterRecapParticipants()">
+<div id="recapSearchDropdown" class="list-group" style="display:none;position:absolute;left:0;right:0;top:100%;max-height:230px;overflow-y:auto;z-index:1100;box-shadow:0 5px 14px #0002"></div>
+<div class="form-text">Ketik beberapa huruf, lalu pilih nama dari daftar yang muncul.</div>
+</div>
+<button class="btn btn-main w-100 mt-2" onclick="loadPersonalRecap()">Tampilkan Riwayat</button>
+<div id="personalRecapResult" class="mt-3"></div>
+</div>
+</section>
+</div>
+</div>
 
-        let masterJamaah = [
-            { id: "JMH-0001", nama: "Ahmad Fauzi", gender: "L", kelompok: "Kelompok Barat", jenjang: "Dewasa", status: "HADIR", waktuHadir: "19:30" },
-            { id: "JMH-0002", nama: "Abdul Rohman", gender: "L", kelompok: "Kelompok Barat", jenjang: "Dewasa", status: "BELUM", waktuHadir: "" },
-            { id: "JMH-0003", nama: "Budi Santoso", gender: "L", kelompok: "Kelompok Timur", jenjang: "Dewasa", status: "HADIR", waktuHadir: "19:32" },
-            { id: "JMH-0004", nama: "Dedi Kurniawan", gender: "L", kelompok: "Kelompok Selatan", jenjang: "APR/AR", status: "BELUM", waktuHadir: "" },
-            { id: "JMH-0005", nama: "Siti Aminah", gender: "P", kelompok: "Kelompok Barat", jenjang: "Dewasa", status: "BELUM", waktuHadir: "" },
-            { id: "JMH-0006", nama: "Dewi Lestari", gender: "P", kelompok: "Kelompok Utara", jenjang: "Dewasa", status: "BELUM", waktuHadir: "" }
-        ];
+<!-- Modal Input / Detail Jadwal Amrin Jami' -->
+<div class="modal fade" id="amrinScheduleModal" tabindex="-1">
+<div class="modal-dialog">
+<div class="modal-content">
+<div class="modal-header bg-success text-white">
+<h5 class="modal-title" id="amrinModalTitle">Jadwal Acara</h5>
+<button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+</div>
+<div class="modal-body">
+<div id="amrinExistingEvents" class="mb-3"></div>
+<hr>
+<h6 class="fw-bold" id="amrinFormHeading">Tambah Jadwal Baru</h6>
+<input type="hidden" id="amrinModalSelectedDate"><input type="hidden" id="amrinModalScheduleId">
+<label class="form-label">Tingkat Kegiatan</label>
+<select id="amrinModalLevel" class="form-select mb-2" onchange="updateAmrinModalEvents()">
+<option value="Kelompok">Kelompok</option>
+<option value="Desa">Desa</option>
+</select>
+<div id="amrinModalKindWrap" class="mb-2 hidden">
+<label class="form-label">Jenis Kegiatan</label>
+<select id="amrinModalKind" class="form-select" onchange="populateAmrinModalNames()"></select>
+</div>
+<label class="form-label">Nama Acara</label>
+<select id="amrinModalEvent" class="form-select mb-2"></select>
+<div class="row g-2"><div class="col-6"><label class="form-label">Waktu Mulai</label><input id="amrinModalStart" type="time" class="form-control"></div><div class="col-6"><label class="form-label">Waktu Selesai</label><input id="amrinModalEnd" type="time" class="form-control"></div></div>
+<label class="form-label mt-2">Materi</label><input id="amrinModalMateri" class="form-control mb-2" placeholder="Materi acara">
+<label class="form-label">Keterangan Tambahan</label><input id="amrinModalNote" class="form-control mb-2" placeholder="Contoh: Tempat di Masjid Al-Ikhlas">
+</div>
+<div class="modal-footer">
+<button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Tutup</button>
+<button type="button" class="btn btn-main" onclick="saveAmrinSchedule()">Simpan Jadwal</button>
+</div>
+</div>
+</div>
+</div>
 
-        let selectedJamaahIds = new Set();
-        let activeSessionToken = sessionStorage.getItem(SESSION_STORAGE_KEY) || "";
+<footer>
+<b>HADIRKUTERTIB</b> — Digital Attendance Management System • Desa Indihiang<br>Sistem Informasi Kehadiran Jamaah
+</footer>
 
-        function getActiveEventMeta() {
-            const key = document.getElementById('selectAcara').value;
-            return EVENT_RULES[key] || { tingkat: "Kelompok", jenis: "Pengajian Umum", nama: "Pengajian Umum", jenjang: ["APR/AR", "Usman", "Dewasa"], gender: "" };
-        }
-
-        async function callGasProxy(action, args = []) {
-            const response = await fetch(GAS_PROXY_URL, {
-                method: "POST",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ action, args })
-            });
-            const rawText = await response.text();
-            let parsed = null;
-            try {
-                parsed = JSON.parse(rawText);
-            } catch (e) {
-                throw new Error("Respons proxy /api/gas tidak valid.");
-            }
-            if (!response.ok || !parsed || parsed.ok === false) {
-                throw new Error((parsed && parsed.error) || "Permintaan ke backend gagal.");
-            }
-            return parsed.result;
-        }
-
-        function updateSessionBadge(isConnected, labelText) {
-            const badge = document.getElementById('sessionStatusBadge');
-            const syncBadge = document.getElementById('syncStatusBadge');
-            if (badge) {
-                badge.className = isConnected
-                    ? "px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 font-medium"
-                    : "px-2 py-0.5 rounded bg-slate-100 text-slate-600 font-medium";
-                badge.textContent = labelText || (isConnected ? "Sesi Petugas Aktif" : "Mode Lokal (Tanpa PIN)");
-            }
-            if (syncBadge) {
-                syncBadge.className = isConnected
-                    ? "px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 font-medium"
-                    : "px-2 py-0.5 rounded bg-amber-100 text-amber-800 font-medium";
-                syncBadge.textContent = isConnected ? "Terhubung Code.gs" : "Mode Lokal / Menunggu Sesi";
-            }
-        }
-
-        async function loginPetugasSession() {
-            const pinInput = document.getElementById('inputStaffPin');
-            const pin = pinInput ? pinInput.value.trim() : "";
-            if (!pin) {
-                showToast("Masukkan PIN petugas atau PIN piket terlebih dahulu.");
-                return;
-            }
-            const ev = getActiveEventMeta();
-            const isPiket = ev.jenis === "Piket";
-            try {
-                const res = await callGasProxy(isPiket ? "verifyPiketPin" : "verifyStaffPin", [pin]);
-                if (res && res.token) {
-                    activeSessionToken = res.token;
-                    sessionStorage.setItem(SESSION_STORAGE_KEY, activeSessionToken);
-                    if (pinInput) pinInput.value = "";
-                    updateSessionBadge(true, `Sesi ${res.role || (isPiket ? "piket" : "petugas")} aktif`);
-                    showToast(res.message || "Sesi berhasil terhubung.");
-                    await syncTodayAttendanceFromApi();
-                }
-            } catch (err) {
-                showToast(err.message || "Gagal verifikasi PIN.");
-            }
-        }
-
-        async function logoutPetugasSession() {
-            const token = activeSessionToken;
-            activeSessionToken = "";
-            sessionStorage.removeItem(SESSION_STORAGE_KEY);
-            updateSessionBadge(false, "Mode Lokal (Tanpa PIN)");
-            if (token) {
-                try { await callGasProxy("logoutStaff", [token]); } catch (e) {}
-            }
-            showToast("Sesi petugas ditutup.");
-        }
-
-        window.onload = function() {
-            handleFilterChange();
-            fetchMasterDataFromApi();
-            if (activeSessionToken) {
-                updateSessionBadge(true, "Sesi tersimpan");
-            }
-            
-            document.addEventListener('keydown', function(e) {
-                if (e.key === '/' && document.activeElement.tagName !== 'INPUT' && document.activeElement.tagName !== 'TEXTAREA') {
-                    e.preventDefault();
-                    document.getElementById('inputSearchNama').focus();
-                }
-            });
-        };
-
-        async function fetchMasterDataFromApi() {
-            try {
-                const list = await callGasProxy("getJamaahList", []);
-                if (Array.isArray(list) && list.length > 0) {
-                    masterJamaah = list.map(item => ({
-                        id: String(item.id || "").trim(),
-                        nama: String(item.nama || "").trim(),
-                        gender: String(item.jenisKelamin || "").trim().toUpperCase(),
-                        kelompok: String(item.kelompok || "").trim(),
-                        jenjang: String(item.jenjang || "").trim(),
-                        status: "BELUM",
-                        waktuHadir: ""
-                    }));
-                    await syncTodayAttendanceFromApi();
-                    renderJamaahList();
-                }
-            } catch (e) {
-                console.warn("Sinkronisasi getJamaahList belum aktif atau masih memakai data lokal:", e);
-            }
-        }
-
-        async function syncTodayAttendanceFromApi() {
-            const ev = getActiveEventMeta();
-            try {
-                const statusMap = await callGasProxy("getTodayAttendanceStatus", [{ namaAcara: ev.nama }]);
-                if (statusMap && typeof statusMap === "object") {
-                    masterJamaah.forEach(j => {
-                        const info = statusMap[j.id];
-                        if (info && info.status) {
-                            const st = String(info.status).toUpperCase();
-                            j.status = st === "HADIR" ? "HADIR" : st;
-                            j.waktuHadir = info.waktu || j.waktuHadir || "";
-                        } else {
-                            j.status = "BELUM";
-                            j.waktuHadir = "";
-                        }
-                    });
-                    renderJamaahList();
-                }
-            } catch (e) {
-                console.warn("getTodayAttendanceStatus belum tersedia:", e);
-            }
-        }
-
-        function switchTab(tabId) {
-            document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
-            document.querySelectorAll('.nav-btn').forEach(btn => {
-                btn.classList.remove('bg-emerald-800');
-                if (btn.getAttribute('data-tab') === tabId) btn.classList.add('bg-emerald-800');
-            });
-            document.getElementById('tab-' + tabId).classList.remove('hidden');
-            if(tabId === 'dashboard') renderDashboard();
-            if(tabId === 'rekap') renderRekapTable();
-        }
-
-        function getFilteredJamaah() {
-            const ev = getActiveEventMeta();
-            const kelompok = document.getElementById('filterKelompok').value;
-            const jenjang = document.getElementById('filterJenjang').value;
-            const filterStatus = document.getElementById('filterStatus').value;
-            const searchKeyword = document.getElementById('inputSearchNama').value.trim().toLowerCase();
-
-            return masterJamaah.filter(j => {
-                if (Array.isArray(ev.jenjang) && ev.jenjang.length > 0 && j.jenjang && !ev.jenjang.includes(j.jenjang)) return false;
-                if (ev.gender && j.gender && j.gender !== ev.gender) return false;
-                if (kelompok !== "ALL" && j.kelompok !== kelompok) return false;
-                if (jenjang !== "ALL" && j.jenjang !== jenjang) return false;
-                if (filterStatus === "BELUM" && j.status === "HADIR") return false;
-                if (filterStatus === "HADIR" && j.status !== "HADIR") return false;
-                if (filterStatus === "IZIN_SAKIT" && !["IZIN", "SAKIT", "ALPA"].includes(j.status)) return false;
-                if (searchKeyword.length > 0 && !j.nama.toLowerCase().includes(searchKeyword)) return false;
-                return true;
-            });
-        }
-
-        function handleInstantSearch() {
-            const searchVal = document.getElementById('inputSearchNama').value;
-            document.getElementById('btnClearSearch').classList.toggle('hidden', searchVal.length === 0);
-            renderJamaahList();
-        }
-
-        function clearSearch() {
-            document.getElementById('inputSearchNama').value = '';
-            document.getElementById('btnClearSearch').classList.add('hidden');
-            renderJamaahList();
-        }
-
-        function handleFilterChange() {
-            const ev = getActiveEventMeta();
-            const genderLabel = ev.gender === "P" ? " (Khusus P)" : (ev.gender === "L" ? " (Khusus L)" : "");
-            document.getElementById('genderRuleText').textContent = `${ev.nama}${genderLabel}`;
-            selectedJamaahIds.clear();
-            renderJamaahList();
-            syncTodayAttendanceFromApi();
-        }
-
-        function renderJamaahList() {
-            const container = document.getElementById('jamaahListContainer');
-            const filteredList = getFilteredJamaah();
-            container.innerHTML = '';
-            
-            document.getElementById('emptyListState').classList.toggle('hidden', filteredList.length > 0);
-
-            filteredList.forEach(j => {
-                const isAlreadyHadir = (j.status === "HADIR");
-                const isSelected = selectedJamaahIds.has(j.id);
-
-                let itemHTML = `
-                    <div onclick="toggleJamaahSelection('${j.id}', ${isAlreadyHadir})" 
-                        class="px-3 py-2.5 rounded-md border text-sm transition flex items-center justify-between select-none cursor-pointer ${isAlreadyHadir ? 'bg-emerald-50 border-emerald-200 text-slate-700' : (isSelected ? 'bg-emerald-50 border-emerald-500' : 'bg-white border-slate-200 hover:border-slate-300')}">
-                        <div class="flex items-center space-x-3">
-                            <input type="checkbox" ${isAlreadyHadir ? 'disabled checked' : (isSelected ? 'checked' : '')} class="rounded text-emerald-600 focus:ring-emerald-500">
-                            <span class="font-medium ${isAlreadyHadir ? 'text-slate-800' : 'text-slate-900'}">${j.nama}</span>
-                        </div>
-                        <div class="flex items-center space-x-2">
-                            ${isAlreadyHadir ? '<span class="text-xs font-bold text-emerald-600 flex items-center space-x-1"><i class="fa-solid fa-circle text-[8px]"></i> <span>Hadir</span></span>' : ''}
-                            ${j.status === 'IZIN' || j.status === 'SAKIT' ? `<span class="text-xs font-semibold text-amber-600">${j.status}</span>` : ''}
-                        </div>
-                    </div>
-                `;
-                container.innerHTML += itemHTML;
-            });
-
-            updateCounters();
-        }
-
-        function toggleJamaahSelection(id, isAlreadyHadir) {
-            if (isAlreadyHadir) return;
-            if (selectedJamaahIds.has(id)) selectedJamaahIds.delete(id);
-            else selectedJamaahIds.add(id);
-            renderJamaahList();
-        }
-
-        function selectAllFiltered(select) {
-            getFilteredJamaah().forEach(j => {
-                if (j.status !== "HADIR") {
-                    if (select) selectedJamaahIds.add(j.id);
-                    else selectedJamaahIds.delete(j.id);
-                }
-            });
-            renderJamaahList();
-        }
-
-        function updateCounters() {
-            const filtered = getFilteredJamaah();
-            const sudah = filtered.filter(j => j.status === "HADIR").length;
-            const belum = filtered.filter(j => j.status !== "HADIR").length;
-            
-            let countSelected = 0;
-            filtered.forEach(j => { if (selectedJamaahIds.has(j.id) && j.status !== "HADIR") countSelected++; });
-
-            document.getElementById('counterSudahHadir').textContent = sudah;
-            document.getElementById('counterDipilih').textContent = countSelected;
-            document.getElementById('counterBelumHadir').textContent = belum;
-        }
-
-        async function simpanKehadiranBulk() {
-            const selectedArray = Array.from(selectedJamaahIds);
-            if (selectedArray.length === 0) {
-                showToast("Pilih jamaah terlebih dahulu!");
-                return;
-            }
-
-            const btnSimpan = document.getElementById('btnSimpanKehadiran');
-            btnSimpan.disabled = true;
-            btnSimpan.innerHTML = `<i class="fa-solid fa-spinner animate-spin"></i> <span>Menyimpan...</span>`;
-
-            const ev = getActiveEventMeta();
-            const payload = {
-                token: activeSessionToken,
-                tingkatKegiatan: ev.tingkat,
-                jenisKegiatan: ev.jenis,
-                namaAcara: ev.nama,
-                ids: selectedArray
-            };
-
-            const applyLocalSuccess = (messageText, savedIds) => {
-                const targetIds = Array.isArray(savedIds) && savedIds.length ? savedIds : selectedArray;
-                targetIds.forEach(id => {
-                    const item = masterJamaah.find(j => j.id === id);
-                    if (item) {
-                        item.status = "HADIR";
-                        item.waktuHadir = new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
-                    }
-                });
-                selectedJamaahIds.clear();
-                renderJamaahList();
-                showToast(messageText);
-            };
-
-            try {
-                if (!activeSessionToken) {
-                    throw new Error("Sesi petugas belum aktif. Gunakan Mode Lokal atau hubungkan PIN Petugas.");
-                }
-                const result = await callGasProxy("submitAttendanceBulk", [payload]);
-                const savedIds = Array.isArray(result && result.saved) ? result.saved.map(x => x.id) : selectedArray;
-                const skippedCount = Array.isArray(result && result.skipped) ? result.skipped.length : 0;
-                const msg = (result && result.message)
-                    ? `${result.message}${skippedCount ? ` (${skippedCount} sudah tercatat)` : ""}`
-                    : `Berhasil menyimpan ${savedIds.length} jamaah ke Sheets.`;
-                applyLocalSuccess(msg, savedIds);
-            } catch (err) {
-                if (!activeSessionToken) {
-                    console.warn("Menyimpan pada mode lokal karena sesi PIN belum dihubungkan:", err);
-                    applyLocalSuccess(`Tercatat di tampilan (${selectedArray.length} jamaah). Hubungkan PIN untuk simpan ke Sheets.`);
-                } else {
-                    showToast(err.message || "Gagal menyimpan kehadiran ke server.");
-                }
-            } finally {
-                btnSimpan.disabled = false;
-                btnSimpan.innerHTML = `<i class="fa-solid fa-check"></i> <span>Simpan Kehadiran</span>`;
-                updateCounters();
-            }
-        }
-
-        function showToast(msg) {
-            const toast = document.getElementById('toastNotification');
-            document.getElementById('toastMessage').textContent = msg;
-            toast.classList.remove('translate-y-16', 'opacity-0');
-            setTimeout(() => toast.classList.add('translate-y-16', 'opacity-0'), 2500);
-        }
-
-        function submitManualQr() {
-            const val = document.getElementById('manualQrInput').value.trim();
-            if (!val) return;
-            const j = masterJamaah.find(x => x.id.toLowerCase() === val.toLowerCase());
-            if (j) {
-                j.status = "HADIR";
-                showToast(`Presensi QR untuk ${j.nama} berhasil.`);
-                document.getElementById('manualQrInput').value = '';
-            } else {
-                showToast("ID Jamaah tidak ditemukan.");
-            }
-        }
-
-        function openModalIzin(id, nama) {
-            document.getElementById('modalJamaahId').value = id;
-            document.getElementById('modalJamaahName').textContent = nama;
-            document.getElementById('modalIzin').classList.remove('hidden');
-        }
-        function closeModalIzin() { document.getElementById('modalIzin').classList.add('hidden'); }
-        function submitModalIzin() {
-            const id = document.getElementById('modalJamaahId').value;
-            const st = document.getElementById('modalStatusSelect').value;
-            const j = masterJamaah.find(x => x.id === id);
-            if (j) j.status = st;
-            closeModalIzin();
-            renderJamaahList();
-        }
-        function renderDashboard() {
-            document.getElementById('dashTotalJamaah').textContent = masterJamaah.length;
-            document.getElementById('dashTotalHadir').textContent = masterJamaah.filter(j => j.status === "HADIR").length;
-            document.getElementById('dashTotalIzin').textContent = masterJamaah.filter(j => ["IZIN","SAKIT"].includes(j.status)).length;
-            const perc = masterJamaah.length > 0 ? Math.round((masterJamaah.filter(j => j.status === "HADIR").length / masterJamaah.length) * 100) : 0;
-            document.getElementById('dashPersentase').textContent = perc + "%";
-        }
-        function renderRekapTable() {
-            const tbody = document.getElementById('rekapTableBody');
-            tbody.innerHTML = '';
-            masterJamaah.forEach(j => {
-                tbody.innerHTML += `<tr class="hover:bg-slate-50">
-                    <td class="p-2.5 font-mono text-xs text-slate-500">${j.id}</td>
-                    <td class="p-2.5 font-medium text-slate-800">${j.nama}</td>
-                    <td class="p-2.5 text-slate-600">${j.kelompok}</td>
-                    <td class="p-2.5"><span class="px-2 py-0.5 text-xs rounded font-semibold ${j.status === 'HADIR' ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-100 text-slate-600'}">${j.status}</span></td>
-                    <td class="p-2.5 text-center"><button onclick="openModalIzin('${j.id}','${j.nama}')" class="text-xs text-emerald-700 hover:underline font-medium">Ubah Status</button></td>
-                </tr>`;
-            });
-        }
-    </script>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script src="/js.js" defer></script>
 </body>
 </html>
