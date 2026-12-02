@@ -88,7 +88,7 @@
 <div id="staffMessage" class="status-message"></div>
 <hr>
 <h6 class="fw-bold">Absensi Manual</h6>
-<label class="form-label">Jenis Peserta</label>
+<label class="form-label field-bullet">Jenis Peserta</label>
 <select id="participantType" class="form-select mb-2" onchange="updateParticipantList()">
 <option value="jamaah">Jamaah Tetap</option>
 <option value="tamu">Tamu</option>
@@ -199,14 +199,14 @@ onkeydown="if(event.key==='Enter')unlockIzinTab()"
 </select>
 
 <div id="izinKindWrap" class="mb-3 hidden">
-<label class="form-label fw-semibold field-bullet">Jenis Kegiatan</label>
+<label class="form-label fw-semibold">Jenis Kegiatan</label>
 <select id="izinKind" class="form-select" onchange="updateIzinNames()">
 <option value="">Pilih jenis kegiatan</option>
 </select>
 </div>
 
 <div class="mb-3">
-<label class="form-label fw-semibold field-bullet">Pilih Acara</label>
+<label class="form-label fw-semibold">Pilih Acara</label>
 <select id="izinEventName" class="form-select">
 <option value="">Pilih acara terlebih dahulu</option>
 </select>
@@ -216,7 +216,7 @@ onkeydown="if(event.key==='Enter')unlockIzinTab()"
 
 <!-- Input Nama Autocomplete / Rekomendasi -->
 <div style="position: relative; margin-bottom: 12px;">
-<label class="form-label fw-semibold field-bullet">Nama Jamaah (Ketik Huruf Awal)</label>
+<label class="form-label fw-semibold">Nama Jamaah (Ketik Huruf Awal)</label>
 <input
 id="izinSearch"
 class="form-control"
@@ -411,39 +411,39 @@ border-radius: 0 0 8px 8px;
 <!-- Rekap Acara berdasarkan Tanggal, Bulan, atau Tahun -->
 <div class="app-card">
 <h6 class="fw-bold">Rekap Acara</h6>
-<label class="form-label mt-2">Periode Rekap</label>
+<label class="form-label mt-2 field-bullet">Periode Rekap</label>
 <select id="dashDateMode" class="form-select" onchange="updateDashDateInput()">
 <option value="tanggal">Tanggal tertentu</option>
 <option value="bulan">Bulan tertentu</option>
 <option value="tahun">Tahun tertentu</option>
 </select>
 <div id="dashDateInputWrap" class="mt-2">
-<label class="form-label">Pilih Tanggal</label>
+<label class="form-label field-bullet">Pilih Tanggal</label>
 <input id="dashDateValue" type="date" class="form-control">
 </div>
-<label class="form-label">Tingkat</label>
+<label class="form-label field-bullet">Tingkat</label>
 <select id="dashLevel" class="form-select" onchange="updateDashEvents()">
 <option value="Kelompok">Kelompok</option>
 <option value="Desa">Desa</option>
 </select>
 <div id="dashKindWrap" class="hidden">
-<label class="form-label mt-2">Jenis Kegiatan</label>
+<label class="form-label mt-2 field-bullet">Jenis Kegiatan</label>
 <select id="dashKind" class="form-select" onchange="updateDashEvents()"></select>
 </div>
-<label class="form-label mt-2">Acara</label>
+<label class="form-label mt-2 field-bullet">Acara</label>
 <select id="dashEvent" class="form-select"></select>
 <button class="btn btn-main w-100 mt-2" onclick="loadEventDashboard()">Tampilkan Rekap Acara</button>
 <div id="eventDashboardResult" class="mt-3"></div>
 </div>
 <div class="app-card">
 <h6 class="fw-bold">Rekap Absensi Perorangan</h6>
-<label class="form-label">Jenis Peserta</label>
+<label class="form-label field-bullet">Jenis Peserta</label>
 <select id="recapType" class="form-select" onchange="updateRecapOptions()">
 <option value="jamaah">Jamaah Tetap</option>
 <option value="tamu">Tamu</option>
 </select>
 <div class="mt-2" style="position:relative">
-<label class="form-label">Cari Nama Peserta</label>
+<label class="form-label field-bullet">Cari Nama Peserta</label>
 <input id="recapSearch" class="form-control" placeholder="Ketik beberapa huruf nama atau ID..." autocomplete="off" oninput="filterRecapParticipants()">
 <div id="recapSearchDropdown" class="list-group" style="display:none;position:absolute;left:0;right:0;top:100%;max-height:230px;overflow-y:auto;z-index:1100;box-shadow:0 5px 14px #0002"></div>
 <div class="form-text">Ketik beberapa huruf, lalu pilih nama dari daftar yang muncul.</div>
