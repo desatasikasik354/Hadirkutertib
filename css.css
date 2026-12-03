@@ -1,165 +1,54 @@
-:root {
---deep:#042f24;
---green:#065f46;
---gold:#d4af37;
---goldlight:#f5df94;
---cream:#f7f4eb
-}
-* {
-box-sizing:border-box
-}
-body {
-margin:0;
-background:var(--cream);
-font-family:'Plus Jakarta Sans',Arial,sans-serif;
-color:#142c24;
-min-height:100vh
-}
-.islamic-header {
-background:linear-gradient(135deg,#042f24,#065f46,#0f3f31);
-color:#fff;
-padding:26px 14px 30px;
-border-bottom:3px solid var(--gold);
-border-radius:0 0 24px 24px;
-text-align:center
-}
-.brand-logo {
-width:100px;
-height:100px;
-object-fit:contain;
-border-radius:50%;
-border:2px solid var(--gold);
-background:white;
-padding:4px
-}
-.brand-title {
-font-family:Cinzel,serif;
-color:var(--goldlight);
-font-weight:800;
-letter-spacing:2px;
-margin:8px 0
-}
-.brand-arabic {
-font:700 22px serif;
-color:var(--goldlight);
-direction:rtl
-}
-.main-container {
-max-width:1060px;
-margin:22px auto;
-padding:0 14px
-}
-.app-card {
-background:#fff;
-border:1px solid #e4d6a6;
-border-radius:17px;
-padding:20px;
-margin-bottom:17px;
-box-shadow:0 6px 20px #042f2410
-}
-.section-heading {
-font-weight:800;
-color:var(--deep)
-}
-.btn-main {
-background:linear-gradient(135deg,var(--deep),var(--green));
-color:white;
-border:1px solid var(--gold);
-font-weight:700;
-border-radius:11px;
-padding:11px 16px
-}
-.btn-main:hover {
-color:var(--goldlight)
-}
-.form-control,.form-select {
-border-radius:10px;
-padding:10px
-}
-.hidden {
-display:none!important
-}
-.status-message {
-display:none;
-margin-top:12px;
-padding:12px;
-border-radius:10px
-}
-.metric {
-border-left:5px solid var(--gold);
-min-height:100px
-}
-.metric h2 {
-color:var(--green);
-font-weight:800
-}
-.table thead th {
-background:var(--deep);
-color:var(--goldlight);
-white-space:nowrap
-}
-.nav-pills .nav-link {
-color:var(--deep);
-font-weight:700
-}
-.nav-pills .nav-link.active {
-background:var(--deep);
-color:var(--goldlight)
-}
-.scan-toast {
-position:fixed;
-right:15px;
-top:15px;
-z-index:9999;
-max-width:380px;
-display:none
-}
-footer {
-text-align:center;
-color:#667;
-padding:22px;
-font-size:12px
-}
-/* Kalender Styling */
-.calendar-grid {
-display: grid;
-grid-template-columns: repeat(7, 1fr);
-gap: 5px;
-text-align: center;
-}
-.calendar-day-header {
-font-weight: bold;
-background: var(--deep);
-color: var(--goldlight);
-padding: 6px;
-border-radius: 6px;
-}
-.calendar-day {
-min-height: 75px;
-background: #f8fafc;
-border: 1px solid #cbd5e1;
-border-radius: 8px;
-padding: 4px;
-cursor: pointer;
-position: relative;
-}
-.calendar-day:hover {
-background: #e2e8f0;
-}
-.calendar-day .day-num {
-font-weight: bold;
-font-size: 13px;
-}
-.calendar-event-badge {
-background: var(--green);
-color: white;
-font-size: 10px;
-border-radius: 4px;
-padding: 2px 4px;
-margin-top: 2px;
-white-space: nowrap;
-overflow: hidden;
-text-overflow: ellipsis;
-display: block;
-}
+
+:root{--deep:#03452f;--green:#087b49;--green2:#0c9855;--gold:#e7b923;--goldlight:#ffe58b;--cream:#f7f6e9;--ink:#064b39}
+*{box-sizing:border-box}
+html,body{min-height:100%;}
+body{margin:0;background:radial-gradient(ellipse at 15% 70%,#e5f0cf 0,transparent 38%),linear-gradient(180deg,#f8f8eb,#eef4df);font-family:'Plus Jakarta Sans',Arial,sans-serif;color:#142c24;min-height:100vh}
+.islamic-header{position:relative;overflow:hidden;background:linear-gradient(112deg,#03452f 0%,#087b49 54%,#03452f 100%);color:#fff;padding:20px clamp(14px,3vw,42px) 25px;border-bottom:5px solid var(--gold);box-shadow:0 5px 18px #032d1d35}
+.islamic-header:after{content:"";position:absolute;left:-4%;right:-4%;bottom:-18px;height:28px;border-top:2px solid #ffe58b;border-radius:50%;pointer-events:none}
+.header-inner{max-width:1500px;margin:auto;display:flex;align-items:center;gap:24px;position:relative;z-index:1}
+.brand-logo{width:112px;height:112px;flex:0 0 112px;object-fit:contain;border-radius:50%;border:2px solid var(--gold);background:#fff;padding:5px}
+.brand-copy{min-width:0;flex:1}
+.brand-title{font-family:'Plus Jakarta Sans',Arial,sans-serif;color:#fff;font-size:clamp(2rem,4.4vw,4rem);font-weight:900;letter-spacing:1px;margin:0 0 2px;text-shadow:0 2px 2px #002d1d55}
+.brand-arabic{font:700 clamp(17px,2vw,27px)/1.7 serif;color:#fff8dc;direction:rtl;text-align:left;unicode-bidi:plaintext}
+.brand-location{font-size:12px;letter-spacing:1.4px;color:#f6df8b;margin-top:4px;text-transform:uppercase}
+.header-welcome{display:flex;align-items:center;gap:12px;padding:14px 20px;background:#fff9e9;color:var(--deep);border:1px solid #f1d77b;border-radius:18px;box-shadow:0 5px 15px #002c1d35;white-space:nowrap;font-size:14px}
+.header-welcome i{font-size:34px;color:var(--green)}
+.main-container{max-width:1500px;margin:22px auto 30px;padding:0 clamp(12px,2.6vw,38px)}
+.menu-heading{display:flex;align-items:center;justify-content:center;gap:15px;margin:4px 0 16px}
+.menu-heading span{height:3px;flex:1;background:linear-gradient(90deg,transparent,var(--green),transparent);border-radius:4px}
+.menu-heading h2{margin:0;padding:9px 34px;color:#fff;background:linear-gradient(135deg,#087b49,#03452f);border:2px solid #d9b32d;border-radius:14px;font-size:clamp(17px,2vw,25px);font-weight:900;letter-spacing:1px;box-shadow:0 4px 9px #003a2830}
+.menu-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:14px;padding:0;margin:0 0 25px}
+.menu-grid .nav-item{min-width:0}
+.menu-grid .nav-link{width:100%;min-height:205px;padding:18px 12px 14px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;color:var(--ink);background:linear-gradient(145deg,#fffef7,#f4f2e5);border:1px solid #d8e0c8;border-radius:25px;box-shadow:0 5px 10px #173d2b22;transition:transform .18s ease,box-shadow .18s ease,border-color .18s ease;font-weight:800;text-align:center;white-space:normal}
+.menu-grid .nav-link:hover{transform:translateY(-3px);border-color:var(--gold);box-shadow:0 9px 18px #173d2b2a}
+.menu-grid .nav-link.active{background:linear-gradient(145deg,#0a9b50,#034c32);color:white;border:3px solid #f3d22d;box-shadow:0 0 0 3px #fff8c5,0 7px 17px #174b2b44}
+.menu-icon{font-size:clamp(38px,4vw,58px);line-height:1;color:#0a8a4b}
+.menu-link.active .menu-icon,.menu-grid .nav-link.active .menu-icon{color:#fff}
+.menu-grid .nav-link span{font-size:clamp(14px,1.35vw,20px);line-height:1.25;min-height:2.5em;display:flex;align-items:center;justify-content:center}
+.menu-arrow{display:grid;place-items:center;width:44px;height:34px;border-radius:30px;background:linear-gradient(135deg,#0b9b53,#05643e);color:#fff;font-size:28px;line-height:1}
+.menu-grid .nav-link.active .menu-arrow{background:#f5c928;color:#06452f}
+.app-card{background:#fffef8;border:1px solid #e4d6a6;border-radius:17px;padding:20px;margin-bottom:17px;box-shadow:0 6px 20px #042f2410}
+.section-heading{font-weight:800;color:var(--deep)}
+.btn-main{background:linear-gradient(135deg,var(--deep),var(--green));color:white;border:1px solid var(--gold);font-weight:700;border-radius:11px;padding:11px 16px}
+.btn-main:hover{color:var(--goldlight)}
+.form-control,.form-select{border-radius:10px;padding:10px}
+.hidden{display:none!important}
+.status-message{display:none;margin-top:12px;padding:12px;border-radius:10px}
+.metric{border-left:5px solid var(--gold);min-height:100px}
+.metric h2{color:var(--green);font-weight:800}
+.table thead th{background:var(--deep);color:var(--goldlight);white-space:nowrap}
+.scan-toast{position:fixed;right:15px;top:15px;z-index:9999;max-width:380px;display:none}
+.site-footer{margin-top:35px;padding:14px clamp(14px,3vw,42px);background:linear-gradient(110deg,#03452f,#087b49,#03452f);border-top:4px solid var(--gold);color:#fff}
+.footer-inner{max-width:1500px;margin:auto;display:flex;align-items:center;justify-content:space-between;gap:18px}
+.footer-clock{display:flex;align-items:center;gap:12px;font-size:clamp(12px,1.3vw,17px);font-weight:700}
+.footer-clock i{font-size:25px;color:#ffe58b}
+.footer-motto{min-width:260px;text-align:center;padding:9px 28px;border:2px solid #f3d34e;border-radius:18px;color:#ffdf50;font-weight:900;letter-spacing:1.5px;font-size:clamp(17px,2vw,25px);box-shadow:inset 0 0 0 2px #ffffff15}
+.calendar-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;text-align:center}
+.calendar-day-header{font-weight:bold;background:var(--deep);color:var(--goldlight);padding:6px;border-radius:6px}
+.calendar-day{min-height:75px;background:#f8fafc;border:1px solid #cbd5e1;border-radius:8px;padding:4px;cursor:pointer;position:relative}
+.calendar-day:hover{background:#e2e8f0}
+.calendar-day .day-num{font-weight:bold;font-size:13px}
+.calendar-event-badge{background:var(--green);color:white;font-size:10px;border-radius:4px;padding:2px 4px;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
 .field-bullet::before{content:"●";display:inline-block;margin-right:.55em;font-size:.72em;font-weight:900;color:#0D5C46;vertical-align:middle}
+@media(max-width:900px){.menu-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.menu-grid .nav-link{min-height:175px}.header-welcome{display:none}}
+@media(max-width:600px){.islamic-header{padding:16px 12px 21px}.header-inner{gap:12px}.brand-logo{width:68px;height:68px;flex-basis:68px}.brand-title{font-size:clamp(23px,7vw,34px);letter-spacing:.3px}.brand-arabic{font-size:clamp(12px,3.5vw,17px);line-height:1.6}.brand-location{font-size:9px;letter-spacing:.7px}.main-container{margin:16px auto 24px;padding:0 12px}.menu-heading{gap:8px;margin-bottom:12px}.menu-heading h2{padding:8px 20px}.menu-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.menu-grid .nav-link{min-height:155px;padding:13px 8px;border-radius:19px;gap:9px}.menu-icon{font-size:40px}.menu-grid .nav-link span{font-size:14px}.menu-arrow{width:38px;height:30px;font-size:24px}.footer-inner{flex-direction:column;gap:10px}.footer-clock{text-align:center;justify-content:center;font-size:12px}.footer-motto{min-width:210px;padding:7px 22px;font-size:18px}.app-card{padding:15px}}

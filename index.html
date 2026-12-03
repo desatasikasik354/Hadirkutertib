@@ -30,30 +30,25 @@
 <div id="scanToastBody"></div>
 </div>
 <header class="islamic-header">
-<img class="brand-logo" src="https://drive.google.com/thumbnail?id=1Si-X7uVze3rfZNkYGe9PuV8q71MfHPrK&sz=w500" alt="Logo HADIRKUTERTIB">
-<h2 class="brand-title">HADIRKUTERTIB</h2>
-<div class="brand-arabic">أَنْتُمْ شُهَدَاءُ اللَّهِ فِي الْأَرْضِ</div>
-<div>Digital Attendance Management System • Desa Indihiang</div>
-<div id="tanggalJamRealtime" class="small mt-2"></div>
+  <div class="header-inner">
+    <img class="brand-logo" src="https://drive.google.com/thumbnail?id=1Si-X7uVze3rfZNkYGe9PuV8q71MfHPrK&sz=w500" alt="Logo HADIRKUTERTIB">
+    <div class="brand-copy">
+      <h1 class="brand-title">HADIRKUTERTIB</h1>
+      <div class="brand-arabic" lang="ar" dir="rtl">.أَنْتُمْ شُهَدَاءُ اللَّهِ فِي الْأَرْضِ. رَوَاهُ الْبُخَارِيُّ وَمُسْلِمٌ...</div>
+      <div class="brand-location">Sistem Informasi Kehadiran • Desa Indihiang</div>
+    </div>
+    <div class="header-welcome"><i class="bi bi-person-circle"></i><span>Selamat Datang<br><strong>Administrator / Petugas</strong></span></div>
+  </div>
 </header>
 <div class="main-container">
-<ul class="nav nav-pills nav-fill gap-2 mb-3" id="mainTabs">
-<li class="nav-item">
-<button class="nav-link active" data-bs-toggle="pill" data-bs-target="#tabPetugas">Petugas Absensi</button>
-</li>
-<li class="nav-item hidden" id="navAdminManagement">
-<button class="nav-link" data-bs-toggle="pill" data-bs-target="#tabAdminManagement" onclick="loadOfficerAccounts()">Pengelolaan Petugas</button>
-</li>
-<li class="nav-item">
-<button class="nav-link" data-bs-toggle="pill" data-bs-target="#tabIzin">Izin / Sakit</button>
-</li>
-<li class="nav-item">
-<button class="nav-link" data-bs-toggle="pill" data-bs-target="#tabJadwal">Jadwal Amrin Jami'</button>
-</li>
-<li class="nav-item">
-<button class="nav-link" data-bs-toggle="pill" data-bs-target="#tabDashboard" onclick="loadDashboard()">Dashboard & Rekap</button>
-</li>
-</ul>
+ <div class="menu-heading"><span></span><h2>MENU UTAMA</h2><span></span></div>
+ <ul class="nav nav-pills menu-grid mb-4" id="mainTabs">
+  <li class="nav-item"><button class="nav-link active" data-bs-toggle="pill" data-bs-target="#tabPetugas"><i class="bi bi-clipboard2-check menu-icon"></i><span>Petugas Absensi</span><b class="menu-arrow">›</b></button></li>
+  <li class="nav-item hidden" id="navAdminManagement"><button class="nav-link" data-bs-toggle="pill" data-bs-target="#tabAdminManagement" onclick="loadOfficerAccounts()"><i class="bi bi-people-fill menu-icon"></i><span>Pengelolaan Petugas</span><b class="menu-arrow">›</b></button></li>
+  <li class="nav-item"><button class="nav-link" data-bs-toggle="pill" data-bs-target="#tabIzin"><i class="bi bi-calendar2-plus menu-icon"></i><span>Izin / Sakit</span><b class="menu-arrow">›</b></button></li>
+  <li class="nav-item"><button class="nav-link" data-bs-toggle="pill" data-bs-target="#tabJadwal"><i class="bi bi-calendar2-week menu-icon"></i><span>Jadwal Amrin Jami'</span><b class="menu-arrow">›</b></button></li>
+  <li class="nav-item"><button class="nav-link" data-bs-toggle="pill" data-bs-target="#tabDashboard" onclick="loadDashboard()"><i class="bi bi-graph-up-arrow menu-icon"></i><span>Dashboard &amp; Rekap</span><b class="menu-arrow">›</b></button></li>
+ </ul>
 
 <div class="tab-content">
 <!-- TAB PETUGAS -->
@@ -562,8 +557,11 @@ border-radius: 0 0 8px 8px;
 </div>
 </div>
 
-<footer>
-<b>HADIRKUTERTIB</b> — Digital Attendance Management System • Desa Indihiang<br>Sistem Informasi Kehadiran Jamaah
+<footer class="site-footer">
+  <div class="footer-inner">
+    <div class="footer-clock"><i class="bi bi-calendar3"></i><span id="tanggalJamRealtime">Memuat tanggal dan waktu...</span></div>
+    <div class="footer-motto">TERTIB 5 BAB</div>
+  </div>
 </footer>
 
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
