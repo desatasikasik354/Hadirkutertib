@@ -52,7 +52,8 @@ let amrinUnlockedRegion = '';
 let amrinEventsData = [];
 
 function $(id) { return document.getElementById(id); }
-function msg(id, text, ok) { const e = $(id); e.style.display = 'block'; e.className = 'status-message alert ' + (ok ? 'alert-success' : 'alert-danger'); e.textContent = text; }
+function flashNotification(el) { if (!el) return; el.classList.remove('notification-flash'); void el.offsetWidth; el.classList.add('notification-flash'); }
+function msg(id, text, ok) { const e = $(id); if (!e) return; e.style.display = 'block'; e.className = 'status-message alert ' + (ok ? 'alert-success' : 'alert-danger'); e.textContent = text; flashNotification(e); }
 function hide(id) { $(id).style.display = 'none'; }
 function clock() { const d = new Date(); $('tanggalJamRealtime').textContent = d.toLocaleString('id-ID', { timeZone: 'Asia/Jakarta', dateStyle: 'full', timeStyle: 'medium' }) + ' WIB'; }
 function token() { return sessionStorage.getItem(KEY.TOKEN) || localStorage.getItem(KEY.TOKEN) || ''; }
@@ -96,7 +97,7 @@ function guardMenuAccess(event, role) {
     if (event) { event.preventDefault(); event.stopPropagation(); }
     const notice = locked ? 'Silakan login terlebih dahulu melalui panel kanan atas.' : 'Menu Pengelolaan Petugas hanya dapat dibuka oleh Administrator.';
     const headerNotice = $('headerAccessMessage');
-    if (headerNotice) { headerNotice.textContent = notice; headerNotice.classList.remove('hidden'); }
+    if (headerNotice) { headerNotice.textContent = notice; headerNotice.classList.remove('hidden'); flashNotification(headerNotice); }
     if (locked) msg('pinMessage', notice, false);
     const panel = $('headerLoginCard');
     if (locked && panel) panel.scrollIntoView({ behavior: 'smooth', block: 'center' });
@@ -127,7 +128,7 @@ $('pinLockCard').classList.toggle('hidden', !locked);
 $('staffWorkspaceCard').classList.toggle('hidden', locked);
 const adminTab = $('navAdminManagement');
 const adminCard = $('adminAccountsCard');
-if (adminTab) adminTab.classList.toggle('hidden', !isAdmin);
+if (adminTab) adminTab.classList.remove('hidden');
 if (adminCard) adminCard.classList.toggle('hidden', !isAdmin);
 if (!isAdmin) {
   const activeAdminTab = document.querySelector('#mainTabs button[data-bs-target="#tabAdminManagement"]');
@@ -667,6 +668,7 @@ function notifyScan(title, detail, ok) {
   $('scanToastBody').textContent = detail;
   $('scanToast').className = 'scan-toast alert ' + (ok ? 'alert-success' : 'alert-danger');
   $('scanToast').style.display = 'block';
+  flashNotification($('scanToast'));
   setTimeout(() => $('scanToast').style.display = 'none', 4500);
 }
 
@@ -802,7 +804,7 @@ $('izinCara').value = '';
 }
 
 function renderRows(id, rows, key) { const b = $(id); b.innerHTML = ''; (rows || []).forEach(x => { const tr = document.createElement('tr'); [x[key], x.total, x.hadir, x.izin, x.sakit, x.tanpaKeterangan, x.persentase + '%'].forEach(v => { const td = document.createElement('td'); td.textContent = v; tr.appendChild(td); }); b.appendChild(tr); }); }
-function loadDashboard() { gas.run.withSuccessHandler(d => { $('dashboardDate').textContent = 'Tanggal: ' + d.tanggal; $('mTotal').textContent = d.totalJamaah; $('mHadir').textContent = d.totalHadir; $('mIzin').textContent = d.totalIzin; $('mSakit').textContent = d.totalSakit; renderRows('jenjangTable', d.jenjang, 'jenjang'); renderRows('groupTable', d.kelompok, 'kelompok'); }).withFailureHandler(e => alert(e.message)).getDashboard(); }
+function loadDashboard() { gas.run.withSuccessHandler(d => { $('dashboardDate').textContent = 'Tanggal: ' + d.tanggal; $('mTotal').textContent = d.totalJamaah; $('mHadir').textContent = d.totalHadir; $('mIzin').textContent = d.totalIzin; $('mSakit').textContent = d.totalSakit; if ($('mAcaraBerjalan')) $('mAcaraBerjalan').textContent = d.jumlahAcaraBerjalan || 0; if ($('mTepatWaktu')) $('mTepatWaktu').textContent = d.totalHadirTepatWaktu || 0; if ($('mTerlambat')) $('mTerlambat').textContent = d.totalHadirTerlambat || 0; renderRows('jenjangTable', d.jenjang, 'jenjang'); renderRows('groupTable', d.kelompok, 'kelompok'); }).withFailureHandler(e => alert(e.message)).getDashboard(); }
 
 function populateDashEventOptions(kindValue) {
 const n = $('dashEvent');
@@ -876,7 +878,7 @@ function loadEventDashboard() {
     html += '<div class="small text-muted mt-1">Periode: <b>' + esc(d.periodeLabel || d.tanggal) + '</b></div>';
     html += '<div class="row g-2 mt-2">';
     const metrics = [
-      ['Jumlah Peserta', d.totalPeserta], ['Hadir', d.totalHadir + ' (' + d.persentaseHadir + '%)'],
+      ['Jumlah Peserta', d.totalPeserta], ['Acara Berjalan', d.jumlahAcaraBerjalan || 0], ['Hadir', d.totalHadir + ' (' + d.persentaseHadir + '%)'],
       ['Izin', d.totalIzin + ' (' + d.persentaseIzin + '%)'], ['Sakit', d.totalSakit + ' (' + d.persentaseSakit + '%)'],
       ['Tanpa Keterangan', d.totalTanpaKeterangan + ' (' + d.persentaseTanpaKeterangan + '%)']
     ];
@@ -894,11 +896,11 @@ function loadEventDashboard() {
         '<td>' + g.izin + '</td><td>' + g.persentaseIzin + '%</td><td>' + g.sakit + '</td><td>' + g.persentaseSakit + '%</td>' +
         '<td>' + g.tanpaKeterangan + '</td><td>' + g.persentaseTanpaKeterangan + '%</td></tr>';
       const list = (d.hadir || []).filter(person => String(person.kelompok || 'Belum Dikelompokkan') === g.kelompok);
-      html += '<tr id="eventGroupDetail' + index + '" style="display:none"><td colspan="10"><div class="p-2">' +
+      html += '<tr id="eventGroupDetail' + index + '" style="display:none"><td colspan="11"><div class="p-2">' +
         '<b>Rincian Daftar Hadir — ' + esc(g.kelompok) + '</b>';
       if (list.length) {
-        html += '<div class="table-responsive mt-2"><table class="table table-sm mb-0"><thead><tr><th>No.</th><th>Waktu Absensi</th><th>Nama</th><th>ID</th><th>Kelompok</th></tr></thead><tbody>';
-        list.forEach((person, i) => { html += '<tr><td>' + (i+1) + '</td><td>' + esc(person.tanggal + ' ' + person.waktu) + '</td><td>' + esc(person.nama) + '</td><td>' + esc(person.id) + '</td><td>' + esc(person.kelompok) + '</td></tr>'; });
+        html += '<div class="table-responsive mt-2"><table class="table table-sm mb-0"><thead><tr><th>No.</th><th>Waktu Absensi</th><th>Nama</th><th>ID</th><th>Kelompok</th><th>Ketepatan Waktu</th></tr></thead><tbody>';
+        list.forEach((person, i) => { html += '<tr><td>' + (i+1) + '</td><td>' + esc(person.tanggal + ' ' + person.waktu) + '</td><td>' + esc(person.nama) + '</td><td>' + esc(person.id) + '</td><td>' + esc(person.kelompok) + '</td><td>' + esc(person.ketepatanWaktu || 'Belum dapat ditentukan') + '</td></tr>'; });
         html += '</tbody></table></div>';
       } else html += '<div class="small text-muted mt-2">Belum ada daftar hadir pada kelompok ini.</div>';
       html += '</div></td></tr>';
@@ -918,8 +920,8 @@ function loadEventDashboard() {
 
     html += '<h6 class="fw-bold mt-3">Rincian Daftar Hadir (urut waktu, nama, kelompok)</h6>';
     if (d.hadir && d.hadir.length) {
-      html += '<div class="table-responsive"><table class="table table-sm table-bordered bg-white"><thead><tr><th>No.</th><th>Waktu Absensi</th><th>Nama</th><th>ID</th><th>Kelompok</th></tr></thead><tbody>';
-      d.hadir.forEach((person, i) => { html += '<tr><td>' + (i+1) + '</td><td>' + esc(person.tanggal + ' ' + person.waktu) + '</td><td>' + esc(person.nama) + '</td><td>' + esc(person.id) + '</td><td>' + esc(person.kelompok) + '</td></tr>'; });
+      html += '<div class="table-responsive"><table class="table table-sm table-bordered bg-white"><thead><tr><th>No.</th><th>Waktu Absensi</th><th>Nama</th><th>ID</th><th>Kelompok</th><th>Ketepatan Waktu</th></tr></thead><tbody>';
+      d.hadir.forEach((person, i) => { html += '<tr><td>' + (i+1) + '</td><td>' + esc(person.tanggal + ' ' + person.waktu) + '</td><td>' + esc(person.nama) + '</td><td>' + esc(person.id) + '</td><td>' + esc(person.kelompok) + '</td><td>' + esc(person.ketepatanWaktu || 'Belum dapat ditentukan') + '</td></tr>'; });
       html += '</tbody></table></div>';
     } else html += '<div class="small text-muted">Belum ada peserta hadir tercatat untuk acara ini pada periode yang dipilih.</div>';
     el.innerHTML = html;
@@ -980,8 +982,8 @@ const person = selectedRecapPerson || findIn(data, typed);
 if (!person) { msg('personalRecapResult', 'Ketik beberapa huruf lalu pilih peserta dari daftar saran.', false); return; }
 selectedRecapPerson = person;
 gas.run.withSuccessHandler(r => {
-let h = '<b>' + esc(r.peserta.nama) + ' (' + esc(r.peserta.id) + ')</b><p>Hadir: ' + r.totalHadir + ' | Izin: ' + r.totalIzin + ' | Sakit: ' + r.totalSakit + '</p><div class="table-responsive"><table class="table table-sm"><thead><tr><th>Tanggal</th><th>Acara</th><th>Status</th><th>Keterangan</th></tr></thead><tbody>';
-r.riwayat.forEach(x => h += '<tr><td>' + esc(x.tanggal) + '</td><td>' + esc(x.acara) + '</td><td>' + esc(x.status) + '</td><td>' + esc(x.keterangan) + '</td></tr>');
+let h = '<b>' + esc(r.peserta.nama) + ' (' + esc(r.peserta.id) + ')</b><p>Hadir: ' + r.totalHadir + ' | Izin: ' + r.totalIzin + ' | Sakit: ' + r.totalSakit + '</p><div class="table-responsive"><table class="table table-sm"><thead><tr><th>Tanggal</th><th>Acara</th><th>Status</th><th>Ketepatan Waktu</th><th>Keterangan</th></tr></thead><tbody>';
+r.riwayat.forEach(x => h += '<tr><td>' + esc(x.tanggal) + '</td><td>' + esc(x.acara) + '</td><td>' + esc(x.status) + '</td><td>' + esc(x.ketepatanWaktu || '-') + '</td><td>' + esc(x.keterangan) + '</td></tr>');
 h += '</tbody></table></div>';
 $('personalRecapResult').innerHTML = h;
 }).withFailureHandler(e => msg('personalRecapResult', e.message, false)).getPersonalAttendance(type, person.id);
@@ -1021,6 +1023,7 @@ function renderCalendar() {
   }
 }
 function openAmrinModal(dateStr, dayEvents) {
+  $('amrinBatchRows').innerHTML=''; toggleAmrinBatchMode(false);
   $('amrinModalSelectedDate').value=dateStr; $('amrinModalScheduleId').value='';
   $('amrinModalTitle').textContent='Jadwal '+amrinUnlockedRegion+' ('+dateStr+')';
   let html='';
@@ -1095,15 +1098,64 @@ function populateAmrinModalNames() {
   const selectedKind = $('amrinModalKind').value;
   Object.keys((events.desaAcara || {})[selectedKind] || {}).forEach(v => name.add(new Option(v, v)));
 }
+let amrinBatchMode = false;
+function toggleAmrinBatchMode(force) {
+  amrinBatchMode = typeof force === 'boolean' ? force : !amrinBatchMode;
+  $('amrinSingleForm').classList.toggle('hidden', amrinBatchMode);
+  $('amrinBatchForm').classList.toggle('hidden', !amrinBatchMode);
+  $('amrinBatchModeBtn').innerHTML = amrinBatchMode ? '<i class="bi bi-pencil-square"></i> Kembali ke Satu Jadwal' : '<i class="bi bi-calendar-plus"></i> Tambah Banyak Jadwal';
+  $('amrinSaveButton').textContent = amrinBatchMode ? 'Simpan Semua Jadwal' : ($('amrinModalScheduleId').value ? 'Simpan Perubahan' : 'Simpan Jadwal');
+  if (amrinBatchMode && !$('amrinBatchRows').children.length) addAmrinBatchRow();
+}
+function addAmrinBatchRow() {
+  if (!events) { alert('Data pilihan acara belum siap. Coba beberapa saat lagi.'); return; }
+  const row = document.createElement('div'); row.className = 'amrin-batch-row border rounded p-3 mb-2';
+  const village = amrinUnlockedRegion === 'Desa Indihiang';
+  let kindHtml = '';
+  if (village) {
+    const kinds = (events.desa || []).map(v => '<option value="' + esc(v) + '">' + esc(v) + '</option>').join('');
+    kindHtml = '<label class="form-label small">Jenis Kegiatan</label><select class="form-select form-select-sm batch-kind mb-2" onchange="updateBatchEventOptions(this)"><option value="">Pilih jenis</option>' + kinds + '</select>';
+  }
+  const eventOptions = village ? '<option value="">Pilih jenis terlebih dahulu</option>' : '<option value="">Pilih nama acara</option>' + (events.kelompok || []).map(v => '<option value="' + esc(v) + '">' + esc(v) + '</option>').join('');
+  row.innerHTML = '<div class="d-flex justify-content-between align-items-center mb-2"><b>Jadwal ' + ($('amrinBatchRows').children.length + 1) + '</b><button type="button" class="btn btn-sm btn-outline-danger" onclick="this.closest(\'.amrin-batch-row\').remove();renumberAmrinBatchRows()">Hapus</button></div>' + kindHtml + '<label class="form-label small">Nama Acara</label><select class="form-select form-select-sm batch-event mb-2">' + eventOptions + '</select><div class="row g-2"><div class="col-6"><label class="form-label small">Mulai</label><input type="time" class="form-control form-control-sm batch-start"></div><div class="col-6"><label class="form-label small">Selesai</label><input type="time" class="form-control form-control-sm batch-end"></div></div><label class="form-label small mt-2">Materi</label><input class="form-control form-control-sm batch-materi mb-2" placeholder="Materi kegiatan"><label class="form-label small">Tempat</label><input class="form-control form-control-sm batch-tempat mb-2" placeholder="Tempat kegiatan"><label class="form-label small">Keterangan</label><textarea class="form-control form-control-sm batch-note" rows="2" placeholder="Keterangan tambahan"></textarea>';
+  $('amrinBatchRows').appendChild(row);
+}
+function updateBatchEventOptions(kindSelect) {
+  const row = kindSelect.closest('.amrin-batch-row'); const target = row.querySelector('.batch-event');
+  const kind = kindSelect.value; target.innerHTML = '<option value="">Pilih nama acara</option>';
+  Object.keys((events.desaAcara || {})[kind] || {}).forEach(v => target.add(new Option(v, v)));
+}
+function renumberAmrinBatchRows() { [...$('amrinBatchRows').children].forEach((row,i)=>{const b=row.querySelector('b');if(b)b.textContent='Jadwal '+(i+1);}); }
+function collectAmrinBatchPayload(pin) {
+  const rows = [...$('amrinBatchRows').querySelectorAll('.amrin-batch-row')];
+  if (!rows.length) throw new Error('Tambahkan minimal satu baris jadwal.');
+  if (rows.length > 30) throw new Error('Maksimal 30 jadwal dalam satu kali penyimpanan.');
+  const level = amrinUnlockedRegion === 'Desa Indihiang' ? 'Desa' : 'Kelompok';
+  const jadwal = rows.map((row,i) => ({
+    tingkatKegiatan: level,
+    jenisKegiatan: level === 'Desa' ? row.querySelector('.batch-kind').value : 'Pengajian',
+    namaAcara: row.querySelector('.batch-event').value,
+    waktuMulai: row.querySelector('.batch-start').value,
+    waktuSelesai: row.querySelector('.batch-end').value,
+    materi: row.querySelector('.batch-materi').value,
+    tempat: row.querySelector('.batch-tempat').value,
+    keterangan: row.querySelector('.batch-note').value
+  }));
+  jadwal.forEach((x,i)=>{if(!x.namaAcara)throw new Error('Pilih nama acara pada Jadwal '+(i+1)+'.'); if(level==='Desa'&&!x.jenisKegiatan)throw new Error('Pilih jenis kegiatan pada Jadwal '+(i+1)+'.');});
+  return {pin,wilayah:amrinUnlockedRegion,tanggal:$('amrinModalSelectedDate').value,jadwal};
+}
 function getAmrinPin(){const pin=prompt('Masukkan PIN pengelola jadwal '+amrinUnlockedRegion+':');return pin===null?'':pin.trim();}
 function schedulePayload(pin){const level=$('amrinModalLevel').value;return {pin,wilayah:amrinUnlockedRegion,tanggal:$('amrinModalSelectedDate').value,tingkatKegiatan:level,jenisKegiatan:level==='Kelompok'?'Pengajian':$('amrinModalKind').value,namaAcara:$('amrinModalEvent').value,waktuMulai:$('amrinModalStart').value,waktuSelesai:$('amrinModalEnd').value,materi:$('amrinModalMateri').value,tempat:$('amrinModalPlace').value,keterangan:$('amrinModalNote').value};}
 function saveAmrinSchedule(){
   const pin=getAmrinPin();if(!pin)return;
+  const runner=gas.run.withSuccessHandler(r=>{alert(r.message);bootstrap.Modal.getOrCreateInstance($('amrinScheduleModal')).hide();$('amrinBatchRows').innerHTML='';toggleAmrinBatchMode(false);fetchAndRenderCalendar();}).withFailureHandler(e=>alert(e.message||'Gagal menyimpan jadwal.'));
+  if (amrinBatchMode) { try { runner.saveJadwalAmrinBatch(collectAmrinBatchPayload(pin)); } catch(e) { alert(e.message); } return; }
   const p=schedulePayload(pin);if(!p.namaAcara){alert('Pilih nama acara.');return;}
-  const id=$('amrinModalScheduleId').value;const runner=gas.run.withSuccessHandler(r=>{alert(r.message);bootstrap.Modal.getOrCreateInstance($('amrinScheduleModal')).hide();fetchAndRenderCalendar();}).withFailureHandler(e=>alert(e.message||'Gagal menyimpan jadwal.'));
+  const id=$('amrinModalScheduleId').value;
   if(id) runner.updateJadwalAmrin({...p,id}); else runner.saveJadwalAmrin(p);
 }
 function editAmrinSchedule(id){
+  toggleAmrinBatchMode(false);
   const e=amrinEventsData.find(x=>x.id===id);if(!e)return;
   $('amrinModalScheduleId').value=e.id;$('amrinModalSelectedDate').value=e.tanggal;
   $('amrinModalLevel').value=e.tingkatKegiatan;updateAmrinModalEvents();

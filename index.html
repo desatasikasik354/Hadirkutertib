@@ -62,7 +62,7 @@
  <div class="menu-heading"><span></span><h2>MENU UTAMA</h2><span></span></div>
  <ul class="nav nav-pills menu-grid mb-4" id="mainTabs">
   <li class="nav-item"><button class="nav-link active" data-bs-toggle="pill" data-bs-target="#tabPetugas"><i class="bi bi-clipboard2-check menu-icon"></i><span>Petugas Absensi</span><i class="bi bi-lock-fill menu-lock" id="lockAttendanceMenu" aria-label="Terkunci"></i><b class="menu-arrow">›</b></button></li>
-  <li class="nav-item" id="navAdminManagement"><button class="nav-link" data-bs-toggle="pill" data-bs-target="#tabAdminManagement" onclick="guardMenuAccess(event, 'admin'); loadOfficerAccounts()"><i class="bi bi-people-fill menu-icon"></i><span>Pengelolaan Petugas</span><i class="bi bi-lock-fill menu-lock" id="lockAdminMenu" aria-label="Terkunci"></i><b class="menu-arrow">›</b></button></li>
+  <li class="nav-item" id="navAdminManagement"><button class="nav-link" data-bs-toggle="pill" data-bs-target="#tabAdminManagement" onclick="if (guardMenuAccess(event, 'admin')) loadOfficerAccounts()"><i class="bi bi-people-fill menu-icon"></i><span>Pengelolaan Petugas</span><i class="bi bi-lock-fill menu-lock" id="lockAdminMenu" aria-label="Terkunci"></i><b class="menu-arrow">›</b></button></li>
   <li class="nav-item"><button class="nav-link" data-bs-toggle="pill" data-bs-target="#tabIzin"><i class="bi bi-calendar2-plus menu-icon"></i><span>Izin / Sakit</span><b class="menu-arrow">›</b></button></li>
   <li class="nav-item"><button class="nav-link" data-bs-toggle="pill" data-bs-target="#tabJadwal"><i class="bi bi-calendar2-week menu-icon"></i><span>Jadwal Amrin Jami'</span><b class="menu-arrow">›</b></button></li>
   <li class="nav-item"><button class="nav-link" data-bs-toggle="pill" data-bs-target="#tabDashboard" onclick="loadDashboard()"><i class="bi bi-graph-up-arrow menu-icon"></i><span>Dashboard &amp; Rekap</span><b class="menu-arrow">›</b></button></li>
@@ -409,28 +409,46 @@ border-radius: 0 0 8px 8px;
 <div id="dashboardDate" class="small text-muted"></div>
 </div>
 <div class="row g-2">
-<div class="col-6 col-md-3">
+<div class="col-6 col-md-4 col-xl">
 <div class="app-card metric">
 <div>Total Jamaah</div>
 <h2 id="mTotal">0</h2>
 </div>
 </div>
-<div class="col-6 col-md-3">
+<div class="col-6 col-md-4 col-xl">
 <div class="app-card metric">
 <div>Hadir</div>
 <h2 id="mHadir">0</h2>
 </div>
 </div>
-<div class="col-6 col-md-3">
+<div class="col-6 col-md-4 col-xl">
 <div class="app-card metric">
 <div>Izin</div>
 <h2 id="mIzin">0</h2>
 </div>
 </div>
-<div class="col-6 col-md-3">
+<div class="col-6 col-md">
 <div class="app-card metric">
 <div>Sakit</div>
 <h2 id="mSakit">0</h2>
+</div>
+</div>
+<div class="col-6 col-md">
+<div class="app-card metric">
+<div>Acara Berjalan</div>
+<h2 id="mAcaraBerjalan">0</h2>
+</div>
+</div>
+<div class="col-6 col-md">
+<div class="app-card metric">
+<div>Hadir Tepat Waktu</div>
+<h2 id="mTepatWaktu">0</h2>
+</div>
+</div>
+<div class="col-6 col-md">
+<div class="app-card metric">
+<div>Hadir Terlambat</div>
+<h2 id="mTerlambat">0</h2>
 </div>
 </div>
 </div>
@@ -531,7 +549,11 @@ border-radius: 0 0 8px 8px;
 <div class="modal-body">
 <div id="amrinExistingEvents" class="mb-3"></div>
 <hr>
-<h6 class="fw-bold" id="amrinFormHeading">Tambah Jadwal Baru</h6>
+<div class="d-flex align-items-center justify-content-between gap-2 flex-wrap">
+<h6 class="fw-bold mb-0" id="amrinFormHeading">Tambah Jadwal Baru</h6>
+<button type="button" class="btn btn-sm btn-outline-success" id="amrinBatchModeBtn" onclick="toggleAmrinBatchMode()"><i class="bi bi-calendar-plus"></i> Tambah Banyak Jadwal</button>
+</div>
+<div id="amrinSingleForm">
 <input type="hidden" id="amrinModalSelectedDate"><input type="hidden" id="amrinModalScheduleId">
 <label class="form-label">Tingkat Kegiatan</label>
 <select id="amrinModalLevel" class="form-select mb-2" onchange="updateAmrinModalEvents()">
@@ -554,6 +576,12 @@ border-radius: 0 0 8px 8px;
 <datalist id="amrinPlaceOptions"></datalist>
 <div class="form-text mb-2">Pilih tempat yang tersedia atau ketik nama tempat baru. Tempat baru otomatis masuk daftar pilihan setelah tersimpan.</div>
 <label class="form-label">Keterangan Tambahan</label><textarea id="amrinModalNote" class="form-control mb-2" rows="2" placeholder="Informasi tambahan jadwal"></textarea>
+</div>
+<div id="amrinBatchForm" class="hidden mt-3">
+<div class="alert alert-info small">Tanggal mengikuti tanggal kalender yang dipilih. Tambahkan beberapa agenda untuk wilayah ini, lalu simpan sekaligus.</div>
+<div id="amrinBatchRows"></div>
+<button type="button" class="btn btn-outline-success btn-sm mt-2" onclick="addAmrinBatchRow()"><i class="bi bi-plus-circle"></i> Tambah Baris Jadwal</button>
+</div>
 </div>
 <div class="modal-footer">
 <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Tutup</button>

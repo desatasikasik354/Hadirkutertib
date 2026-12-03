@@ -70,3 +70,9 @@ body{margin:0;background:radial-gradient(ellipse at 15% 70%,#e5f0cf 0,transparen
 @media(max-width:900px){.header-inner{flex-wrap:wrap}.header-auth-area{max-width:none;flex:1 1 100%;justify-content:stretch}.header-login-card{max-width:none}.header-welcome{width:100%;justify-content:space-between}.menu-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:600px){.header-inner{align-items:center}.header-auth-area{flex:1 1 100%;min-width:0}.header-login-card{padding:7px}.header-login-card #pinLockCard{padding:7px}.header-welcome{display:flex;white-space:normal;padding:10px 12px}.header-welcome span{flex:1}.menu-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .header-access-message{margin-top:6px;padding:7px 10px;border-radius:9px;background:#fff3cd;color:#664d03;font-size:11px;max-width:340px}
+
+/* Notifikasi berkedip singkat setiap kali isi notifikasi berubah */
+@keyframes notificationFlash { 0%,100% { filter:none; transform:scale(1); } 25%,75% { filter:brightness(1.22); transform:scale(1.012); box-shadow:0 0 0 4px #f5d35a66,0 8px 22px #163b2b33; } 50% { filter:brightness(.94); transform:scale(.998); } }
+.notification-flash { animation: notificationFlash .62s ease-in-out 2; }
+.amrin-batch-row { background:#fbfcf5; border-color:#d7e4cf!important; }
+@media (prefers-reduced-motion: reduce) { .notification-flash { animation:none; outline:3px solid #e7b923; } }
