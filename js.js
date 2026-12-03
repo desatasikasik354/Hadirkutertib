@@ -945,7 +945,7 @@ function openAmrinModal(dateStr, dayEvents) {
   $('amrinModalLevel').value=amrinUnlockedRegion==='Desa Indihiang'?'Desa':'Kelompok';
   updateAmrinModalEvents();
   $('amrinModalStart').value='';$('amrinModalEnd').value='';$('amrinModalMateri').value='';$('amrinModalPlace').value='';$('amrinModalNote').value='';
-  refreshAmrinPlaceOptions();$('amrinCancelEdit').style.display='none';$('amrinSaveButton').textContent='Simpan Jadwal';
+  refreshAmrinSuggestions();$('amrinCancelEdit').style.display='none';$('amrinSaveButton').textContent='Simpan Jadwal';
   bootstrap.Modal.getOrCreateInstance($('amrinScheduleModal')).show();
 }
 function refreshAmrinPlaceOptions() {
@@ -955,6 +955,17 @@ function refreshAmrinPlaceOptions() {
     .sort((a,b) => a.localeCompare(b, 'id'));
   list.innerHTML = places.map(v => `<option value="${esc(v)}"></option>`).join('');
 }
+function refreshAmrinMateriOptions() {
+  const list = $('amrinMateriOptions');
+  if (!list) return;
+  const materials = [...new Set((amrinEventsData || []).map(e => String(e.materi || '').trim()).filter(Boolean))]
+    .sort((a,b) => a.localeCompare(b, 'id'));
+  list.innerHTML = materials.map(v => `<option value="${esc(v)}"></option>`).join('');
+}
+function refreshAmrinSuggestions() {
+  refreshAmrinPlaceOptions();
+  refreshAmrinMateriOptions();
+}
 function resetAmrinForm() {
   $('amrinModalScheduleId').value='';
   $('amrinModalLevel').value=amrinUnlockedRegion==='Desa Indihiang'?'Desa':'Kelompok';
@@ -963,7 +974,7 @@ function resetAmrinForm() {
   $('amrinModalPlace').value=''; $('amrinModalNote').value='';
   $('amrinFormHeading').textContent='Tambah Jadwal Baru';
   $('amrinSaveButton').textContent='Simpan Jadwal'; $('amrinCancelEdit').style.display='none';
-  refreshAmrinPlaceOptions();
+  refreshAmrinSuggestions();
 }
 
 function updateAmrinModalEvents() {
@@ -1011,7 +1022,7 @@ function editAmrinSchedule(id){
   if(e.tingkatKegiatan==='Desa'){$('amrinModalKind').value=e.jenisKegiatan;populateAmrinModalNames();}
   $('amrinModalEvent').value=e.namaAcara;$('amrinModalStart').value=e.waktuMulai||'';$('amrinModalEnd').value=e.waktuSelesai||'';$('amrinModalMateri').value=e.materi||'';$('amrinModalNote').value=e.keterangan||'';
   $('amrinModalPlace').value=e.tempat||'';$('amrinFormHeading').textContent='Edit Jadwal';$('amrinModalTitle').textContent='Ubah Jadwal '+e.tanggal;
-  $('amrinSaveButton').textContent='Simpan Perubahan';$('amrinCancelEdit').style.display='inline-block';refreshAmrinPlaceOptions();
+  $('amrinSaveButton').textContent='Simpan Perubahan';$('amrinCancelEdit').style.display='inline-block';refreshAmrinSuggestions();
   $('amrinExistingEvents').scrollIntoView({behavior:'smooth',block:'nearest'});
 }
 function deleteAmrinSchedule(id){

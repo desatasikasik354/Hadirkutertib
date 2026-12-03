@@ -517,7 +517,10 @@ border-radius: 0 0 8px 8px;
 <label class="form-label">Nama Acara</label>
 <select id="amrinModalEvent" class="form-select mb-2"></select>
 <div class="row g-2"><div class="col-6"><label class="form-label">Waktu Mulai</label><input id="amrinModalStart" type="time" class="form-control"></div><div class="col-6"><label class="form-label">Waktu Selesai</label><input id="amrinModalEnd" type="time" class="form-control"></div></div>
-<label class="form-label mt-2">Materi</label><input id="amrinModalMateri" class="form-control mb-2" placeholder="Materi acara">
+<label class="form-label mt-2">Materi</label>
+<input id="amrinModalMateri" class="form-control mb-1" list="amrinMateriOptions" placeholder="Pilih atau ketik materi baru" autocomplete="off">
+<datalist id="amrinMateriOptions"></datalist>
+<div class="form-text mb-2">Pilih materi yang pernah digunakan atau ketik materi baru. Materi baru otomatis menjadi pilihan setelah jadwal tersimpan.</div>
 <label class="form-label">Tempat Kegiatan</label>
 <input id="amrinModalPlace" class="form-control mb-1" list="amrinPlaceOptions" placeholder="Pilih atau ketik tempat baru" autocomplete="off">
 <datalist id="amrinPlaceOptions"></datalist>
