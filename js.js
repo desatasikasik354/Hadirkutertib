@@ -317,8 +317,8 @@ function unlockIzinTab() {
 }
 
 function loadPeople() {
-gas.run.withSuccessHandler(d => { jamaahData = d || []; fillList('jamaahOptions', jamaahData); updateParticipantList(); updateRecapOptions(); }).getJamaahList();
-gas.run.withSuccessHandler(d => { tamuData = d || []; updateParticipantList(); updateRecapOptions(); }).getTamuList();
+gas.run.withSuccessHandler(d => { jamaahData = d || []; fillList('jamaahOptions', jamaahData); updateParticipantList(); updateRecapOptions(); updateMakeupParticipantOptions(); }).getJamaahList();
+gas.run.withSuccessHandler(d => { tamuData = d || []; updateParticipantList(); updateRecapOptions(); updateMakeupParticipantOptions(); }).getTamuList();
 }
 
 function fillList(id, data) { const l = $(id); if (!l) return; l.innerHTML = ''; data.forEach(p => l.add(new Option(p.id + ' - ' + p.nama, p.id + ' - ' + p.nama))); }
@@ -765,7 +765,54 @@ function submitManualAttendance() {
   send(false);
 }
 
-function registerGuest() { if (expired()) { lockStaffSession('Sesi berakhir.'); return; } const p = { token: token(), nama: $('newGuestName').value, jenisKelamin: $('newGuestGender').value, asalDesa: $('newGuestVillage').value, keterangan: $('newGuestNote').value }; gas.run.withSuccessHandler(r => { msg('guestMessage', 'Tamu tersimpan: ' + r.nama + ' (' + r.id + ').', true); $('newGuestName').value = ''; $('newGuestGender').value = ''; $('newGuestVillage').value = ''; $('newGuestNote').value = ''; gas.run.withSuccessHandler(d => { tamuData = d || []; updateParticipantList(); updateRecapOptions(); }).getTamuList(); }).withFailureHandler(e => msg('guestMessage', e.message, false)).addTamu(p); }
+function updateMakeupParticipantOptions() {
+  const select = $('makeupParticipantId');
+  if (!select) return;
+  const type = $('makeupParticipantType') ? $('makeupParticipantType').value : 'jamaah';
+  const data = type === 'tamu' ? tamuData : jamaahData;
+  const previous = select.value;
+  select.innerHTML = '<option value="">Pilih peserta</option>';
+  data.forEach(person => {
+    const option = new Option(person.nama + ' — ' + (person.kelompok || person.asalDesa || '-') + ' (' + person.id + ')', person.id);
+    select.add(option);
+  });
+  if (data.some(person => person.id === previous)) select.value = previous;
+}
+
+function submitMakeupAttendance() {
+  if (expired()) { lockStaffSession('Sesi berakhir.'); return; }
+  if (!eventContext) { msg('makeupMessage', 'Pilih acara terlebih dahulu pada bagian Pilih Kegiatan.', false); return; }
+  const id = $('makeupParticipantId').value;
+  const tanggalHadir = $('makeupDate').value;
+  const waktuHadir = $('makeupTime').value;
+  const alasan = $('makeupReason').value.trim();
+  if (!id || !tanggalHadir || !waktuHadir || alasan.length < 5) {
+    msg('makeupMessage', 'Lengkapi peserta, tanggal, waktu hadir sebenarnya, dan alasan minimal 5 karakter.', false);
+    return;
+  }
+  const button = $('btnSubmitMakeup');
+  button.disabled = true;
+  const personType = $('makeupParticipantType').value;
+  const person = (personType === 'tamu' ? tamuData : jamaahData).find(x => x.id === id);
+  const payload = {
+    token: token(), id, tipePeserta: personType,
+    tanggalHadir, waktuHadir, alasan,
+    kelompok: person && person.kelompok || '', ...eventContext
+  };
+  gas.run.withSuccessHandler(result => {
+    button.disabled = false;
+    touch();
+    msg('makeupMessage', result.nama + ' berhasil dicatat sebagai ' + result.ketepatanWaktu + '. Waktu hadir: ' + result.waktuHadir + ' WIB; waktu input: ' + result.waktuInput + '.', true);
+    $('makeupReason').value = '';
+    if (personType === 'jamaah') refreshBulkAttendanceData();
+  }).withFailureHandler(error => {
+    button.disabled = false;
+    msg('makeupMessage', error.message || 'Gagal menyimpan absensi susulan.', false);
+    if (String(error.message || '').toLowerCase().includes('sesi')) lockStaffSession(error.message, false);
+  }).submitAttendanceMakeup(payload);
+}
+
+function registerGuest() { if (expired()) { lockStaffSession('Sesi berakhir.'); return; } const p = { token: token(), nama: $('newGuestName').value, jenisKelamin: $('newGuestGender').value, asalDesa: $('newGuestVillage').value, keterangan: $('newGuestNote').value }; gas.run.withSuccessHandler(r => { msg('guestMessage', 'Tamu tersimpan: ' + r.nama + ' (' + r.id + ').', true); $('newGuestName').value = ''; $('newGuestGender').value = ''; $('newGuestVillage').value = ''; $('newGuestNote').value = ''; gas.run.withSuccessHandler(d => { tamuData = d || []; updateParticipantList(); updateRecapOptions(); updateMakeupParticipantOptions(); }).getTamuList(); }).withFailureHandler(e => msg('guestMessage', e.message, false)).addTamu(p); }
 
 function submitPermission() {
 if (!selectedPermission) { msg('izinMessage', 'Pilih jamaah dari rekomendasi nama terlebih dahulu.', false); return; }
@@ -899,8 +946,8 @@ function loadEventDashboard() {
       html += '<tr id="eventGroupDetail' + index + '" style="display:none"><td colspan="11"><div class="p-2">' +
         '<b>Rincian Daftar Hadir — ' + esc(g.kelompok) + '</b>';
       if (list.length) {
-        html += '<div class="table-responsive mt-2"><table class="table table-sm mb-0"><thead><tr><th>No.</th><th>Waktu Absensi</th><th>Nama</th><th>ID</th><th>Kelompok</th><th>Ketepatan Waktu</th></tr></thead><tbody>';
-        list.forEach((person, i) => { html += '<tr><td>' + (i+1) + '</td><td>' + esc(person.tanggal + ' ' + person.waktu) + '</td><td>' + esc(person.nama) + '</td><td>' + esc(person.id) + '</td><td>' + esc(person.kelompok) + '</td><td>' + esc(person.ketepatanWaktu || 'Belum dapat ditentukan') + '</td></tr>'; });
+        html += '<div class="table-responsive mt-2"><table class="table table-sm mb-0"><thead><tr><th>No.</th><th>Waktu Hadir</th><th>Waktu Input</th><th>Jenis Input / Alasan</th><th>Nama</th><th>ID</th><th>Kelompok</th><th>Ketepatan Waktu</th></tr></thead><tbody>';
+        list.forEach((person, i) => { html += '<tr><td>' + (i+1) + '</td><td>' + esc(person.tanggal + ' ' + person.waktu) + '</td><td>' + esc(person.waktuInput || '-') + '</td><td>' + esc(person.jenisInput || 'Normal/Lama') + (person.alasanSusulan ? '<br><small>' + esc(person.alasanSusulan) + '</small>' : '') + '</td><td>' + esc(person.nama) + '</td><td>' + esc(person.id) + '</td><td>' + esc(person.kelompok) + '</td><td>' + esc(person.ketepatanWaktu || 'Belum dapat ditentukan') + '</td></tr>'; });
         html += '</tbody></table></div>';
       } else html += '<div class="small text-muted mt-2">Belum ada daftar hadir pada kelompok ini.</div>';
       html += '</div></td></tr>';
@@ -920,8 +967,8 @@ function loadEventDashboard() {
 
     html += '<h6 class="fw-bold mt-3">Rincian Daftar Hadir (urut waktu, nama, kelompok)</h6>';
     if (d.hadir && d.hadir.length) {
-      html += '<div class="table-responsive"><table class="table table-sm table-bordered bg-white"><thead><tr><th>No.</th><th>Waktu Absensi</th><th>Nama</th><th>ID</th><th>Kelompok</th><th>Ketepatan Waktu</th></tr></thead><tbody>';
-      d.hadir.forEach((person, i) => { html += '<tr><td>' + (i+1) + '</td><td>' + esc(person.tanggal + ' ' + person.waktu) + '</td><td>' + esc(person.nama) + '</td><td>' + esc(person.id) + '</td><td>' + esc(person.kelompok) + '</td><td>' + esc(person.ketepatanWaktu || 'Belum dapat ditentukan') + '</td></tr>'; });
+      html += '<div class="table-responsive"><table class="table table-sm table-bordered bg-white"><thead><tr><th>No.</th><th>Waktu Hadir</th><th>Waktu Input</th><th>Jenis Input / Alasan</th><th>Nama</th><th>ID</th><th>Kelompok</th><th>Ketepatan Waktu</th></tr></thead><tbody>';
+      d.hadir.forEach((person, i) => { html += '<tr><td>' + (i+1) + '</td><td>' + esc(person.tanggal + ' ' + person.waktu) + '</td><td>' + esc(person.waktuInput || '-') + '</td><td>' + esc(person.jenisInput || 'Normal/Lama') + (person.alasanSusulan ? '<br><small>' + esc(person.alasanSusulan) + '</small>' : '') + '</td><td>' + esc(person.nama) + '</td><td>' + esc(person.id) + '</td><td>' + esc(person.kelompok) + '</td><td>' + esc(person.ketepatanWaktu || 'Belum dapat ditentukan') + '</td></tr>'; });
       html += '</tbody></table></div>';
     } else html += '<div class="small text-muted">Belum ada peserta hadir tercatat untuk acara ini pada periode yang dipilih.</div>';
     el.innerHTML = html;
@@ -982,8 +1029,8 @@ const person = selectedRecapPerson || findIn(data, typed);
 if (!person) { msg('personalRecapResult', 'Ketik beberapa huruf lalu pilih peserta dari daftar saran.', false); return; }
 selectedRecapPerson = person;
 gas.run.withSuccessHandler(r => {
-let h = '<b>' + esc(r.peserta.nama) + ' (' + esc(r.peserta.id) + ')</b><p>Hadir: ' + r.totalHadir + ' | Izin: ' + r.totalIzin + ' | Sakit: ' + r.totalSakit + '</p><div class="table-responsive"><table class="table table-sm"><thead><tr><th>Tanggal</th><th>Acara</th><th>Status</th><th>Ketepatan Waktu</th><th>Keterangan</th></tr></thead><tbody>';
-r.riwayat.forEach(x => h += '<tr><td>' + esc(x.tanggal) + '</td><td>' + esc(x.acara) + '</td><td>' + esc(x.status) + '</td><td>' + esc(x.ketepatanWaktu || '-') + '</td><td>' + esc(x.keterangan) + '</td></tr>');
+let h = '<b>' + esc(r.peserta.nama) + ' (' + esc(r.peserta.id) + ')</b><p>Hadir: ' + r.totalHadir + ' | Izin: ' + r.totalIzin + ' | Sakit: ' + r.totalSakit + '</p><div class="table-responsive"><table class="table table-sm"><thead><tr><th>Tanggal</th><th>Acara</th><th>Status</th><th>Waktu Hadir</th><th>Waktu Input</th><th>Jenis Input / Alasan</th><th>Ketepatan Waktu</th><th>Keterangan</th></tr></thead><tbody>';
+r.riwayat.forEach(x => h += '<tr><td>' + esc(x.tanggal) + '</td><td>' + esc(x.acara) + '</td><td>' + esc(x.status) + '</td><td>' + esc(x.waktu || '-') + '</td><td>' + esc(x.waktuInput || '-') + '</td><td>' + esc(x.jenisInput || 'Normal/Lama') + (x.alasanSusulan ? '<br><small>' + esc(x.alasanSusulan) + '</small>' : '') + '</td><td>' + esc(x.ketepatanWaktu || '-') + '</td><td>' + esc(x.keterangan) + '</td></tr>');
 h += '</tbody></table></div>';
 $('personalRecapResult').innerHTML = h;
 }).withFailureHandler(e => msg('personalRecapResult', e.message, false)).getPersonalAttendance(type, person.id);
@@ -1175,6 +1222,8 @@ window.addEventListener('keydown', () => { if (token() && !expired()) touch(); }
 window.addEventListener('pagehide', () => { /* Sesi disimpan per token; tidak logout otomatis saat tab berpindah/ditutup. */ });
 
 document.addEventListener('DOMContentLoaded', () => {
+  if ($('makeupDate')) $('makeupDate').value = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Jakarta' });
+  if ($('makeupTime')) $('makeupTime').value = new Date().toLocaleTimeString('en-GB', { timeZone: 'Asia/Jakarta', hour: '2-digit', minute: '2-digit' });
 updateDashDateInput();
 clock();
 setInterval(clock, 1000);
