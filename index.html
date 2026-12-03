@@ -107,62 +107,86 @@
 <option value="tamu">Tamu</option>
 </select>
 
-<!-- Field Pencarian Nama Berdasarkan Huruf Awal -->
-<div style="position: relative; margin-bottom: 12px;">
-<label class="form-label fw-semibold">Cari Nama (Huruf Awal)</label>
-<input
-id="staffSearch"
-class="form-control"
-placeholder="Ketik huruf awal nama..."
-autocomplete="off"
-oninput="filterParticipantByPrefix()"
->
-<div
-id="staffSearchDropdown"
-style="
-display: none;
-position: absolute;
-left: 0;
-right: 0;
-top: 100%;
-background: #ffffff;
-border: 1px solid #cbd5e1;
-max-height: 200px;
-overflow-y: auto;
-z-index: 1000;
-box-shadow: 0 4px 12px rgba(0,0,0,0.1);
-border-radius: 0 0 8px 8px;
-"
-></div>
+<!-- Absensi massal jamaah tetap -->
+<div id="bulkManualBox" class="mt-3">
+  <label class="form-label fw-semibold">Cari nama jamaah</label>
+  <input id="bulkSearch" class="form-control mb-1" placeholder="Ketik 2–3 huruf nama..." autocomplete="off" oninput="renderBulkParticipantList()">
+  <div id="bulkSearchHint" class="form-text mb-2">Daftar mengikuti aturan jenjang dan jenis kelamin acara yang dipilih.</div>
+  <div class="row g-2 mb-2">
+    <div class="col-6">
+      <label class="form-label small">Kelompok</label>
+      <select id="bulkGroupFilter" class="form-select" onchange="renderBulkParticipantList()">
+        <option value="">Semua kelompok</option>
+      </select>
+    </div>
+    <div class="col-6">
+      <label class="form-label small">Jenjang pengajian</label>
+      <select id="bulkLevelFilter" class="form-select" onchange="renderBulkParticipantList()">
+        <option value="">Semua jenjang</option>
+      </select>
+    </div>
+  </div>
+  <div id="bulkParticipantList" class="border rounded-3 overflow-auto" style="max-height:340px;min-height:90px">
+    <div class="small text-muted p-3">Pilih acara dan buka akses PIN petugas untuk memuat daftar jamaah.</div>
+  </div>
+  <div class="row g-2 text-center mt-2">
+    <div class="col-4">
+      <div class="border rounded-3 p-2">
+        <div class="small text-muted">Dipilih</div>
+        <div id="bulkSelectedCount" class="fw-bold fs-5">0</div>
+      </div>
+    </div>
+    <div class="col-4">
+      <div class="border rounded-3 p-2">
+        <div class="small text-muted">Sudah hadir</div>
+        <div id="bulkPresentCount" class="fw-bold fs-5 text-success">0</div>
+      </div>
+    </div>
+    <div class="col-4">
+      <div class="border rounded-3 p-2">
+        <div class="small text-muted">Belum hadir</div>
+        <div id="bulkNotPresentCount" class="fw-bold fs-5">0</div>
+      </div>
+    </div>
+  </div>
+  <button id="btnSubmitBulk" type="button" class="btn btn-main w-100 mt-3" onclick="submitBulkManualAttendance()" disabled>
+    SIMPAN KEHADIRAN TERPILIH
+  </button>
 </div>
 
-<!-- Keterangan Kolom yang Terisi Otomatis (Format Baru Spesifikasi 2) -->
-<div class="row g-2 mt-2">
-<div class="col-md-4">
-<label class="form-label field-bullet">Nama</label>
-<input id="staffName" class="form-control" readonly>
+<!-- Absensi manual satu peserta tetap tersedia untuk data tamu -->
+<div id="singleManualBox" class="hidden mt-3">
+  <div style="position: relative; margin-bottom: 12px;">
+    <label class="form-label fw-semibold">Cari Nama Tamu</label>
+    <input id="staffSearch" class="form-control" placeholder="Ketik nama tamu..." autocomplete="off" oninput="filterParticipantByPrefix()">
+    <div id="staffSearchDropdown" style="display:none;position:absolute;left:0;right:0;top:100%;background:#fff;border:1px solid #cbd5e1;max-height:200px;overflow-y:auto;z-index:1000;box-shadow:0 4px 12px rgba(0,0,0,.1);border-radius:0 0 8px 8px"></div>
+  </div>
+  <div class="row g-2 mt-2">
+    <div class="col-md-4">
+      <label class="form-label field-bullet">Nama</label>
+      <input id="staffName" class="form-control" readonly>
+    </div>
+    <div class="col-md-4">
+      <label class="form-label field-bullet">ID Peserta</label>
+      <input id="staffId" class="form-control" readonly>
+    </div>
+    <div class="col-md-4">
+      <label class="form-label field-bullet">Jenis Kelamin</label>
+      <input id="staffGender" class="form-control" readonly>
+    </div>
+    <div class="col-md-6 mt-2">
+      <label class="form-label field-bullet">Kelompok / Asal Desa</label>
+      <input id="staffGroup" class="form-control" readonly>
+    </div>
+    <div class="col-md-6 mt-2">
+      <label class="form-label field-bullet">Dapukan</label>
+      <input id="staffDapukan" class="form-control" readonly>
+    </div>
+  </div>
+  <button id="btnSubmitManual" class="btn btn-main w-100 mt-3" onclick="submitManualAttendance()" disabled>
+    CATAT HADIR TAMU
+  </button>
 </div>
-<div class="col-md-4">
-<label class="form-label field-bullet">ID Jamaah</label>
-<input id="staffId" class="form-control" readonly>
-</div>
-<div class="col-md-4">
-<label class="form-label field-bullet">Jenis Kelamin</label>
-<input id="staffGender" class="form-control" readonly>
-</div>
-<div class="col-md-6 mt-2">
-<label class="form-label field-bullet">Kelompok</label>
-<input id="staffGroup" class="form-control" readonly>
-</div>
-<div class="col-md-6 mt-2">
-<label class="form-label field-bullet">Dapukan</label>
-<input id="staffDapukan" class="form-control" readonly>
-</div>
-</div>
-
-<button id="btnSubmitManual" class="btn btn-main w-100 mt-3" onclick="submitManualAttendance()" disabled>
-CATAT HADIR MANUAL
-</button>
 <div class="border rounded-3 p-3 mt-4">
 <h6 class="fw-bold">Daftarkan Tamu Baru</h6>
 <p class="small text-muted">Identitas tamu disimpan permanen dan dapat dipilih kembali pada kegiatan berikutnya.</p>
