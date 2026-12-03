@@ -57,7 +57,7 @@
 <section class="tab-pane fade show active" id="tabPetugas">
 <div class="app-card" id="eventCard">
 <h5 class="section-heading"><i class="bi bi-calendar-event"></i> Pilih Kegiatan</h5>
-<p class="text-muted small">Pilih kegiatan terlebih dahulu sebelum membuka akses PIN petugas.</p>
+<p class="text-muted small">Pilih kegiatan terlebih dahulu sebelum login petugas atau administrator.</p>
 <label class="form-label fw-semibold">Tingkat Kegiatan</label>
 <select id="eventLevel" class="form-select mb-3" onchange="updateEventKinds()">
 <option value="">Pilih tingkat kegiatan</option>
@@ -80,6 +80,8 @@
 <div class="app-card" id="pinLockCard">
 <h5 class="section-heading" id="pinLockTitle"><i class="bi bi-shield-lock"></i> Akses Petugas Terkunci</h5>
 <div id="pinRoleHint" class="small text-muted mb-2"></div>
+<label class="form-label" id="staffUsernameLabel">Username Petugas</label>
+<input id="staffUsernameInput" type="text" class="form-control mb-2" placeholder="Masukkan username" autocomplete="username">
 <label class="form-label" id="pinInputLabel">PIN Petugas</label>
 <input id="staffPinInput" type="password" class="form-control mb-3" placeholder="Masukkan PIN" onkeydown="if(event.key==='Enter')unlockStaffSession()">
 <button id="btnUnlockPin" class="btn btn-main w-100" onclick="unlockStaffSession()">BUKA AKSES PETUGAS</button>
@@ -93,6 +95,19 @@
 <span class="badge text-bg-success" id="activeEventBadge"></span>
 </div>
 <button class="btn btn-outline-danger btn-sm" onclick="lockStaffSession('Keluar dari mode petugas.')">Keluar</button>
+</div>
+<div id="adminAccountsCard" class="app-card hidden mt-3">
+<h6 class="fw-bold">Pengelolaan Akun Petugas</h6>
+<p class="small text-muted">Tambah atau ubah akun. Untuk mengganti PIN akun yang sudah ada, isi PIN baru; kosongkan jika PIN tidak diubah. Akun lama dinonaktifkan, bukan dihapus.</p>
+<div class="row g-2">
+<div class="col-md-6"><label class="form-label">Username</label><input id="accountUsername" class="form-control" maxlength="30" placeholder="contoh: petugasdesa2"></div>
+<div class="col-md-6"><label class="form-label">Nama Petugas</label><input id="accountName" class="form-control" placeholder="Nama petugas"></div>
+<div class="col-md-6"><label class="form-label">Wilayah Tugas</label><select id="accountScope" class="form-select"><option>Desa Indihiang</option><option>Panyingkiran</option><option>Bungursari</option><option>Cihideung</option><option>Cilembang</option><option>Linggajaya</option><option>Cilamajang</option></select></div>
+<div class="col-md-6"><label class="form-label">PIN (4–12 angka)</label><input id="accountPin" type="password" inputmode="numeric" class="form-control" placeholder="PIN baru / wajib untuk akun baru"></div>
+</div>
+<button class="btn btn-main w-100 mt-2" onclick="saveOfficerAccount()">SIMPAN AKUN</button>
+<div id="accountMessage" class="status-message"></div>
+<div id="accountList" class="mt-3 small">Memuat daftar akun...</div>
 </div>
 <div class="alert alert-warning small mt-3">Scanner QR eksternal hanya memproses ID jamaah tetap. Pastikan acara yang dipilih sudah benar.</div>
 <button class="btn btn-main w-100 py-3" onclick="openExternalQrScanner()">

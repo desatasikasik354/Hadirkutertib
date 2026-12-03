@@ -40,7 +40,7 @@ const gas = (() => {
 })();
 
 const INITIAL_PAGE = (new URLSearchParams(window.location.search).get('page') === 'izin') ? 'izin' : 'petugas', EXTERNAL_SCANNER_ORIGIN = 'https://desatasikasik354.github.io', EXTERNAL_SCANNER_URL = 'https://desatasikasik354.github.io/scanner-absensi-pengajian/', TIMEOUT = 10 * 60 * 1000;
-const KEY = { TOKEN: 'hadirkutertib_staff_token', LAST: 'hadirkutertib_staff_last_active' };
+const KEY = { TOKEN: 'hadirkutertib_staff_token', LAST: 'hadirkutertib_staff_last_active', ROLE: 'hadirkutertib_staff_role', USER: 'hadirkutertib_staff_user', SCOPE: 'hadirkutertib_staff_scope' };
 let jamaahData = [], tamuData = [], selectedStaff = null, selectedPermission = null, scannerWindowRef = null, events = null, eventContext = null, sessionTimer = null, isProcessingScan = false;
 let bulkEligibleIds = new Set(), bulkAttendanceStatuses = {}, selectedBulkIds = new Set(), isSavingBulkAttendance = false;
 let izinUnlockedSession = '';
@@ -76,13 +76,16 @@ titleEl.innerHTML = piket
 ? '<i class="bi bi-shield-lock"></i> Akses Piket Terkunci'
 : '<i class="bi bi-shield-lock"></i> Akses Petugas Terkunci';
 }
-if (labelEl) labelEl.textContent = piket ? 'PIN Piket' : 'PIN Petugas';
-if (inputEl) inputEl.placeholder = piket ? 'Masukkan PIN Piket' : 'Masukkan PIN Petugas';
+if (labelEl) labelEl.textContent = piket ? 'PIN Piket' : 'PIN Petugas / Administrator';
+if (inputEl) inputEl.placeholder = piket ? 'Masukkan PIN Piket' : 'Masukkan PIN';
+const userLabel = $('staffUsernameLabel'), userInput = $('staffUsernameInput');
+if (userLabel) userLabel.classList.toggle('hidden', piket);
+if (userInput) { userInput.classList.toggle('hidden', piket); userInput.placeholder = 'Username petugas atau admin'; }
 if (btnEl) btnEl.textContent = piket ? 'BUKA AKSES PIKET' : 'BUKA AKSES PETUGAS';
 if (hintEl) {
 hintEl.textContent = piket
 ? 'Kegiatan Piket aktif: gunakan PIN khusus Piket.'
-: 'Kegiatan Absen Petugas aktif: gunakan PIN Petugas.';
+: 'Masukkan username dan PIN petugas. Administrator menggunakan username admin.';
 }
 }
 
@@ -90,28 +93,59 @@ function renderLock() {
 const locked = expired();
 $('pinLockCard').classList.toggle('hidden', !locked);
 $('staffWorkspaceCard').classList.toggle('hidden', locked);
+const adminCard = $('adminAccountsCard');
+if (adminCard) adminCard.classList.toggle('hidden', locked || localStorage.getItem(KEY.ROLE) !== 'admin');
 syncPinPromptUI();
 }
 
-function lockStaffSession(reason, backend = true) { const t = token(); sessionStorage.removeItem(KEY.TOKEN); sessionStorage.removeItem(KEY.LAST); localStorage.removeItem(KEY.TOKEN); localStorage.removeItem(KEY.LAST); renderLock(); if (backend && t) gas.run.logoutStaff(t); if (reason) msg('pinMessage', reason, false); }
+function lockStaffSession(reason, backend = true) { const t = token(); [KEY.TOKEN,KEY.LAST,KEY.ROLE,KEY.USER,KEY.SCOPE].forEach(k=>{sessionStorage.removeItem(k);localStorage.removeItem(k);}); renderLock(); if (backend && t) gas.run.logoutStaff(t); if (reason) msg('pinMessage', reason, false); }
 
 function unlockStaffSession() {
 if (!eventContext) { msg('pinMessage', 'Pilih tingkat kegiatan dan nama acara terlebih dahulu.', false); return; }
-const b = $('btnUnlockPin'), p = $('staffPinInput').value.trim();
-if (!p) { msg('pinMessage', 'PIN wajib diisi.', false); return; }
-
-const piket = isCurrentEventPiket();
-const rpcName = piket ? 'verifyPiketPin' : 'verifyStaffPin';
-
+const b = $('btnUnlockPin'), p = $('staffPinInput').value.trim(), piket = isCurrentEventPiket();
+const username = piket ? '' : String($('staffUsernameInput').value || '').trim();
+if (!p || (!piket && !username)) { msg('pinMessage', piket ? 'PIN wajib diisi.' : 'Username dan PIN wajib diisi.', false); return; }
+const rpcName = piket ? 'verifyPiketPin' : 'verifyStaffCredentials';
 b.disabled = true;
-gas.run.withSuccessHandler(r => {
-b.disabled = false; $('staffPinInput').value = '';
-sessionStorage.setItem(KEY.TOKEN, r.token); localStorage.setItem(KEY.TOKEN, r.token);
-touch(); renderLock();
-$('activeEventBadge').textContent = eventContext.namaAcara + (piket ? ' (PIKET)' : '');
-msg('staffMessage', piket ? 'Akses Piket Absensi Terbuka. Sesi akan berakhir apabila tidak ada aktivitas selama 10 menit.' : 'Akses Petugas Absensi Terbuka. Sesi akan berakhir apabila tidak ada aktivitas selama 10 menit.', true);
-refreshBulkAttendanceData();
-}).withFailureHandler(e => { b.disabled = false; msg('pinMessage', e.message, false); })[rpcName](p);
+const done = r => {
+ b.disabled = false; $('staffPinInput').value = '';
+ sessionStorage.setItem(KEY.TOKEN, r.token); localStorage.setItem(KEY.TOKEN, r.token);
+ sessionStorage.setItem(KEY.LAST, String(Date.now())); localStorage.setItem(KEY.LAST, String(Date.now()));
+ sessionStorage.setItem(KEY.ROLE, r.role || 'petugas'); localStorage.setItem(KEY.ROLE, r.role || 'petugas');
+ sessionStorage.setItem(KEY.USER, r.username || 'piket'); localStorage.setItem(KEY.USER, r.username || 'piket');
+ sessionStorage.setItem(KEY.SCOPE, r.scope || 'ALL'); localStorage.setItem(KEY.SCOPE, r.scope || 'ALL');
+ touch(); renderLock(); $('activeEventBadge').textContent = eventContext.namaAcara + (piket ? ' (PIKET)' : ' — ' + (r.displayName || r.username || 'petugas'));
+ msg('staffMessage', piket ? 'Akses Piket Absensi Terbuka.' : 'Akses Absensi Terbuka sebagai ' + (r.role === 'admin' ? 'Administrator' : ((r.displayName || r.username) + ' (' + r.scope + ')')) + '. Sesi berakhir setelah 10 menit tidak aktif.', true);
+ refreshBulkAttendanceData();
+ if (r.role === 'admin') loadOfficerAccounts();
+};
+const fail = e => { b.disabled = false; msg('pinMessage', e.message, false); };
+if (piket) gas.run.withSuccessHandler(done).withFailureHandler(fail)[rpcName](p);
+else gas.run.withSuccessHandler(done).withFailureHandler(fail)[rpcName](username, p);
+}
+
+function loadOfficerAccounts() {
+ if (localStorage.getItem(KEY.ROLE) !== 'admin' || !token()) return;
+ gas.run.withSuccessHandler(items => {
+  const el = $('accountList'); if (!el) return;
+  el.innerHTML = '';
+  if (!items.length) { el.textContent = 'Belum ada akun petugas. Tambahkan akun pertama.'; return; }
+  items.forEach(a => {
+   const row = document.createElement('div'); row.className = 'd-flex justify-content-between align-items-center border rounded p-2 mb-2 gap-2';
+   const info = document.createElement('div'); info.textContent = a.name + ' — ' + a.username + ' — ' + a.scope + (a.active ? ' — Aktif' : ' — Nonaktif');
+   const actions = document.createElement('div'); actions.className = 'd-flex gap-1';
+   const edit = document.createElement('button'); edit.className = 'btn btn-sm btn-outline-primary'; edit.textContent = 'Edit'; edit.onclick = () => { $('accountUsername').value=a.username; $('accountName').value=a.name; $('accountScope').value=a.scope; $('accountPin').value=''; $('accountUsername').focus(); };
+   const btn = document.createElement('button'); btn.className = 'btn btn-sm ' + (a.active ? 'btn-outline-danger' : 'btn-outline-success'); btn.textContent = a.active ? 'Nonaktifkan' : 'Aktifkan';
+   btn.onclick = () => setOfficerAccountActive(a.username, !a.active); actions.append(edit,btn); row.append(info, actions); el.appendChild(row);
+  });
+ }).withFailureHandler(e => msg('accountMessage', e.message, false)).listStaffAccounts({ token: token() });
+}
+function saveOfficerAccount() {
+ const p = { token: token(), username: $('accountUsername').value, name: $('accountName').value, scope: $('accountScope').value, pin: $('accountPin').value };
+ gas.run.withSuccessHandler(r => { msg('accountMessage', r.message, true); $('accountPin').value=''; loadOfficerAccounts(); }).withFailureHandler(e => msg('accountMessage', e.message, false)).saveStaffAccount(p);
+}
+function setOfficerAccountActive(username, active) {
+ gas.run.withSuccessHandler(r => { msg('accountMessage', r.message, true); loadOfficerAccounts(); }).withFailureHandler(e => msg('accountMessage', e.message, false)).setStaffAccountActive({ token: token(), username, active });
 }
 
 function loadEvents() { gas.run.withSuccessHandler(x => { events = x; updateEventKinds(); updateIzinKinds(); updateDashEvents(); }).withFailureHandler(e => msg('pinMessage', e.message, false)).getEventOptions(); }
@@ -1032,7 +1066,7 @@ function deleteAmrinSchedule(id){
 
 window.addEventListener('click', () => { if (token() && !expired()) touch(); });
 window.addEventListener('keydown', () => { if (token() && !expired()) touch(); });
-window.addEventListener('pagehide', () => { const t = token(); if (t) gas.run.logoutStaff(t); });
+window.addEventListener('pagehide', () => { /* Sesi disimpan per token; tidak logout otomatis saat tab berpindah/ditutup. */ });
 
 document.addEventListener('DOMContentLoaded', () => {
 updateDashDateInput();
@@ -1053,6 +1087,7 @@ izinTabBtn.addEventListener('click', () => {
 
 sessionTimer = setInterval(() => {
 if (token() && expired()) lockStaffSession('Sesi berakhir karena 10 menit tidak aktif.');
+if (localStorage.getItem(KEY.ROLE) === 'admin' && token() && !expired()) loadOfficerAccounts();
 }, 15000);
 if (INITIAL_PAGE === 'izin') {
 document.querySelector('#mainTabs button[data-bs-target="#tabIzin"]').click();
