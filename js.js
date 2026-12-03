@@ -89,9 +89,40 @@ hintEl.textContent = piket
 }
 }
 
+function guardMenuAccess(event, role) {
+  const locked = expired();
+  const isAdmin = !locked && localStorage.getItem(KEY.ROLE) === 'admin';
+  if (role === 'admin' && !isAdmin) {
+    if (event) { event.preventDefault(); event.stopPropagation(); }
+    const notice = locked ? 'Silakan login terlebih dahulu melalui panel kanan atas.' : 'Menu Pengelolaan Petugas hanya dapat dibuka oleh Administrator.';
+    const headerNotice = $('headerAccessMessage');
+    if (headerNotice) { headerNotice.textContent = notice; headerNotice.classList.remove('hidden'); }
+    if (locked) msg('pinMessage', notice, false);
+    const panel = $('headerLoginCard');
+    if (locked && panel) panel.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    return false;
+  }
+  return true;
+}
+
 function renderLock() {
 const locked = expired();
 const isAdmin = !locked && localStorage.getItem(KEY.ROLE) === 'admin';
+const role = locked ? '' : (localStorage.getItem(KEY.ROLE) || 'petugas');
+const user = localStorage.getItem(KEY.USER) || '';
+const displayRole = role === 'admin' ? 'Administrator' : (role === 'petugas' ? 'Petugas' : (role === 'piket' ? 'Petugas Piket' : 'Petugas'));
+const loginCard = $('headerLoginCard');
+const sessionCard = $('headerSessionCard');
+if (loginCard) loginCard.classList.toggle('hidden', !locked);
+if (sessionCard) sessionCard.hidden = locked;
+const welcomeRole = $('headerWelcomeRole');
+if (welcomeRole) welcomeRole.textContent = displayRole;
+const headerNotice = $('headerAccessMessage');
+if (headerNotice) headerNotice.classList.add('hidden');
+const attendanceLock = $('lockAttendanceMenu');
+const adminLock = $('lockAdminMenu');
+if (attendanceLock) attendanceLock.classList.toggle('hidden', !locked);
+if (adminLock) adminLock.classList.toggle('hidden', isAdmin);
 $('pinLockCard').classList.toggle('hidden', !locked);
 $('staffWorkspaceCard').classList.toggle('hidden', locked);
 const adminTab = $('navAdminManagement');

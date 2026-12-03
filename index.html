@@ -37,14 +37,32 @@
       <div class="brand-arabic" lang="ar" dir="rtl">.أَنْتُمْ شُهَدَاءُ اللَّهِ فِي الْأَرْضِ. رَوَاهُ الْبُخَارِيُّ وَمُسْلِمٌ...</div>
       <div class="brand-location">Sistem Informasi Kehadiran • Desa Indihiang</div>
     </div>
-    <div class="header-welcome"><i class="bi bi-person-circle"></i><span>Selamat Datang<br><strong>Administrator / Petugas</strong></span></div>
+    <div class="header-auth-area">
+      <div class="header-welcome" id="headerSessionCard" hidden>
+        <i class="bi bi-person-circle"></i>
+        <span>Selamat Datang<br><strong id="headerWelcomeRole">Administrator / Petugas</strong></span>
+        <button class="btn btn-sm btn-outline-success ms-2" type="button" onclick="lockStaffSession('Anda telah keluar.')"><i class="bi bi-box-arrow-right"></i> Keluar</button>
+      </div>
+      <div id="headerAccessMessage" class="header-access-message hidden" role="status" aria-live="polite"></div>
+      <div class="app-card header-login-card" id="headerLoginCard"><div class="app-card" id="pinLockCard">
+<h5 class="section-heading" id="pinLockTitle"><i class="bi bi-shield-lock"></i> Akses Petugas Terkunci</h5>
+<div id="pinRoleHint" class="small text-muted mb-2"></div>
+<label class="form-label" id="staffUsernameLabel">Username Petugas</label>
+<input id="staffUsernameInput" type="text" class="form-control mb-2" placeholder="Masukkan username" autocomplete="username">
+<label class="form-label" id="pinInputLabel">PIN Petugas</label>
+<input id="staffPinInput" type="password" class="form-control mb-3" placeholder="Masukkan PIN" onkeydown="if(event.key==='Enter')unlockStaffSession()">
+<button id="btnUnlockPin" class="btn btn-main w-100" onclick="unlockStaffSession()">BUKA AKSES PETUGAS</button>
+<div id="pinMessage" class="status-message"></div>
+</div>
+      </div>
+    </div>
   </div>
 </header>
 <div class="main-container">
  <div class="menu-heading"><span></span><h2>MENU UTAMA</h2><span></span></div>
  <ul class="nav nav-pills menu-grid mb-4" id="mainTabs">
-  <li class="nav-item"><button class="nav-link active" data-bs-toggle="pill" data-bs-target="#tabPetugas"><i class="bi bi-clipboard2-check menu-icon"></i><span>Petugas Absensi</span><b class="menu-arrow">›</b></button></li>
-  <li class="nav-item hidden" id="navAdminManagement"><button class="nav-link" data-bs-toggle="pill" data-bs-target="#tabAdminManagement" onclick="loadOfficerAccounts()"><i class="bi bi-people-fill menu-icon"></i><span>Pengelolaan Petugas</span><b class="menu-arrow">›</b></button></li>
+  <li class="nav-item"><button class="nav-link active" data-bs-toggle="pill" data-bs-target="#tabPetugas"><i class="bi bi-clipboard2-check menu-icon"></i><span>Petugas Absensi</span><i class="bi bi-lock-fill menu-lock" id="lockAttendanceMenu" aria-label="Terkunci"></i><b class="menu-arrow">›</b></button></li>
+  <li class="nav-item" id="navAdminManagement"><button class="nav-link" data-bs-toggle="pill" data-bs-target="#tabAdminManagement" onclick="guardMenuAccess(event, 'admin'); loadOfficerAccounts()"><i class="bi bi-people-fill menu-icon"></i><span>Pengelolaan Petugas</span><i class="bi bi-lock-fill menu-lock" id="lockAdminMenu" aria-label="Terkunci"></i><b class="menu-arrow">›</b></button></li>
   <li class="nav-item"><button class="nav-link" data-bs-toggle="pill" data-bs-target="#tabIzin"><i class="bi bi-calendar2-plus menu-icon"></i><span>Izin / Sakit</span><b class="menu-arrow">›</b></button></li>
   <li class="nav-item"><button class="nav-link" data-bs-toggle="pill" data-bs-target="#tabJadwal"><i class="bi bi-calendar2-week menu-icon"></i><span>Jadwal Amrin Jami'</span><b class="menu-arrow">›</b></button></li>
   <li class="nav-item"><button class="nav-link" data-bs-toggle="pill" data-bs-target="#tabDashboard" onclick="loadDashboard()"><i class="bi bi-graph-up-arrow menu-icon"></i><span>Dashboard &amp; Rekap</span><b class="menu-arrow">›</b></button></li>
@@ -73,17 +91,6 @@
 <option value="">Pilih nama acara</option>
 </select>
 <div id="eventHint" class="small text-success mt-2"></div>
-</div>
-
-<div class="app-card" id="pinLockCard">
-<h5 class="section-heading" id="pinLockTitle"><i class="bi bi-shield-lock"></i> Akses Petugas Terkunci</h5>
-<div id="pinRoleHint" class="small text-muted mb-2"></div>
-<label class="form-label" id="staffUsernameLabel">Username Petugas</label>
-<input id="staffUsernameInput" type="text" class="form-control mb-2" placeholder="Masukkan username" autocomplete="username">
-<label class="form-label" id="pinInputLabel">PIN Petugas</label>
-<input id="staffPinInput" type="password" class="form-control mb-3" placeholder="Masukkan PIN" onkeydown="if(event.key==='Enter')unlockStaffSession()">
-<button id="btnUnlockPin" class="btn btn-main w-100" onclick="unlockStaffSession()">BUKA AKSES PETUGAS</button>
-<div id="pinMessage" class="status-message"></div>
 </div>
 
 <div class="app-card hidden" id="staffWorkspaceCard">
@@ -217,10 +224,10 @@
 <h6 class="fw-bold">Form Akun Petugas</h6>
 <p class="small text-muted">Tambah atau ubah akun. Untuk mengganti PIN akun yang sudah ada, isi PIN baru; kosongkan jika PIN tidak diubah. Akun lama dinonaktifkan, bukan dihapus.</p>
 <div class="row g-2">
-<div class="col-md-6"><label class="form-label">Username</label><input id="accountUsername" class="form-control" maxlength="30" placeholder="contoh: petugasdesa2"></div>
-<div class="col-md-6"><label class="form-label">Nama Petugas</label><input id="accountName" class="form-control" placeholder="Nama petugas"></div>
-<div class="col-md-6"><label class="form-label">Wilayah Tugas</label><select id="accountScope" class="form-select"><option>Desa Indihiang</option><option>Panyingkiran</option><option>Bungursari</option><option>Cihideung</option><option>Cilembang</option><option>Linggajaya</option><option>Cilamajang</option></select></div>
-<div class="col-md-6"><label class="form-label">PIN (4–12 angka)</label><input id="accountPin" type="password" inputmode="numeric" class="form-control" placeholder="PIN baru / wajib untuk akun baru"></div>
+<div class="col-md-6"><label class="form-label field-bullet">Username</label><input id="accountUsername" class="form-control" maxlength="30" placeholder="contoh: petugasdesa2"></div>
+<div class="col-md-6"><label class="form-label field-bullet">Nama Petugas</label><input id="accountName" class="form-control" placeholder="Nama petugas"></div>
+<div class="col-md-6"><label class="form-label field-bullet">Wilayah Tugas</label><select id="accountScope" class="form-select"><option>Desa Indihiang</option><option>Panyingkiran</option><option>Bungursari</option><option>Cihideung</option><option>Cilembang</option><option>Linggajaya</option><option>Cilamajang</option></select></div>
+<div class="col-md-6"><label class="form-label field-bullet">PIN (4–12 angka)</label><input id="accountPin" type="password" inputmode="numeric" class="form-control" placeholder="PIN baru / wajib untuk akun baru"></div>
 </div>
 <button class="btn btn-main w-100 mt-2" onclick="saveOfficerAccount()">SIMPAN AKUN</button>
 <div id="accountMessage" class="status-message"></div>
