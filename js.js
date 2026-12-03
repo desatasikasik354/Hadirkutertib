@@ -938,15 +938,34 @@ function openAmrinModal(dateStr, dayEvents) {
   let html='';
   if(!dayEvents.length) html='<p class="small text-muted">Belum ada agenda pada tanggal ini.</p>';
   else dayEvents.forEach(e=>{
-    html+=`<div class="border rounded p-2 mb-2"><div class="fw-bold">${esc(e.namaAcara)}</div><div class="small text-muted">${esc(e.tingkatKegiatan)} • ${esc(e.waktuMulai||'Waktu belum diatur')}${e.waktuSelesai?' – '+esc(e.waktuSelesai):''}</div><div class="small">Materi: ${esc(e.materi||'-')}</div><div class="small">${esc(e.keterangan||'')}</div><div class="mt-2 d-flex gap-2"><button class="btn btn-sm btn-outline-primary" onclick="editAmrinSchedule('${esc(e.id)}')">Edit</button><button class="btn btn-sm btn-outline-danger" onclick="deleteAmrinSchedule('${esc(e.id)}')">Hapus</button></div></div>`;
+    html+=`<div class="border rounded p-2 mb-2"><div class="fw-bold">${esc(e.namaAcara)}</div><div class="small text-muted">${esc(e.tingkatKegiatan)} • ${esc(e.waktuMulai||'Waktu belum diatur')}${e.waktuSelesai?' – '+esc(e.waktuSelesai):''}</div><div class="small">Materi: ${esc(e.materi||'-')}</div><div class="small">Tempat: ${esc(e.tempat||'Belum ditentukan')}</div><div class="small">Keterangan: ${esc(e.keterangan||'-')}</div><div class="mt-2 d-flex gap-2"><button class="btn btn-sm btn-outline-primary" onclick="editAmrinSchedule('${esc(e.id)}')">Edit</button><button class="btn btn-sm btn-outline-danger" onclick="deleteAmrinSchedule('${esc(e.id)}')">Hapus</button></div></div>`;
   });
   $('amrinExistingEvents').innerHTML=html;
   $('amrinFormHeading').textContent='Tambah Jadwal Baru';
   $('amrinModalLevel').value=amrinUnlockedRegion==='Desa Indihiang'?'Desa':'Kelompok';
   updateAmrinModalEvents();
-  $('amrinModalStart').value='';$('amrinModalEnd').value='';$('amrinModalMateri').value='';$('amrinModalNote').value='';
+  $('amrinModalStart').value='';$('amrinModalEnd').value='';$('amrinModalMateri').value='';$('amrinModalPlace').value='';$('amrinModalNote').value='';
+  refreshAmrinPlaceOptions();$('amrinCancelEdit').style.display='none';$('amrinSaveButton').textContent='Simpan Jadwal';
   bootstrap.Modal.getOrCreateInstance($('amrinScheduleModal')).show();
 }
+function refreshAmrinPlaceOptions() {
+  const list = $('amrinPlaceOptions');
+  if (!list) return;
+  const places = [...new Set((amrinEventsData || []).map(e => String(e.tempat || '').trim()).filter(Boolean))]
+    .sort((a,b) => a.localeCompare(b, 'id'));
+  list.innerHTML = places.map(v => `<option value="${esc(v)}"></option>`).join('');
+}
+function resetAmrinForm() {
+  $('amrinModalScheduleId').value='';
+  $('amrinModalLevel').value=amrinUnlockedRegion==='Desa Indihiang'?'Desa':'Kelompok';
+  updateAmrinModalEvents();
+  $('amrinModalStart').value=''; $('amrinModalEnd').value=''; $('amrinModalMateri').value='';
+  $('amrinModalPlace').value=''; $('amrinModalNote').value='';
+  $('amrinFormHeading').textContent='Tambah Jadwal Baru';
+  $('amrinSaveButton').textContent='Simpan Jadwal'; $('amrinCancelEdit').style.display='none';
+  refreshAmrinPlaceOptions();
+}
+
 function updateAmrinModalEvents() {
   if (!events) return;
   const level = $('amrinModalLevel').value;
@@ -978,7 +997,7 @@ function populateAmrinModalNames() {
   Object.keys((events.desaAcara || {})[selectedKind] || {}).forEach(v => name.add(new Option(v, v)));
 }
 function getAmrinPin(){const pin=prompt('Masukkan PIN pengelola jadwal '+amrinUnlockedRegion+':');return pin===null?'':pin.trim();}
-function schedulePayload(pin){const level=$('amrinModalLevel').value;return {pin,wilayah:amrinUnlockedRegion,tanggal:$('amrinModalSelectedDate').value,tingkatKegiatan:level,jenisKegiatan:level==='Kelompok'?'Pengajian':$('amrinModalKind').value,namaAcara:$('amrinModalEvent').value,waktuMulai:$('amrinModalStart').value,waktuSelesai:$('amrinModalEnd').value,materi:$('amrinModalMateri').value,keterangan:$('amrinModalNote').value};}
+function schedulePayload(pin){const level=$('amrinModalLevel').value;return {pin,wilayah:amrinUnlockedRegion,tanggal:$('amrinModalSelectedDate').value,tingkatKegiatan:level,jenisKegiatan:level==='Kelompok'?'Pengajian':$('amrinModalKind').value,namaAcara:$('amrinModalEvent').value,waktuMulai:$('amrinModalStart').value,waktuSelesai:$('amrinModalEnd').value,materi:$('amrinModalMateri').value,tempat:$('amrinModalPlace').value,keterangan:$('amrinModalNote').value};}
 function saveAmrinSchedule(){
   const pin=getAmrinPin();if(!pin)return;
   const p=schedulePayload(pin);if(!p.namaAcara){alert('Pilih nama acara.');return;}
@@ -991,7 +1010,8 @@ function editAmrinSchedule(id){
   $('amrinModalLevel').value=e.tingkatKegiatan;updateAmrinModalEvents();
   if(e.tingkatKegiatan==='Desa'){$('amrinModalKind').value=e.jenisKegiatan;populateAmrinModalNames();}
   $('amrinModalEvent').value=e.namaAcara;$('amrinModalStart').value=e.waktuMulai||'';$('amrinModalEnd').value=e.waktuSelesai||'';$('amrinModalMateri').value=e.materi||'';$('amrinModalNote').value=e.keterangan||'';
-  $('amrinFormHeading').textContent='Edit Jadwal';$('amrinModalTitle').textContent='Ubah Jadwal '+e.tanggal;
+  $('amrinModalPlace').value=e.tempat||'';$('amrinFormHeading').textContent='Edit Jadwal';$('amrinModalTitle').textContent='Ubah Jadwal '+e.tanggal;
+  $('amrinSaveButton').textContent='Simpan Perubahan';$('amrinCancelEdit').style.display='inline-block';refreshAmrinPlaceOptions();
   $('amrinExistingEvents').scrollIntoView({behavior:'smooth',block:'nearest'});
 }
 function deleteAmrinSchedule(id){

@@ -518,11 +518,16 @@ border-radius: 0 0 8px 8px;
 <select id="amrinModalEvent" class="form-select mb-2"></select>
 <div class="row g-2"><div class="col-6"><label class="form-label">Waktu Mulai</label><input id="amrinModalStart" type="time" class="form-control"></div><div class="col-6"><label class="form-label">Waktu Selesai</label><input id="amrinModalEnd" type="time" class="form-control"></div></div>
 <label class="form-label mt-2">Materi</label><input id="amrinModalMateri" class="form-control mb-2" placeholder="Materi acara">
-<label class="form-label">Keterangan Tambahan</label><input id="amrinModalNote" class="form-control mb-2" placeholder="Contoh: Tempat di Masjid Al-Ikhlas">
+<label class="form-label">Tempat Kegiatan</label>
+<input id="amrinModalPlace" class="form-control mb-1" list="amrinPlaceOptions" placeholder="Pilih atau ketik tempat baru" autocomplete="off">
+<datalist id="amrinPlaceOptions"></datalist>
+<div class="form-text mb-2">Pilih tempat yang tersedia atau ketik nama tempat baru. Tempat baru otomatis masuk daftar pilihan setelah tersimpan.</div>
+<label class="form-label">Keterangan Tambahan</label><textarea id="amrinModalNote" class="form-control mb-2" rows="2" placeholder="Informasi tambahan jadwal"></textarea>
 </div>
 <div class="modal-footer">
 <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Tutup</button>
-<button type="button" class="btn btn-main" onclick="saveAmrinSchedule()">Simpan Jadwal</button>
+<button type="button" class="btn btn-outline-secondary" id="amrinCancelEdit" onclick="resetAmrinForm()" style="display:none">Batal Edit</button>
+<button type="button" class="btn btn-main" id="amrinSaveButton" onclick="saveAmrinSchedule()">Simpan Jadwal</button>
 </div>
 </div>
 </div>
