@@ -39,7 +39,10 @@
 <div class="main-container">
 <ul class="nav nav-pills nav-fill gap-2 mb-3" id="mainTabs">
 <li class="nav-item">
-<button class="nav-link active" data-bs-toggle="pill" data-bs-target="#tabPetugas">Petugas</button>
+<button class="nav-link active" data-bs-toggle="pill" data-bs-target="#tabPetugas">Petugas Absensi</button>
+</li>
+<li class="nav-item hidden" id="navAdminManagement">
+<button class="nav-link" data-bs-toggle="pill" data-bs-target="#tabAdminManagement" onclick="loadOfficerAccounts()">Pengelolaan Petugas</button>
 </li>
 <li class="nav-item">
 <button class="nav-link" data-bs-toggle="pill" data-bs-target="#tabIzin">Izin / Sakit</button>
@@ -95,19 +98,6 @@
 <span class="badge text-bg-success" id="activeEventBadge"></span>
 </div>
 <button class="btn btn-outline-danger btn-sm" onclick="lockStaffSession('Keluar dari mode petugas.')">Keluar</button>
-</div>
-<div id="adminAccountsCard" class="app-card hidden mt-3">
-<h6 class="fw-bold">Pengelolaan Akun Petugas</h6>
-<p class="small text-muted">Tambah atau ubah akun. Untuk mengganti PIN akun yang sudah ada, isi PIN baru; kosongkan jika PIN tidak diubah. Akun lama dinonaktifkan, bukan dihapus.</p>
-<div class="row g-2">
-<div class="col-md-6"><label class="form-label">Username</label><input id="accountUsername" class="form-control" maxlength="30" placeholder="contoh: petugasdesa2"></div>
-<div class="col-md-6"><label class="form-label">Nama Petugas</label><input id="accountName" class="form-control" placeholder="Nama petugas"></div>
-<div class="col-md-6"><label class="form-label">Wilayah Tugas</label><select id="accountScope" class="form-select"><option>Desa Indihiang</option><option>Panyingkiran</option><option>Bungursari</option><option>Cihideung</option><option>Cilembang</option><option>Linggajaya</option><option>Cilamajang</option></select></div>
-<div class="col-md-6"><label class="form-label">PIN (4–12 angka)</label><input id="accountPin" type="password" inputmode="numeric" class="form-control" placeholder="PIN baru / wajib untuk akun baru"></div>
-</div>
-<button class="btn btn-main w-100 mt-2" onclick="saveOfficerAccount()">SIMPAN AKUN</button>
-<div id="accountMessage" class="status-message"></div>
-<div id="accountList" class="mt-3 small">Memuat daftar akun...</div>
 </div>
 <div class="alert alert-warning small mt-3">Scanner QR eksternal hanya memproses ID jamaah tetap. Pastikan acara yang dipilih sudah benar.</div>
 <button class="btn btn-main w-100 py-3" onclick="openExternalQrScanner()">
@@ -219,6 +209,27 @@
 <input id="newGuestNote" class="form-control mb-2">
 <button class="btn btn-outline-success w-100" onclick="registerGuest()">SIMPAN DATA TAMU</button>
 <div id="guestMessage" class="status-message"></div>
+</div>
+</div>
+</section>
+
+<!-- TAB PENGELOLAAN PETUGAS: terpisah dari alur absensi -->
+<section class="tab-pane fade" id="tabAdminManagement">
+<div class="app-card" id="adminAccountsCard">
+<h5 class="section-heading"><i class="bi bi-people-gear"></i> Pengelolaan Petugas</h5>
+<p class="small text-muted">Menu khusus administrator untuk menambah, memperbarui, dan menonaktifkan akun. Akun lama tidak dihapus agar riwayat tetap dapat ditelusuri.</p>
+<div class="app-card">
+<h6 class="fw-bold">Form Akun Petugas</h6>
+<p class="small text-muted">Tambah atau ubah akun. Untuk mengganti PIN akun yang sudah ada, isi PIN baru; kosongkan jika PIN tidak diubah. Akun lama dinonaktifkan, bukan dihapus.</p>
+<div class="row g-2">
+<div class="col-md-6"><label class="form-label">Username</label><input id="accountUsername" class="form-control" maxlength="30" placeholder="contoh: petugasdesa2"></div>
+<div class="col-md-6"><label class="form-label">Nama Petugas</label><input id="accountName" class="form-control" placeholder="Nama petugas"></div>
+<div class="col-md-6"><label class="form-label">Wilayah Tugas</label><select id="accountScope" class="form-select"><option>Desa Indihiang</option><option>Panyingkiran</option><option>Bungursari</option><option>Cihideung</option><option>Cilembang</option><option>Linggajaya</option><option>Cilamajang</option></select></div>
+<div class="col-md-6"><label class="form-label">PIN (4–12 angka)</label><input id="accountPin" type="password" inputmode="numeric" class="form-control" placeholder="PIN baru / wajib untuk akun baru"></div>
+</div>
+<button class="btn btn-main w-100 mt-2" onclick="saveOfficerAccount()">SIMPAN AKUN</button>
+<div id="accountMessage" class="status-message"></div>
+<div id="accountList" class="mt-3 small">Memuat daftar akun...</div>
 </div>
 </div>
 </section>

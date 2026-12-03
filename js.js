@@ -91,10 +91,20 @@ hintEl.textContent = piket
 
 function renderLock() {
 const locked = expired();
+const isAdmin = !locked && localStorage.getItem(KEY.ROLE) === 'admin';
 $('pinLockCard').classList.toggle('hidden', !locked);
 $('staffWorkspaceCard').classList.toggle('hidden', locked);
+const adminTab = $('navAdminManagement');
 const adminCard = $('adminAccountsCard');
-if (adminCard) adminCard.classList.toggle('hidden', locked || localStorage.getItem(KEY.ROLE) !== 'admin');
+if (adminTab) adminTab.classList.toggle('hidden', !isAdmin);
+if (adminCard) adminCard.classList.toggle('hidden', !isAdmin);
+if (!isAdmin) {
+  const activeAdminTab = document.querySelector('#mainTabs button[data-bs-target="#tabAdminManagement"]');
+  if (activeAdminTab && activeAdminTab.classList.contains('active')) {
+    const attendanceTab = document.querySelector('#mainTabs button[data-bs-target="#tabPetugas"]');
+    if (attendanceTab && window.bootstrap) bootstrap.Tab.getOrCreateInstance(attendanceTab).show();
+  }
+}
 syncPinPromptUI();
 }
 
@@ -141,8 +151,21 @@ function loadOfficerAccounts() {
  }).withFailureHandler(e => msg('accountMessage', e.message, false)).listStaffAccounts({ token: token() });
 }
 function saveOfficerAccount() {
- const p = { token: token(), username: $('accountUsername').value, name: $('accountName').value, scope: $('accountScope').value, pin: $('accountPin').value };
- gas.run.withSuccessHandler(r => { msg('accountMessage', r.message, true); $('accountPin').value=''; loadOfficerAccounts(); }).withFailureHandler(e => msg('accountMessage', e.message, false)).saveStaffAccount(p);
+ const button = document.querySelector('#adminAccountsCard button[onclick="saveOfficerAccount()"]');
+ const p = { token: token(), username: $('accountUsername').value.trim().toLowerCase(), name: $('accountName').value.trim(), scope: $('accountScope').value, pin: $('accountPin').value.trim() };
+ if (!p.username || !p.name) { msg('accountMessage', 'Username dan nama petugas wajib diisi.', false); return; }
+ if (!p.token || localStorage.getItem(KEY.ROLE) !== 'admin' || expired()) { msg('accountMessage', 'Sesi administrator berakhir. Silakan login kembali.', false); return; }
+ if (button) { button.disabled = true; button.textContent = 'MENYIMPAN...'; }
+ gas.run.withSuccessHandler(r => {
+   if (button) { button.disabled = false; button.textContent = 'SIMPAN AKUN'; }
+   msg('accountMessage', r.message, true);
+   $('accountPin').value = '';
+   $('accountUsername').value = ''; $('accountName').value = '';
+   loadOfficerAccounts();
+ }).withFailureHandler(e => {
+   if (button) { button.disabled = false; button.textContent = 'SIMPAN AKUN'; }
+   msg('accountMessage', e.message, false);
+ }).saveStaffAccount(p);
 }
 function setOfficerAccountActive(username, active) {
  gas.run.withSuccessHandler(r => { msg('accountMessage', r.message, true); loadOfficerAccounts(); }).withFailureHandler(e => msg('accountMessage', e.message, false)).setStaffAccountActive({ token: token(), username, active });
