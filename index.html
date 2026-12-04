@@ -40,7 +40,11 @@
     <div class="header-auth-area">
       <div class="header-welcome" id="headerSessionCard" hidden>
         <i class="bi bi-person-circle"></i>
-        <span>Selamat Datang<br><strong id="headerWelcomeRole">Administrator / Petugas</strong></span>
+        <div class="header-welcome-copy">
+          <div class="welcome-intro">Selamat datang,</div>
+          <strong id="headerWelcomeName">Nama petugas</strong>
+          <div class="welcome-note">Selamat bertugas, tetap teliti dan hati-hati.</div>
+        </div>
         <button class="btn btn-sm btn-outline-success ms-2" type="button" onclick="lockStaffSession('Anda telah keluar.')"><i class="bi bi-box-arrow-right"></i> Keluar</button>
       </div>
       <div id="headerAccessMessage" class="header-access-message hidden" role="status" aria-live="polite"></div>
@@ -106,35 +110,7 @@
 <i class="bi bi-qr-code-scan"></i> BUKA SCANNER EKSTERNAL
 </button>
 <div id="staffMessage" class="status-message"></div>
-<div class="border rounded-3 p-3 mt-3" id="makeupAttendanceBox">
-  <h6 class="fw-bold"><i class="bi bi-clock-history"></i> Absensi Susulan</h6>
-  <p class="small text-muted mb-2">Gunakan jika petugas lupa mencatat kehadiran. Isi tanggal dan waktu hadir yang sebenarnya, bukan waktu pengisian sekarang. Setiap pencatatan tersimpan dengan nama petugas dan alasan.</p>
-  <label class="form-label fw-semibold">Jenis Peserta</label>
-  <select id="makeupParticipantType" class="form-select mb-2" onchange="updateMakeupParticipantOptions()">
-    <option value="jamaah">Jamaah Tetap</option>
-    <option value="tamu">Tamu</option>
-  </select>
-  <label class="form-label fw-semibold">Nama Peserta</label>
-  <select id="makeupParticipantId" class="form-select mb-2">
-    <option value="">Memuat daftar peserta...</option>
-  </select>
-  <div class="row g-2">
-    <div class="col-6">
-      <label class="form-label fw-semibold">Tanggal hadir sebenarnya</label>
-      <input type="date" id="makeupDate" class="form-control">
-    </div>
-    <div class="col-6">
-      <label class="form-label fw-semibold">Waktu hadir sebenarnya</label>
-      <input type="time" id="makeupTime" class="form-control">
-    </div>
-  </div>
-  <label class="form-label fw-semibold mt-2">Alasan absensi susulan</label>
-  <textarea id="makeupReason" class="form-control" rows="2" maxlength="500" placeholder="Contoh: Petugas lupa melakukan pencatatan saat acara berlangsung."></textarea>
-  <button type="button" id="btnSubmitMakeup" class="btn btn-outline-primary w-100 mt-3" onclick="submitMakeupAttendance()">SIMPAN ABSENSI SUSULAN</button>
-  <div id="makeupMessage" class="status-message mt-2"></div>
-</div>
-<hr>
-<h6 class="fw-bold">Absensi Manual</h6>
+<h6 class="fw-bold"><i class="bi bi-pencil-square"></i> Absensi Manual</h6>
 <label class="form-label field-bullet">Jenis Peserta</label>
 <select id="participantType" class="form-select mb-2" onchange="updateParticipantList()">
 <option value="jamaah">Jamaah Tetap</option>
@@ -220,6 +196,33 @@
   <button id="btnSubmitManual" class="btn btn-main w-100 mt-3" onclick="submitManualAttendance()" disabled>
     CATAT HADIR TAMU
   </button>
+</div>
+<div class="border rounded-3 p-3 mt-3" id="makeupAttendanceBox">
+  <h6 class="fw-bold"><i class="bi bi-clock-history"></i> Absensi Susulan</h6>
+  <p class="small text-muted mb-2">Gunakan jika petugas lupa mencatat kehadiran. Isi tanggal dan waktu hadir yang sebenarnya, bukan waktu pengisian sekarang. Setiap pencatatan tersimpan dengan nama petugas dan alasan.</p>
+  <label class="form-label fw-semibold">Jenis Peserta</label>
+  <select id="makeupParticipantType" class="form-select mb-2" onchange="updateMakeupParticipantOptions()">
+    <option value="jamaah">Jamaah Tetap</option>
+    <option value="tamu">Tamu</option>
+  </select>
+  <label class="form-label fw-semibold">Nama Peserta</label>
+  <select id="makeupParticipantId" class="form-select mb-2">
+    <option value="">Memuat daftar peserta...</option>
+  </select>
+  <div class="row g-2">
+    <div class="col-6">
+      <label class="form-label fw-semibold">Tanggal hadir sebenarnya</label>
+      <input type="date" id="makeupDate" class="form-control">
+    </div>
+    <div class="col-6">
+      <label class="form-label fw-semibold">Waktu hadir sebenarnya</label>
+      <input type="time" id="makeupTime" class="form-control">
+    </div>
+  </div>
+  <label class="form-label fw-semibold mt-2">Alasan absensi susulan</label>
+  <textarea id="makeupReason" class="form-control" rows="2" maxlength="500" placeholder="Contoh: Petugas lupa melakukan pencatatan saat acara berlangsung."></textarea>
+  <button type="button" id="btnSubmitMakeup" class="btn btn-outline-primary w-100 mt-3" onclick="submitMakeupAttendance()">SIMPAN ABSENSI SUSULAN</button>
+  <div id="makeupMessage" class="status-message mt-2"></div>
 </div>
 <div class="border rounded-3 p-3 mt-4">
 <h6 class="fw-bold">Daftarkan Tamu Baru</h6>

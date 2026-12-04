@@ -40,7 +40,7 @@ const gas = (() => {
 })();
 
 const INITIAL_PAGE = (new URLSearchParams(window.location.search).get('page') === 'izin') ? 'izin' : 'petugas', EXTERNAL_SCANNER_ORIGIN = 'https://desatasikasik354.github.io', EXTERNAL_SCANNER_URL = 'https://desatasikasik354.github.io/scanner-absensi-pengajian/', TIMEOUT = 10 * 60 * 1000;
-const KEY = { TOKEN: 'hadirkutertib_staff_token', LAST: 'hadirkutertib_staff_last_active', ROLE: 'hadirkutertib_staff_role', USER: 'hadirkutertib_staff_user', SCOPE: 'hadirkutertib_staff_scope' };
+const KEY = { TOKEN: 'hadirkutertib_staff_token', LAST: 'hadirkutertib_staff_last_active', ROLE: 'hadirkutertib_staff_role', USER: 'hadirkutertib_staff_user', DISPLAY: 'hadirkutertib_staff_display_name', SCOPE: 'hadirkutertib_staff_scope' };
 let jamaahData = [], tamuData = [], selectedStaff = null, selectedPermission = null, scannerWindowRef = null, events = null, eventContext = null, sessionTimer = null, isProcessingScan = false;
 let bulkEligibleIds = new Set(), bulkAttendanceStatuses = {}, selectedBulkIds = new Set(), isSavingBulkAttendance = false;
 let izinUnlockedSession = '';
@@ -98,7 +98,6 @@ function guardMenuAccess(event, role) {
     const notice = locked ? 'Silakan login terlebih dahulu melalui panel kanan atas.' : 'Menu Pengelolaan Petugas hanya dapat dibuka oleh Administrator.';
     const headerNotice = $('headerAccessMessage');
     if (headerNotice) { headerNotice.textContent = notice; headerNotice.classList.remove('hidden'); flashNotification(headerNotice); }
-    if (locked) msg('pinMessage', notice, false);
     const panel = $('headerLoginCard');
     if (locked && panel) panel.scrollIntoView({ behavior: 'smooth', block: 'center' });
     return false;
@@ -111,13 +110,13 @@ const locked = expired();
 const isAdmin = !locked && localStorage.getItem(KEY.ROLE) === 'admin';
 const role = locked ? '' : (localStorage.getItem(KEY.ROLE) || 'petugas');
 const user = localStorage.getItem(KEY.USER) || '';
-const displayRole = role === 'admin' ? 'Administrator' : (role === 'petugas' ? 'Petugas' : (role === 'piket' ? 'Petugas Piket' : 'Petugas'));
+const displayName = locked ? '' : (localStorage.getItem(KEY.DISPLAY) || (role === 'piket' ? 'Petugas Piket' : (localStorage.getItem(KEY.USER) || (role === 'admin' ? 'Administrator' : 'Petugas'))));
 const loginCard = $('headerLoginCard');
 const sessionCard = $('headerSessionCard');
 if (loginCard) loginCard.classList.toggle('hidden', !locked);
 if (sessionCard) sessionCard.hidden = locked;
-const welcomeRole = $('headerWelcomeRole');
-if (welcomeRole) welcomeRole.textContent = displayRole;
+const welcomeName = $('headerWelcomeName');
+if (welcomeName) welcomeName.textContent = displayName;
 const headerNotice = $('headerAccessMessage');
 if (headerNotice) headerNotice.classList.add('hidden');
 const attendanceLock = $('lockAttendanceMenu');
@@ -140,7 +139,7 @@ if (!isAdmin) {
 syncPinPromptUI();
 }
 
-function lockStaffSession(reason, backend = true) { const t = token(); [KEY.TOKEN,KEY.LAST,KEY.ROLE,KEY.USER,KEY.SCOPE].forEach(k=>{sessionStorage.removeItem(k);localStorage.removeItem(k);}); renderLock(); if (backend && t) gas.run.logoutStaff(t); if (reason) msg('pinMessage', reason, false); }
+function lockStaffSession(reason, backend = true) { const t = token(); [KEY.TOKEN,KEY.LAST,KEY.ROLE,KEY.USER,KEY.DISPLAY,KEY.SCOPE].forEach(k=>{sessionStorage.removeItem(k);localStorage.removeItem(k);}); renderLock(); if (backend && t) gas.run.logoutStaff(t); if (reason) msg('pinMessage', reason, false); }
 
 function unlockStaffSession() {
 if (!eventContext) { msg('pinMessage', 'Pilih tingkat kegiatan dan nama acara terlebih dahulu.', false); return; }
@@ -155,6 +154,8 @@ const done = r => {
  sessionStorage.setItem(KEY.LAST, String(Date.now())); localStorage.setItem(KEY.LAST, String(Date.now()));
  sessionStorage.setItem(KEY.ROLE, r.role || 'petugas'); localStorage.setItem(KEY.ROLE, r.role || 'petugas');
  sessionStorage.setItem(KEY.USER, r.username || 'piket'); localStorage.setItem(KEY.USER, r.username || 'piket');
+ const accountDisplayName = r.displayName || (piket ? 'Petugas Piket' : (r.role === 'admin' ? 'Administrator' : (r.username || 'Petugas')));
+ sessionStorage.setItem(KEY.DISPLAY, accountDisplayName); localStorage.setItem(KEY.DISPLAY, accountDisplayName);
  sessionStorage.setItem(KEY.SCOPE, r.scope || 'ALL'); localStorage.setItem(KEY.SCOPE, r.scope || 'ALL');
  touch(); renderLock(); $('activeEventBadge').textContent = eventContext.namaAcara + (piket ? ' (PIKET)' : ' — ' + (r.displayName || r.username || 'petugas'));
  msg('staffMessage', piket ? 'Akses Piket Absensi Terbuka.' : 'Akses Absensi Terbuka sebagai ' + (r.role === 'admin' ? 'Administrator' : ((r.displayName || r.username) + ' (' + r.scope + ')')) + '. Sesi berakhir setelah 10 menit tidak aktif.', true);
