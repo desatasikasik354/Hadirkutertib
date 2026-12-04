@@ -18,12 +18,7 @@ const gas = (() => {
     if (typeof success === 'function' || typeof failure === 'function') {
       request.then(value => { if (typeof success === 'function') success(value); })
         .catch(error => {
-          const errorMessage = error.message || String(error);
-          // Jika akun petugas digantikan login dari perangkat lain, kunci tampilan lokal juga.
-          if (errorMessage.includes('Akun ini sudah digunakan untuk login di perangkat lain.') && typeof lockStaffSession === 'function') {
-            lockStaffSession(errorMessage, false);
-          }
-          if (typeof failure === 'function') failure({ message: errorMessage });
+          if (typeof failure === 'function') failure({ message: error.message || String(error) });
           else console.error(error);
         });
     } else {
@@ -100,7 +95,7 @@ function guardMenuAccess(event, role) {
   const isAdmin = !locked && localStorage.getItem(KEY.ROLE) === 'admin';
   if (role === 'admin' && !isAdmin) {
     if (event) { event.preventDefault(); event.stopPropagation(); }
-    const notice = locked ? 'Silakan pilih kegiatan, lalu login melalui panel di bawah Pilih Kegiatan.' : 'Menu Pengelolaan Petugas hanya dapat dibuka oleh Administrator.';
+    const notice = locked ? 'Silakan login terlebih dahulu melalui panel kanan atas.' : 'Menu Pengelolaan Petugas hanya dapat dibuka oleh Administrator.';
     const headerNotice = $('headerAccessMessage');
     if (headerNotice) { headerNotice.textContent = notice; headerNotice.classList.remove('hidden'); flashNotification(headerNotice); }
     const panel = $('headerLoginCard');
@@ -857,7 +852,7 @@ $('izinCara').value = '';
 }
 
 function renderRows(id, rows, key) { const b = $(id); b.innerHTML = ''; (rows || []).forEach(x => { const tr = document.createElement('tr'); [x[key], x.total, x.hadir, x.izin, x.sakit, x.tanpaKeterangan, x.persentase + '%'].forEach(v => { const td = document.createElement('td'); td.textContent = v; tr.appendChild(td); }); b.appendChild(tr); }); }
-function loadDashboard() { gas.run.withSuccessHandler(d => { $('dashboardDate').textContent = 'Tanggal: ' + d.tanggal; $('mTotal').textContent = d.totalJamaah; $('mHadir').textContent = d.totalHadir; $('mIzin').textContent = d.totalIzin; $('mSakit').textContent = d.totalSakit; if ($('mAcaraBerjalan')) $('mAcaraBerjalan').textContent = d.jumlahAcaraBerjalan || 0; if ($('mTepatWaktu')) $('mTepatWaktu').textContent = d.totalHadirTepatWaktu || 0; if ($('mTerlambat')) $('mTerlambat').textContent = d.totalHadirTerlambat || 0; renderRows('jenjangTable', d.jenjang, 'jenjang'); renderRows('groupTable', d.kelompok, 'kelompok'); }).withFailureHandler(e => alert(e.message)).getDashboard({ token: token() }); }
+function loadDashboard() { gas.run.withSuccessHandler(d => { $('dashboardDate').textContent = 'Tanggal: ' + d.tanggal; $('mTotal').textContent = d.totalJamaah; $('mHadir').textContent = d.totalHadir; $('mIzin').textContent = d.totalIzin; $('mSakit').textContent = d.totalSakit; if ($('mAcaraBerjalan')) $('mAcaraBerjalan').textContent = d.jumlahAcaraBerjalan || 0; if ($('mTepatWaktu')) $('mTepatWaktu').textContent = d.totalHadirTepatWaktu || 0; if ($('mTerlambat')) $('mTerlambat').textContent = d.totalHadirTerlambat || 0; renderRows('jenjangTable', d.jenjang, 'jenjang'); renderRows('groupTable', d.kelompok, 'kelompok'); }).withFailureHandler(e => alert(e.message)).getDashboard(); }
 
 function populateDashEventOptions(kindValue) {
 const n = $('dashEvent');
@@ -914,16 +909,6 @@ wrap.innerHTML = `<label class="form-label">${label}</label><input id="dashDateV
 }
 
 function loadEventDashboard() {
-  // Rekap Acara memakai validasi sesi di Code.gs.
-  // Hentikan permintaan lebih awal jika pengguna belum login atau sesi lokal kedaluwarsa.
-  if (!token() || expired()) {
-    if (token()) lockStaffSession('Sesi berakhir. Silakan login kembali untuk menampilkan Rekap Acara.', false);
-    msg('eventDashboardResult', 'Silakan pilih kegiatan lalu login menggunakan username dan PIN petugas/administrator sebelum menampilkan Rekap Acara.', false);
-    const loginPanel = $('headerLoginCard') || $('pinLockCard');
-    if (loginPanel) loginPanel.scrollIntoView({ behavior: 'smooth', block: 'center' });
-    return;
-  }
-
   const level = $('dashLevel').value;
   const kind = level === 'Kelompok' ? 'Pengajian' : $('dashKind').value;
   const eventName = $('dashEvent').value;
@@ -1049,7 +1034,7 @@ let h = '<b>' + esc(r.peserta.nama) + ' (' + esc(r.peserta.id) + ')</b><p>Hadir:
 r.riwayat.forEach(x => h += '<tr><td>' + esc(x.tanggal) + '</td><td>' + esc(x.acara) + '</td><td>' + esc(x.status) + '</td><td>' + esc(x.waktu || '-') + '</td><td>' + esc(x.waktuInput || '-') + '</td><td>' + esc(x.jenisInput || 'Normal/Lama') + (x.alasanSusulan ? '<br><small>' + esc(x.alasanSusulan) + '</small>' : '') + '</td><td>' + esc(x.ketepatanWaktu || '-') + '</td><td>' + esc(x.keterangan) + '</td></tr>');
 h += '</tbody></table></div>';
 $('personalRecapResult').innerHTML = h;
-}).withFailureHandler(e => msg('personalRecapResult', e.message, false)).getPersonalAttendance(type, person.id, token());
+}).withFailureHandler(e => msg('personalRecapResult', e.message, false)).getPersonalAttendance(type, person.id);
 }
 
 
