@@ -878,7 +878,7 @@ function loadDashboard() {
     } else {
       console.error('Dashboard:', message);
     }
-  }).getDashboard({ token: token() });
+  }).getDashboard({});
 }
 
 function populateDashEventOptions(kindValue) {
@@ -944,7 +944,7 @@ function loadEventDashboard() {
   if (!level || !eventName) { msg('eventDashboardResult', 'Pilih tingkat dan acara terlebih dahulu.', false); return; }
   if (!nilaiTanggal) { msg('eventDashboardResult', 'Pilih periode rekap terlebih dahulu.', false); return; }
   hide('eventDashboardResult');
-  const p = { token: token(), tingkatKegiatan: level, jenisKegiatan: kind, namaAcara: eventName, modeTanggal, nilaiTanggal };
+  const p = { tingkatKegiatan: level, jenisKegiatan: kind, namaAcara: eventName, modeTanggal, nilaiTanggal };
   gas.run.withSuccessHandler(d => {
     const el = $('eventDashboardResult');
     el.style.display = 'block';
