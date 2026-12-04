@@ -195,32 +195,28 @@ textarea.form-control{min-height:100px;}
 }
 
 
-/* Notifikasi akses menu ditampilkan tepat di bawah panel login dan selebar panel. */
-.header-login-card .header-access-message{
-  display:block;
-  width:100%;
-  max-width:100%;
-  box-sizing:border-box;
-  margin:8px 0 0;
-  padding:10px 12px;
-  border:1px solid #e2b93d;
-  border-left:4px solid #c58b00;
-  border-radius:10px;
-  background:#fff3cd;
-  color:#664d03;
-  font-size:12px;
-  line-height:1.45;
-  overflow-wrap:anywhere;
-  text-align:left;
-}
-@keyframes headerNoticeBlink{
-  0%,100%{opacity:1;box-shadow:0 0 0 0 rgba(222,170,28,0);}
-  25%,75%{opacity:.55;box-shadow:0 0 0 4px rgba(222,170,28,.22);}
-  50%{opacity:1;}
-}
-.header-login-card .header-access-message.notification-flash{
-  animation:headerNoticeBlink .7s ease-in-out 3;
-}
-@media(prefers-reduced-motion:reduce){
-  .header-login-card .header-access-message.notification-flash{animation:none;outline:2px solid #c58b00;}
+/* ==========================================================
+   MENU UTAMA TERINTEGRASI — login setelah Pilih Kegiatan
+   Semua ID dan handler dipertahankan agar fungsi JS tetap aktif.
+   ========================================================== */
+.header-auth-area{min-width:0;max-width:100%;flex:1 1 auto;display:flex;justify-content:flex-end;align-items:center;}
+.header-login-card{width:100%;max-width:none;margin:0 0 14px;padding:16px 18px;background:var(--surface,#fffef8);border:1px solid var(--line-soft,#dce6d9);border-radius:16px;box-shadow:var(--shadow-soft,0 8px 24px rgba(4,47,36,.08));color:inherit;}
+.header-login-card #pinLockCard{margin:0;padding:0;background:transparent;border:0;box-shadow:none;border-radius:0;}
+.header-login-card #pinLockTitle{font-size:17px;margin-bottom:8px;}
+.header-login-card #pinRoleHint{font-size:13px;margin-bottom:10px!important;}
+.header-login-card .form-label{font-size:13px;margin-bottom:5px;}
+.header-login-card .form-control{font-size:16px;min-height:44px;padding:9px 12px;margin-bottom:10px!important;}
+.header-login-card .btn-main{font-size:14px;min-height:46px;padding:10px 14px;}
+.header-login-card .status-message{margin-top:8px;}
+#eventCard{margin-bottom:12px;}
+#tabPetugas>.header-login-card{position:relative;}
+#tabPetugas>.header-login-card #pinLockTitle{display:flex;align-items:center;gap:8px;}
+#tabPetugas>.header-login-card #pinLockTitle:after{content:"Login dilakukan setelah kegiatan dipilih";font-size:11px;font-weight:500;color:#64756b;margin-left:auto;}
+.header-welcome{max-width:min(100%,430px);}
+@media(max-width:767.98px){
+  .header-auth-area{flex:1 1 100%;justify-content:stretch;}
+  .header-welcome{width:100%;}
+  .header-login-card{padding:14px;border-radius:14px;margin-bottom:12px;}
+  #tabPetugas>.header-login-card #pinLockTitle{flex-wrap:wrap;}
+  #tabPetugas>.header-login-card #pinLockTitle:after{flex-basis:100%;margin-left:0;margin-top:2px;}
 }

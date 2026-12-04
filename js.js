@@ -100,7 +100,7 @@ function guardMenuAccess(event, role) {
   const isAdmin = !locked && localStorage.getItem(KEY.ROLE) === 'admin';
   if (role === 'admin' && !isAdmin) {
     if (event) { event.preventDefault(); event.stopPropagation(); }
-    const notice = locked ? 'Silakan login terlebih dahulu melalui panel kanan atas.' : 'Menu Pengelolaan Petugas hanya dapat dibuka oleh Administrator.';
+    const notice = locked ? 'Silakan pilih kegiatan, lalu login melalui panel di bawah Pilih Kegiatan.' : 'Menu Pengelolaan Petugas hanya dapat dibuka oleh Administrator.';
     const headerNotice = $('headerAccessMessage');
     if (headerNotice) { headerNotice.textContent = notice; headerNotice.classList.remove('hidden'); flashNotification(headerNotice); }
     const panel = $('headerLoginCard');

@@ -47,18 +47,8 @@
         </div>
         <button class="btn btn-sm btn-outline-success ms-2" type="button" onclick="lockStaffSession('Anda telah keluar.')"><i class="bi bi-box-arrow-right"></i> Keluar</button>
       </div>
-      <div class="app-card header-login-card" id="headerLoginCard"><div class="app-card" id="pinLockCard">
-<h5 class="section-heading" id="pinLockTitle"><i class="bi bi-shield-lock"></i> Akses Petugas Terkunci</h5>
-<div id="pinRoleHint" class="small text-muted mb-2"></div>
-<label class="form-label" id="staffUsernameLabel">Username Petugas</label>
-<input id="staffUsernameInput" type="text" class="form-control mb-2" placeholder="Masukkan username" autocomplete="username">
-<label class="form-label" id="pinInputLabel">PIN Petugas</label>
-<input id="staffPinInput" type="password" class="form-control mb-3" placeholder="Masukkan PIN" onkeydown="if(event.key==='Enter')unlockStaffSession()">
-<button id="btnUnlockPin" class="btn btn-main w-100" onclick="unlockStaffSession()">BUKA AKSES PETUGAS</button>
-<div id="pinMessage" class="status-message"></div>
-</div>
-<div id="headerAccessMessage" class="header-access-message hidden" role="status" aria-live="polite"></div>
-      </div>
+      <div id="headerAccessMessage" class="header-access-message hidden" role="status" aria-live="polite"></div>
+      
     </div>
   </div>
 </header>
@@ -96,6 +86,19 @@
 </select>
 <div id="eventHint" class="small text-success mt-2"></div>
 </div>
+
+<!-- PANEL LOGIN DIPINDAHKAN: tepat setelah Pilih Kegiatan -->
+<div class="app-card header-login-card" id="headerLoginCard"><div class="app-card" id="pinLockCard">
+<h5 class="section-heading" id="pinLockTitle"><i class="bi bi-shield-lock"></i> Akses Petugas Terkunci</h5>
+<div id="pinRoleHint" class="small text-muted mb-2"></div>
+<label class="form-label" id="staffUsernameLabel">Username Petugas</label>
+<input id="staffUsernameInput" type="text" class="form-control mb-2" placeholder="Masukkan username" autocomplete="username">
+<label class="form-label" id="pinInputLabel">PIN Petugas</label>
+<input id="staffPinInput" type="password" class="form-control mb-3" placeholder="Masukkan PIN" onkeydown="if(event.key==='Enter')unlockStaffSession()">
+<button id="btnUnlockPin" class="btn btn-main w-100" onclick="unlockStaffSession()">BUKA AKSES PETUGAS</button>
+<div id="pinMessage" class="status-message"></div>
+</div>
+      </div>
 
 <div class="app-card hidden" id="staffWorkspaceCard">
 <div class="d-flex justify-content-between align-items-center gap-2 flex-wrap">
