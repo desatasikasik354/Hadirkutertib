@@ -44,6 +44,9 @@ const KEY = { TOKEN: 'hadirkutertib_staff_token', LAST: 'hadirkutertib_staff_las
 let jamaahData = [], tamuData = [], selectedStaff = null, selectedPermission = null, scannerWindowRef = null, events = null, eventContext = null, sessionTimer = null, isProcessingScan = false;
 let bulkEligibleIds = new Set(), bulkAttendanceStatuses = {}, selectedBulkIds = new Set(), isSavingBulkAttendance = false;
 let izinUnlockedSession = '';
+let makeupSelectedIds = new Set();
+let exportCurrentHeaders = [];
+let exportCurrentTable = null;
 let izinAccessType = INITIAL_PAGE === 'izin' ? 'link' : 'menu';
 
 // Variabel Pendukung Jadwal Amrin
@@ -110,11 +113,9 @@ function guardMenuAccess(event, role) {
   const isAdmin = !locked && localStorage.getItem(KEY.ROLE) === 'admin';
   if (role === 'admin' && !isAdmin) {
     if (event) { event.preventDefault(); event.stopPropagation(); }
-    const notice = locked ? 'Silakan login terlebih dahulu melalui panel kanan atas.' : 'Menu Pengelolaan Petugas hanya dapat dibuka oleh Administrator.';
-    const headerNotice = $('headerAccessMessage');
-    if (headerNotice) { headerNotice.textContent = notice; headerNotice.classList.remove('hidden'); flashNotification(headerNotice); }
     const panel = $('headerLoginCard');
     if (locked && panel) panel.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    else showToast('Akses terbatas', 'Menu Pengelolaan Petugas hanya dapat dibuka oleh Administrator.', 'warning');
     return false;
   }
   return true;
@@ -132,8 +133,6 @@ if (loginCard) loginCard.classList.toggle('hidden', !locked);
 if (sessionCard) sessionCard.hidden = locked;
 const welcomeName = $('headerWelcomeName');
 if (welcomeName) welcomeName.textContent = displayName;
-const headerNotice = $('headerAccessMessage');
-if (headerNotice) headerNotice.classList.add('hidden');
 const attendanceLock = $('lockAttendanceMenu');
 const adminLock = $('lockAdminMenu');
 if (attendanceLock) attendanceLock.classList.toggle('hidden', !locked);
@@ -257,6 +256,8 @@ Object.keys((events.desaAcara || {})[k] || {}).forEach(x => n.add(new Option(x, 
 function renderIzinAccess(locked, message) {
 const lockBox = $('izinLockBox');
 const formBox = $('izinFormContent');
+const menuLock = $('lockIzinMenu');
+if (menuLock) menuLock.style.visibility = locked ? 'visible' : 'hidden';
 if (lockBox) lockBox.classList.toggle('hidden', !locked);
 if (formBox) formBox.classList.toggle('hidden', !!locked);
 if (locked) {
@@ -769,50 +770,121 @@ function submitManualAttendance() {
 }
 
 function updateMakeupParticipantOptions() {
-  const select = $('makeupParticipantId');
-  if (!select) return;
+  makeupSelectedIds = new Set();
+  if ($('makeupSearch')) $('makeupSearch').value = '';
+  renderMakeupParticipantList();
+}
+
+function renderMakeupParticipantList() {
+  const list = $('makeupParticipantList');
+  if (!list) return;
   const type = $('makeupParticipantType') ? $('makeupParticipantType').value : 'jamaah';
   const data = type === 'tamu' ? tamuData : jamaahData;
-  const previous = select.value;
-  select.innerHTML = '<option value="">Pilih peserta</option>';
-  data.forEach(person => {
-    const option = new Option(person.nama + ' — ' + (person.kelompok || person.asalDesa || '-') + ' (' + person.id + ')', person.id);
-    select.add(option);
+  const query = String($('makeupSearch')?.value || '').trim().toLocaleLowerCase('id-ID');
+  const matches = data.filter(person => !query ||
+    String(person.nama || '').toLocaleLowerCase('id-ID').includes(query) ||
+    String(person.id || '').toLocaleLowerCase('id-ID').includes(query) ||
+    String(person.kelompok || person.asalDesa || '').toLocaleLowerCase('id-ID').includes(query)
+  ).slice(0, 100);
+  list.innerHTML = '';
+  if (!matches.length) {
+    const empty = document.createElement('div'); empty.className = 'small text-muted p-2';
+    empty.textContent = query ? 'Peserta tidak ditemukan.' : 'Belum ada data peserta.'; list.appendChild(empty);
+  } else {
+    matches.forEach(person => {
+      const label = document.createElement('label'); label.className = 'makeup-person-option';
+      const checkbox = document.createElement('input'); checkbox.type = 'checkbox'; checkbox.value = person.id;
+      checkbox.checked = makeupSelectedIds.has(person.id);
+      checkbox.addEventListener('change', () => {
+        if (checkbox.checked) makeupSelectedIds.add(person.id); else makeupSelectedIds.delete(person.id);
+        updateMakeupSelectedCount();
+      });
+      const text = document.createElement('span');
+      text.textContent = `${person.nama} — ${person.kelompok || person.asalDesa || '-'} (${person.id})`;
+      label.append(checkbox, text); list.appendChild(label);
+    });
+  }
+  updateMakeupSelectedCount();
+}
+
+function updateMakeupSelectedCount() {
+  const count = $('makeupSelectedCount');
+  if (count) count.textContent = `${makeupSelectedIds.size} peserta dipilih`;
+}
+
+function selectVisibleMakeupParticipants() {
+  document.querySelectorAll('#makeupParticipantList input[type="checkbox"]').forEach(input => {
+    input.checked = true;
+    makeupSelectedIds.add(input.value);
   });
-  if (data.some(person => person.id === previous)) select.value = previous;
+  updateMakeupSelectedCount();
+}
+
+function clearMakeupSelection() {
+  makeupSelectedIds.clear();
+  renderMakeupParticipantList();
 }
 
 function submitMakeupAttendance() {
   if (expired()) { lockStaffSession('Sesi berakhir.'); return; }
   if (!eventContext) { msg('makeupMessage', 'Pilih acara terlebih dahulu pada bagian Pilih Kegiatan.', false); return; }
-  const id = $('makeupParticipantId').value;
+  const ids = Array.from(makeupSelectedIds);
   const tanggalHadir = $('makeupDate').value;
   const waktuHadir = $('makeupTime').value;
   const alasan = $('makeupReason').value.trim();
-  if (!id || !tanggalHadir || !waktuHadir || alasan.length < 5) {
-    msg('makeupMessage', 'Lengkapi peserta, tanggal, waktu hadir sebenarnya, dan alasan minimal 5 karakter.', false);
+  if (!ids.length || !tanggalHadir || !waktuHadir || alasan.length < 5) {
+    msg('makeupMessage', 'Pilih minimal satu peserta, lengkapi tanggal, waktu hadir sebenarnya, dan alasan minimal 5 karakter.', false);
     return;
   }
   const button = $('btnSubmitMakeup');
   button.disabled = true;
   const personType = $('makeupParticipantType').value;
-  const person = (personType === 'tamu' ? tamuData : jamaahData).find(x => x.id === id);
-  const payload = {
-    token: token(), id, tipePeserta: personType,
-    tanggalHadir, waktuHadir, alasan,
-    kelompok: person && person.kelompok || '', ...eventContext
+  const data = personType === 'tamu' ? tamuData : jamaahData;
+  const summary = { success: [], failed: [] };
+  let index = 0;
+  msg('makeupMessage', `Memproses absensi susulan 0 dari ${ids.length} peserta...`, true);
+  const next = () => {
+    if (index >= ids.length) {
+      button.disabled = false;
+      touch();
+      const detail = `${summary.success.length} berhasil, ${summary.failed.length} gagal.` +
+        (summary.failed.length ? ' Gagal: ' + summary.failed.map(x => x.nama + ' (' + x.reason + ')').join('; ') : '');
+      msg('makeupMessage', detail, summary.failed.length === 0);
+      if (summary.success.length) {
+        makeupSelectedIds = new Set();
+        if ($('makeupSearch')) $('makeupSearch').value = '';
+        renderMakeupParticipantList();
+        $('makeupReason').value = '';
+        refreshBulkAttendanceData();
+      }
+      return;
+    }
+    const id = ids[index++];
+    const person = data.find(x => String(x.id) === String(id));
+    if (!person) {
+      summary.failed.push({ nama: id, reason: 'Data peserta tidak ditemukan pada daftar saat ini.' });
+      next(); return;
+    }
+    const payload = { token: token(), id, tipePeserta: personType, tanggalHadir, waktuHadir, alasan,
+      kelompok: person.kelompok || '', ...eventContext };
+    gas.run.withSuccessHandler(result => {
+      summary.success.push(result.nama || person.nama);
+      msg('makeupMessage', `Memproses absensi susulan ${index} dari ${ids.length} peserta...`, true);
+      next();
+    }).withFailureHandler(error => {
+      const reason = error.message || 'Gagal menyimpan.';
+      summary.failed.push({ nama: person.nama, reason });
+      if (/sesi|token/i.test(reason)) {
+        button.disabled = false;
+        msg('makeupMessage', `Proses dihentikan karena sesi petugas berakhir. ${summary.success.length} berhasil, ${summary.failed.length} gagal.`, false);
+        lockStaffSession(reason, false);
+        return;
+      }
+      msg('makeupMessage', `Memproses absensi susulan ${index} dari ${ids.length} peserta...`, true);
+      next();
+    }).submitAttendanceMakeup(payload);
   };
-  gas.run.withSuccessHandler(result => {
-    button.disabled = false;
-    touch();
-    msg('makeupMessage', result.nama + ' berhasil dicatat sebagai ' + result.ketepatanWaktu + '. Waktu hadir: ' + result.waktuHadir + ' WIB; waktu input: ' + result.waktuInput + '.', true);
-    $('makeupReason').value = '';
-    if (personType === 'jamaah') refreshBulkAttendanceData();
-  }).withFailureHandler(error => {
-    button.disabled = false;
-    msg('makeupMessage', error.message || 'Gagal menyimpan absensi susulan.', false);
-    if (String(error.message || '').toLowerCase().includes('sesi')) lockStaffSession(error.message, false);
-  }).submitAttendanceMakeup(payload);
+  next();
 }
 
 function registerGuest() { if (expired()) { lockStaffSession('Sesi berakhir.'); return; } const p = { token: token(), nama: $('newGuestName').value, jenisKelamin: $('newGuestGender').value, asalDesa: $('newGuestVillage').value, keterangan: $('newGuestNote').value }; gas.run.withSuccessHandler(r => { msg('guestMessage', 'Tamu tersimpan: ' + r.nama + ' (' + r.id + ').', true); $('newGuestName').value = ''; $('newGuestGender').value = ''; $('newGuestVillage').value = ''; $('newGuestNote').value = ''; gas.run.withSuccessHandler(d => { tamuData = d || []; updateParticipantList(); updateRecapOptions(); updateMakeupParticipantOptions(); }).getTamuList(); }).withFailureHandler(e => msg('guestMessage', e.message, false)).addTamu(p); }
@@ -872,6 +944,7 @@ function loadDashboard() {
     if ($('mTerlambat')) $('mTerlambat').textContent = d.totalHadirTerlambat || 0;
     renderRows('jenjangTable', d.jenjang, 'jenjang');
     renderRows('groupTable', d.kelompok, 'kelompok');
+    if ($('exportSource') && ['jenjang','kelompok'].includes($('exportSource').value)) updateExportColumns();
   }).withFailureHandler(e => {
     const message = e && e.message ? e.message : 'Gagal memuat Dashboard & Rekap.';
     if (notice) {
@@ -1002,6 +1075,7 @@ function loadEventDashboard() {
       html += '</tbody></table></div>';
     } else html += '<div class="small text-muted">Belum ada peserta hadir tercatat untuk acara ini pada periode yang dipilih.</div>';
     el.innerHTML = html;
+    if ($('exportSource') && $('exportSource').value === 'acara') updateExportColumns();
   }).withFailureHandler(error => {
     msg('eventDashboardResult', error && error.message ? error.message : 'Gagal memuat rekap acara.', false);
   }).getEventDashboard(p);
@@ -1063,9 +1137,70 @@ let h = '<b>' + esc(r.peserta.nama) + ' (' + esc(r.peserta.id) + ')</b><p>Hadir:
 r.riwayat.forEach(x => h += '<tr><td>' + esc(x.tanggal) + '</td><td>' + esc(x.acara) + '</td><td>' + esc(x.status) + '</td><td>' + esc(x.waktu || '-') + '</td><td>' + esc(x.waktuInput || '-') + '</td><td>' + esc(x.jenisInput || 'Normal/Lama') + (x.alasanSusulan ? '<br><small>' + esc(x.alasanSusulan) + '</small>' : '') + '</td><td>' + esc(x.ketepatanWaktu || '-') + '</td><td>' + esc(x.keterangan) + '</td></tr>');
 h += '</tbody></table></div>';
 $('personalRecapResult').innerHTML = h;
+if ($('exportSource') && $('exportSource').value === 'perorangan') updateExportColumns();
 }).withFailureHandler(e => msg('personalRecapResult', e.message, false)).getPersonalAttendance(type, person.id);
 }
 
+
+/* --- UNDUH REKAP YANG DAPAT DISESUAIKAN --- */
+function getExportTable() {
+  const source = $('exportSource')?.value || 'jenjang';
+  const map = { jenjang: 'jenjangTable', kelompok: 'groupTable', acara: 'eventDashboardResult', perorangan: 'personalRecapResult' };
+  const root = $(map[source]);
+  return root ? (root.tagName === 'TABLE' ? root : (root.closest('table') || root.querySelector('table'))) : null;
+}
+
+function updateExportColumns() {
+  const table = getExportTable();
+  const wrap = $('exportColumnOptions');
+  if (!wrap) return;
+  exportCurrentTable = table;
+  exportCurrentHeaders = table ? Array.from(table.querySelectorAll('thead th')).map(th => th.textContent.trim()) : [];
+  wrap.innerHTML = '';
+  if (!table || !exportCurrentHeaders.length) {
+    wrap.textContent = 'Rekap belum tersedia. Tampilkan rekap terlebih dahulu.';
+    return;
+  }
+  exportCurrentHeaders.forEach((header, index) => {
+    const label = document.createElement('label'); label.className = 'export-column-option';
+    const input = document.createElement('input'); input.type = 'checkbox'; input.checked = true; input.value = String(index);
+    const text = document.createElement('span'); text.textContent = header || `Kolom ${index + 1}`;
+    label.append(input, text); wrap.appendChild(label);
+  });
+}
+
+function toggleExportColumns(checked) {
+  document.querySelectorAll('#exportColumnOptions input[type="checkbox"]').forEach(input => { input.checked = checked; });
+}
+
+function downloadCustomRecap() {
+  const table = getExportTable();
+  const message = $('exportMessage');
+  if (!table) {
+    if (message) { message.className = 'small mt-2 text-danger'; message.textContent = 'Rekap belum ditampilkan. Tampilkan rekap yang ingin diunduh terlebih dahulu.'; }
+    return;
+  }
+  const selected = Array.from(document.querySelectorAll('#exportColumnOptions input[type="checkbox"]:checked')).map(x => Number(x.value));
+  if (!selected.length) {
+    if (message) { message.className = 'small mt-2 text-danger'; message.textContent = 'Pilih minimal satu kolom untuk diunduh.'; }
+    return;
+  }
+  const headerRow = table.querySelector(':scope > thead > tr');
+  const bodyRows = Array.from(table.querySelectorAll(':scope > tbody > tr')).filter(row => !(row.children.length === 1 && row.children[0].colSpan > 1));
+  const rows = [headerRow, ...bodyRows].filter(Boolean).map(row => Array.from(row.children).map(cell => cell.innerText.replace(/\s+/g, ' ').trim()));
+  const csv = rows.map(row => selected.map(index => {
+    const value = row[index] == null ? '' : String(row[index]);
+    return '"' + value.replace(/"/g, '""') + '"';
+  }).join(';')).join('\r\n');
+  const source = $('exportSource').value;
+  const labels = { jenjang: 'rekap-per-jenjang', kelompok: 'rekap-per-kelompok', acara: 'rekap-acara', perorangan: 'rekap-perorangan' };
+  const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url; link.download = `hadirkutertib-${labels[source] || 'rekap'}-${new Date().toISOString().slice(0,10)}.csv`;
+  document.body.appendChild(link); link.click(); link.remove(); URL.revokeObjectURL(url);
+  if (message) { message.className = 'small mt-2 text-success'; message.textContent = 'File rekap berhasil disiapkan. Kolom mengikuti pilihan Anda.'; }
+}
 
 /* --- KALENDER AMRIN JAMI': PUBLIK BACA, PIN UNTUK MUTASI --- */
 function onAmrinRegionChange() {
@@ -1253,6 +1388,7 @@ window.addEventListener('pagehide', () => { /* Sesi disimpan per token; tidak lo
 
 document.addEventListener('DOMContentLoaded', () => {
   updateNotificationBadge();
+  updateExportColumns();
   window.addEventListener('storage', e => { if(e.key===NOTIFICATION_KEY) updateNotificationBadge(); });
   if ($('makeupDate')) $('makeupDate').value = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Jakarta' });
   if ($('makeupTime')) $('makeupTime').value = new Date().toLocaleTimeString('en-GB', { timeZone: 'Asia/Jakarta', hour: '2-digit', minute: '2-digit' });
@@ -1271,6 +1407,8 @@ izinTabBtn.addEventListener('click', () => {
   checkIzinAccess();
 });
 }
+window.addEventListener('focus', () => checkIzinAccess());
+document.addEventListener('shown.bs.tab', event => { if (event.target && event.target.getAttribute('data-bs-target') === '#tabIzin') checkIzinAccess(); });
 
 sessionTimer = setInterval(() => {
 if (token() && expired()) lockStaffSession('Sesi berakhir karena 10 menit tidak aktif.');

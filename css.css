@@ -240,3 +240,29 @@ textarea.form-control{min-height:100px;}
 .notification-item small{display:block;color:#64748b;margin-top:4px}
 .notification-empty{text-align:center;color:#64748b;padding:30px 16px}
 @media(max-width:600px){.app-toast{right:10px;top:10px;width:calc(100vw - 20px)}.notification-toolbar{margin:0 0 9px}}
+
+
+/* Penyempurnaan layer: notifikasi tidak ikut mengubah alur tata letak halaman */
+.app-alert-banner{position:fixed;top:86px;left:50%;transform:translateX(-50%);width:min(760px,calc(100vw - 32px));margin:0;z-index:1085;box-shadow:0 10px 28px #0002}
+@media(max-width:600px){.app-alert-banner{top:72px;width:calc(100vw - 20px)}}
+/* Header memiliki ruang tetap; panel akses berada pada layer tersendiri di desktop */
+@media(min-width:901px){
+  .header-inner{min-height:150px;padding-right:360px;}
+  .header-auth-area{position:absolute;right:0;top:50%;transform:translateY(-50%);width:330px;max-width:330px;min-width:270px;z-index:20;}
+}
+@media(max-width:900px){
+  .header-inner{padding-right:0;min-height:0;}
+  .header-auth-area{position:static;transform:none;width:100%;}
+}
+.header-access-message{display:none!important}
+/* Slot gembok selalu tersedia agar ukuran kartu menu Izin/Sakit tidak berubah */
+.menu-lock-slot{width:20px;height:20px;display:inline-grid;place-items:center;visibility:hidden;color:#d49b13;font-size:17px;line-height:1;margin-top:-5px;flex:0 0 20px}
+.menu-grid .nav-link.active .menu-lock-slot{color:#ffe58b}
+.makeup-participant-list{max-height:220px;overflow:auto;border:1px solid #d9e2dc;border-radius:10px;background:#fff}
+.makeup-person-option{display:flex;align-items:center;gap:9px;padding:8px 10px;border-bottom:1px solid #edf1ee;font-size:13px;cursor:pointer;margin:0}
+.makeup-person-option:last-child{border-bottom:0}
+.makeup-person-option:hover{background:#f2f8f4}
+.makeup-person-option input{width:17px;height:17px;flex:0 0 17px;accent-color:#087b49}
+.export-column-options{display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:7px;padding:10px;border:1px solid #e1e8e3;border-radius:10px;background:#fbfdfb}
+.export-column-option{display:flex;align-items:center;gap:7px;margin:0;font-weight:500;color:#34483d}
+.export-column-option input{accent-color:#087b49}

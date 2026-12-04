@@ -50,7 +50,6 @@
         </div>
         <button class="btn btn-sm btn-outline-success ms-2" type="button" onclick="lockStaffSession('Anda telah keluar.')"><i class="bi bi-box-arrow-right"></i> Keluar</button>
       </div>
-      <div id="headerAccessMessage" class="header-access-message hidden" role="status" aria-live="polite"></div>
       
     </div>
   </div>
@@ -64,7 +63,7 @@
  <ul class="nav nav-pills menu-grid mb-4" id="mainTabs">
   <li class="nav-item"><button class="nav-link active" data-bs-toggle="pill" data-bs-target="#tabPetugas"><i class="bi bi-clipboard2-check menu-icon"></i><span>Petugas Absensi</span><i class="bi bi-lock-fill menu-lock" id="lockAttendanceMenu" aria-label="Terkunci"></i><b class="menu-arrow">›</b></button></li>
   <li class="nav-item" id="navAdminManagement"><button class="nav-link" data-bs-toggle="pill" data-bs-target="#tabAdminManagement" onclick="if (guardMenuAccess(event, 'admin')) loadOfficerAccounts()"><i class="bi bi-people-fill menu-icon"></i><span>Pengelolaan Petugas</span><i class="bi bi-lock-fill menu-lock" id="lockAdminMenu" aria-label="Terkunci"></i><b class="menu-arrow">›</b></button></li>
-  <li class="nav-item"><button class="nav-link" data-bs-toggle="pill" data-bs-target="#tabIzin"><i class="bi bi-calendar2-plus menu-icon"></i><span>Izin / Sakit</span><b class="menu-arrow">›</b></button></li>
+  <li class="nav-item"><button class="nav-link" data-bs-toggle="pill" data-bs-target="#tabIzin"><i class="bi bi-calendar2-plus menu-icon"></i><span>Izin / Sakit</span><i class="bi bi-lock-fill menu-lock-slot" id="lockIzinMenu" aria-label="Terkunci" title="Menu terkunci"></i><b class="menu-arrow">›</b></button></li>
   <li class="nav-item"><button class="nav-link" data-bs-toggle="pill" data-bs-target="#tabJadwal"><i class="bi bi-calendar2-week menu-icon"></i><span>Jadwal Amrin Jami'</span><b class="menu-arrow">›</b></button></li>
   <li class="nav-item"><button class="nav-link" data-bs-toggle="pill" data-bs-target="#tabDashboard" onclick="loadDashboard()"><i class="bi bi-graph-up-arrow menu-icon"></i><span>Dashboard &amp; Rekap</span><b class="menu-arrow">›</b></button></li>
  </ul>
@@ -215,10 +214,13 @@
     <option value="jamaah">Jamaah Tetap</option>
     <option value="tamu">Tamu</option>
   </select>
-  <label class="form-label fw-semibold"><i class="bi bi-person-check form-label-icon-mark" aria-hidden="true"></i> Nama Peserta</label>
-  <select id="makeupParticipantId" class="form-select mb-2">
-    <option value="">Memuat daftar peserta...</option>
-  </select>
+  <label class="form-label fw-semibold"><i class="bi bi-person-check form-label-icon-mark" aria-hidden="true"></i> Cari dan pilih peserta (bisa lebih dari satu)</label>
+  <input id="makeupSearch" type="search" class="form-control mb-2" placeholder="Ketik nama atau ID peserta..." autocomplete="off" oninput="renderMakeupParticipantList()">
+  <div id="makeupParticipantList" class="makeup-participant-list mb-2" aria-label="Daftar peserta untuk absensi susulan"><div class="small text-muted p-2">Memuat daftar peserta...</div></div>
+  <div class="d-flex align-items-center justify-content-between gap-2 flex-wrap mb-2">
+    <div id="makeupSelectedCount" class="small text-success fw-semibold">0 peserta dipilih</div>
+    <div class="d-flex gap-2"><button type="button" class="btn btn-sm btn-outline-success" onclick="selectVisibleMakeupParticipants()">Pilih hasil pencarian</button><button type="button" class="btn btn-sm btn-outline-secondary" onclick="clearMakeupSelection()">Kosongkan</button></div>
+  </div>
   <div class="row g-2">
     <div class="col-6">
       <label class="form-label fw-semibold"><i class="bi bi-calendar-check form-label-icon-mark" aria-hidden="true"></i> Tanggal hadir sebenarnya</label>
@@ -574,6 +576,21 @@ border-radius: 0 0 8px 8px;
 </div>
 <button class="btn btn-main w-100 mt-2" onclick="loadPersonalRecap()">Tampilkan Riwayat</button>
 <div id="personalRecapResult" class="mt-3"></div>
+</div>
+<div class="app-card" id="customExportCard">
+  <h6 class="fw-bold"><i class="bi bi-file-earmark-arrow-down"></i> Unduh Rekap</h6>
+  <p class="small text-muted mb-2">Pilih rekap yang sudah ditampilkan, lalu tentukan kolom yang ingin disertakan. File diunduh dalam format CSV yang dapat dibuka dengan Excel atau Google Sheets.</p>
+  <label class="form-label field-bullet" for="exportSource">Jenis rekap</label>
+  <select id="exportSource" class="form-select" onchange="updateExportColumns()">
+    <option value="jenjang">Rekap Per Jenjang</option>
+    <option value="kelompok">Rekap Per Kelompok</option>
+    <option value="acara">Rekap Acara</option>
+    <option value="perorangan">Rekap Absensi Perorangan</option>
+  </select>
+  <div class="mt-3"><div class="d-flex align-items-center justify-content-between gap-2"><label class="form-label fw-semibold mb-1">Kolom yang diunduh</label><button type="button" class="btn btn-sm btn-link p-0" onclick="toggleExportColumns(true)">Pilih semua</button></div>
+  <div id="exportColumnOptions" class="export-column-options small text-muted">Tampilkan rekap terlebih dahulu untuk memilih kolom.</div></div>
+  <button type="button" class="btn btn-outline-success w-100 mt-3" onclick="downloadCustomRecap()"><i class="bi bi-download"></i> UNDUH REKAP CSV</button>
+  <div id="exportMessage" class="small mt-2" aria-live="polite"></div>
 </div>
 </section>
 </div>
