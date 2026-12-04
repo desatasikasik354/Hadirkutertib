@@ -914,6 +914,16 @@ wrap.innerHTML = `<label class="form-label">${label}</label><input id="dashDateV
 }
 
 function loadEventDashboard() {
+  // Rekap Acara memakai validasi sesi di Code.gs.
+  // Hentikan permintaan lebih awal jika pengguna belum login atau sesi lokal kedaluwarsa.
+  if (!token() || expired()) {
+    if (token()) lockStaffSession('Sesi berakhir. Silakan login kembali untuk menampilkan Rekap Acara.', false);
+    msg('eventDashboardResult', 'Silakan pilih kegiatan lalu login menggunakan username dan PIN petugas/administrator sebelum menampilkan Rekap Acara.', false);
+    const loginPanel = $('headerLoginCard') || $('pinLockCard');
+    if (loginPanel) loginPanel.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    return;
+  }
+
   const level = $('dashLevel').value;
   const kind = level === 'Kelompok' ? 'Pengajian' : $('dashKind').value;
   const eventName = $('dashEvent').value;
