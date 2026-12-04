@@ -220,3 +220,23 @@ textarea.form-control{min-height:100px;}
   #tabPetugas>.header-login-card #pinLockTitle{flex-wrap:wrap;}
   #tabPetugas>.header-login-card #pinLockTitle:after{flex-basis:100%;margin-left:0;margin-top:2px;}
 }
+
+
+/* Notifikasi bertingkat HADIRKUTERTIB */
+.notification-toolbar{display:flex;justify-content:flex-end;margin:-5px 0 10px}
+.notification-bell{position:relative;border-radius:999px;font-weight:700}
+.notification-count{display:inline-block;min-width:18px;height:18px;padding:0 4px;border-radius:20px;background:#dc2626;color:#fff;font-size:10px;line-height:18px;text-align:center;font-weight:800;vertical-align:middle}
+.app-toast{position:fixed;right:16px;top:16px;z-index:1090;width:min(390px,calc(100vw - 32px));display:none;margin:0;box-shadow:0 8px 28px #0002}
+.app-toast .btn-close{transform:scale(.78)}
+.app-alert-banner{border:1px solid #e7b923;background:#fff8e6;color:#704b00;border-radius:12px;padding:12px 14px;margin:0 0 14px;box-shadow:0 3px 12px #0000000a}
+.app-alert-banner.banner-danger{border-color:#f0a3a3;background:#fff1f1;color:#8a1c1c}
+.app-alert-banner.banner-info{border-color:#9ac7e8;background:#eff8ff;color:#164b70}
+.form-label-icon-mark,.form-section-title>i{color:var(--green);margin-right:.4rem}
+.form-section-title{color:var(--deep)}
+.notification-list{min-height:110px}
+.notification-item{display:flex;gap:11px;align-items:flex-start;padding:13px 16px;border-bottom:1px solid #edf0e8}
+.notification-item.unread{background:#f0f8f3}
+.notification-item-icon{font-size:1.1rem;color:#2563eb;margin-top:2px}.notification-item-icon.level-success{color:#15803d}.notification-item-icon.level-warning{color:#b45309}.notification-item-icon.level-danger{color:#b91c1c}.notification-item-icon.level-info{color:#2563eb}
+.notification-item small{display:block;color:#64748b;margin-top:4px}
+.notification-empty{text-align:center;color:#64748b;padding:30px 16px}
+@media(max-width:600px){.app-toast{right:10px;top:10px;width:calc(100vw - 20px)}.notification-toolbar{margin:0 0 9px}}

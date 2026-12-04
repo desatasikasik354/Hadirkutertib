@@ -53,8 +53,23 @@ let amrinEventsData = [];
 
 function $(id) { return document.getElementById(id); }
 function flashNotification(el) { if (!el) return; el.classList.remove('notification-flash'); void el.offsetWidth; el.classList.add('notification-flash'); }
+const NOTIFICATION_KEY = 'hadirkutertib_notification_history_v1';
+let appToastTimer = null;
+function readNotifications() { try { const data=JSON.parse(localStorage.getItem(NOTIFICATION_KEY)||'[]'); return Array.isArray(data)?data:[]; } catch (_) { return []; } }
+function saveNotifications(items) { try { localStorage.setItem(NOTIFICATION_KEY,JSON.stringify(items.slice(0,30))); } catch (error) { console.warn('Riwayat notifikasi tidak dapat disimpan pada perangkat ini:', error); } updateNotificationBadge(); }
+function safeNoticeText(value) { return String(value==null?'':value).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function updateNotificationBadge() { const badge=$('notificationCount');if(!badge)return;const count=readNotifications().filter(x=>!x.read).length;badge.textContent=count>99?'99+':String(count);badge.classList.toggle('hidden',count===0); }
+function addNotification(title,message,level='info') { const items=readNotifications();const cleanTitle=String(title||'Informasi'),cleanMessage=String(message||'');const now=Date.now();const duplicate=items.some(x=>x.title===cleanTitle&&x.message===cleanMessage&&now-new Date(x.createdAt).getTime()<60000);if(duplicate)return;items.unshift({id:String(now)+'_'+Math.random().toString(36).slice(2,7),title:cleanTitle,message:cleanMessage,level,createdAt:new Date(now).toISOString(),read:false});saveNotifications(items); }
+function renderNotificationCenter() { const list=$('notificationList');if(!list)return;const items=readNotifications();if(!items.length){list.innerHTML='<div class="notification-empty"><i class="bi bi-bell-slash fs-3 d-block mb-2"></i>Belum ada riwayat notifikasi.</div>';return;}list.innerHTML=items.map(x=>{const icon=x.level==='success'?'bi-check-circle-fill':x.level==='danger'?'bi-exclamation-octagon-fill':x.level==='warning'?'bi-exclamation-triangle-fill':'bi-info-circle-fill';const date=new Date(x.createdAt).toLocaleString('id-ID',{dateStyle:'short',timeStyle:'short'});return `<div class="notification-item ${x.read?'':'unread'}"><i class="bi ${icon} notification-item-icon level-${safeNoticeText(x.level||'info')}"></i><div class="flex-grow-1"><strong>${safeNoticeText(x.title)}</strong><div class="small">${safeNoticeText(x.message)}</div><small>${safeNoticeText(date)}</small></div></div>`;}).join(''); }
+function openNotificationCenter() { markNotificationsRead(false);renderNotificationCenter();const modal=$('notificationCenterModal');if(modal&&window.bootstrap)bootstrap.Modal.getOrCreateInstance(modal).show(); }
+function markNotificationsRead(refresh=true) { saveNotifications(readNotifications().map(x=>({...x,read:true})));if(refresh)renderNotificationCenter(); }
+function clearNotifications() { saveNotifications([]);renderNotificationCenter(); }
+function showToast(title,message,level='success',duration=4200,record=false) { const box=$('appToast');if(!box)return;if(appToastTimer)clearTimeout(appToastTimer);const styles={success:['alert-success','bi-check-circle-fill'],danger:['alert-danger','bi-x-circle-fill'],warning:['alert-warning','bi-exclamation-triangle-fill'],info:['alert-info','bi-info-circle-fill']};const style=styles[level]||styles.info;box.className='app-toast alert '+style[0]+' shadow';$('appToastIcon').className='bi '+style[1]+' mt-1';$('appToastTitle').textContent=title||'Informasi';$('appToastBody').textContent=message||'';box.style.display='block';if(record)addNotification(title,message,level);appToastTimer=setTimeout(hideToast,duration); }
+function hideToast() { const box=$('appToast');if(box)box.style.display='none';if(appToastTimer)clearTimeout(appToastTimer);appToastTimer=null; }
+function showBanner(title,message,level='warning',record=true) { const box=$('appAlertBanner');if(!box)return;box.className='app-alert-banner'+(level==='danger'?' banner-danger':level==='info'?' banner-info':'');$('appAlertIcon').className='bi '+(level==='danger'?'bi-shield-exclamation':level==='info'?'bi-info-circle-fill':'bi-exclamation-triangle-fill')+' mt-1';$('appAlertTitle').textContent=title||'Informasi penting';$('appAlertBody').textContent=message||'';box.classList.remove('hidden');if(record)addNotification(title,message,level); }
+function hideBanner() { const box=$('appAlertBanner');if(box)box.classList.add('hidden'); }
 function msg(id, text, ok) { const e = $(id); if (!e) return; e.style.display = 'block'; e.className = 'status-message alert ' + (ok ? 'alert-success' : 'alert-danger'); e.textContent = text; flashNotification(e); }
-function hide(id) { $(id).style.display = 'none'; }
+function hide(id) { if($(id))$(id).style.display = 'none'; }
 function clock() { const d = new Date(); $('tanggalJamRealtime').textContent = d.toLocaleString('id-ID', { timeZone: 'Asia/Jakarta', dateStyle: 'full', timeStyle: 'medium' }) + ' WIB'; }
 function token() { return sessionStorage.getItem(KEY.TOKEN) || localStorage.getItem(KEY.TOKEN) || ''; }
 function expired() { const t = token(), last = +(sessionStorage.getItem(KEY.LAST) || localStorage.getItem(KEY.LAST) || 0); return !t || !last || Date.now() - last > TIMEOUT; }
@@ -77,7 +92,7 @@ titleEl.innerHTML = piket
 ? '<i class="bi bi-shield-lock"></i> Akses Piket Terkunci'
 : '<i class="bi bi-shield-lock"></i> Akses Petugas Terkunci';
 }
-if (labelEl) labelEl.textContent = piket ? 'PIN Piket' : 'PIN Petugas / Administrator';
+if (labelEl) labelEl.innerHTML = '<i class="bi bi-shield-lock form-label-icon-mark" aria-hidden="true"></i> ' + (piket ? 'PIN Piket' : 'PIN Petugas / Administrator');
 if (inputEl) inputEl.placeholder = piket ? 'Masukkan PIN Piket' : 'Masukkan PIN';
 const userLabel = $('staffUsernameLabel'), userInput = $('staffUsernameInput');
 if (userLabel) userLabel.classList.toggle('hidden', piket);
@@ -139,7 +154,7 @@ if (!isAdmin) {
 syncPinPromptUI();
 }
 
-function lockStaffSession(reason, backend = true) { const t = token(); [KEY.TOKEN,KEY.LAST,KEY.ROLE,KEY.USER,KEY.DISPLAY,KEY.SCOPE].forEach(k=>{sessionStorage.removeItem(k);localStorage.removeItem(k);}); renderLock(); if (backend && t) gas.run.logoutStaff(t); if (reason) msg('pinMessage', reason, false); }
+function lockStaffSession(reason, backend = true) { const t = token(); [KEY.TOKEN,KEY.LAST,KEY.ROLE,KEY.USER,KEY.DISPLAY,KEY.SCOPE].forEach(k=>{sessionStorage.removeItem(k);localStorage.removeItem(k);}); renderLock(); if (backend && t) gas.run.logoutStaff(t); if (reason) { if (/sesi.*berakhir|berakhir.*sesi|tidak aktif/i.test(reason)) showBanner('Sesi petugas berakhir', reason, 'warning', true); else msg('pinMessage', reason, false); } }
 
 function unlockStaffSession() {
 if (!eventContext) { msg('pinMessage', 'Pilih tingkat kegiatan dan nama acara terlebih dahulu.', false); return; }
@@ -664,15 +679,6 @@ function openExternalQrScanner() {
   scannerWindowRef = window.open(EXTERNAL_SCANNER_URL, '_blank');
   if (!scannerWindowRef) msg('staffMessage', 'Izinkan pop-up browser untuk membuka scanner.', false);
 }
-function notifyScan(title, detail, ok) {
-  $('scanToastTitle').textContent = title;
-  $('scanToastBody').textContent = detail;
-  $('scanToast').className = 'scan-toast alert ' + (ok ? 'alert-success' : 'alert-danger');
-  $('scanToast').style.display = 'block';
-  flashNotification($('scanToast'));
-  setTimeout(() => $('scanToast').style.display = 'none', 4500);
-}
-
 // Mengirim hasil pencatatan ke jendela scanner tanpa menutup kamera/jendelanya.
 function returnToStaffPage(ok, title, detail) {
   if (scannerWindowRef && !scannerWindowRef.closed) {
@@ -691,7 +697,6 @@ function returnToStaffPage(ok, title, detail) {
 function processExternalScanAttendance(raw) {
   if (expired()) {
     const reason = 'Sesi berakhir. Masukkan PIN kembali.';
-    notifyScan('Sesi Berakhir', reason, false);
     lockStaffSession(reason);
     returnToStaffPage(false, 'Sesi Berakhir', reason);
     // Sesi berakhir: scanner memang harus ditutup.
@@ -702,7 +707,6 @@ function processExternalScanAttendance(raw) {
   if (!eventContext) {
     const reason = 'Pilih acara terlebih dahulu.';
     msg('staffMessage', reason, false);
-    notifyScan('Gagal', reason, false);
     returnToStaffPage(false, 'Gagal', reason);
     return;
   }
@@ -714,13 +718,11 @@ function processExternalScanAttendance(raw) {
     touch();
     const detail = r.nama + ' (' + r.id + ') tercatat hadir di ' + r.acara + ' pukul ' + r.waktu + ' WIB.';
     msg('staffMessage', detail, true);
-    notifyScan('Berhasil Discan', detail, true);
     returnToStaffPage(true, 'Berhasil Discan', detail);
   }).withFailureHandler(e => {
     isProcessingScan = false;
     const detail = e.message || 'Gagal mencatat kehadiran.';
     msg('staffMessage', detail, false);
-    notifyScan('Gagal Mencatat', detail, false);
     returnToStaffPage(false, 'Gagal Mencatat', detail);
     if (detail.toLowerCase().includes('sesi')) {
       lockStaffSession(detail, false);
@@ -932,7 +934,7 @@ const today = new Date();
 const value = mode === 'bulan'
   ? `${today.getFullYear()}-${String(today.getMonth()+1).padStart(2,'0')}`
   : (mode === 'tahun' ? String(today.getFullYear()) : `${today.getFullYear()}-${String(today.getMonth()+1).padStart(2,'0')}-${String(today.getDate()).padStart(2,'0')}`);
-wrap.innerHTML = `<label class="form-label">${label}</label><input id="dashDateValue" type="${type}" class="form-control" value="${value}" ${mode === 'tahun' ? 'min="2000" max="2100" step="1"' : ''}>`;
+wrap.innerHTML = `<label class="form-label fw-semibold form-label-icon"><i class="bi bi-calendar3 form-label-icon-mark" aria-hidden="true"></i> ${label}</label><input id="dashDateValue" type="${type}" class="form-control" value="${value}" ${mode === 'tahun' ? 'min="2000" max="2100" step="1"' : ''}>`;
 }
 
 function loadEventDashboard() {
@@ -1078,7 +1080,7 @@ function unlockAmrinRegion() { onAmrinRegionChange(); }
 function fetchAndRenderCalendar() {
   if (!amrinUnlockedRegion) return;
   gas.run.withSuccessHandler(data => { amrinEventsData = data || []; renderCalendar(); })
-    .withFailureHandler(e => alert(e.message || 'Gagal memuat jadwal.')).getJadwalAmrin(amrinUnlockedRegion);
+    .withFailureHandler(e => showToast('Jadwal gagal dimuat', e.message || 'Periksa koneksi lalu coba kembali.', 'danger')).getJadwalAmrin(amrinUnlockedRegion);
 }
 function changeMonth(offset) { currentCalDate.setMonth(currentCalDate.getMonth() + offset); renderCalendar(); }
 function renderCalendar() {
@@ -1183,7 +1185,7 @@ function toggleAmrinBatchMode(force) {
   if (amrinBatchMode && !$('amrinBatchRows').children.length) addAmrinBatchRow();
 }
 function addAmrinBatchRow() {
-  if (!events) { alert('Data pilihan acara belum siap. Coba beberapa saat lagi.'); return; }
+  if (!events) { showToast('Data acara belum siap', 'Coba beberapa saat lagi.', 'warning'); return; }
   const row = document.createElement('div'); row.className = 'amrin-batch-row border rounded p-3 mb-2';
   const village = amrinUnlockedRegion === 'Desa Indihiang';
   let kindHtml = '';
@@ -1223,9 +1225,9 @@ function getAmrinPin(){const pin=prompt('Masukkan PIN pengelola jadwal '+amrinUn
 function schedulePayload(pin){const level=$('amrinModalLevel').value;return {pin,wilayah:amrinUnlockedRegion,tanggal:$('amrinModalSelectedDate').value,tingkatKegiatan:level,jenisKegiatan:level==='Kelompok'?'Pengajian':$('amrinModalKind').value,namaAcara:$('amrinModalEvent').value,waktuMulai:$('amrinModalStart').value,waktuSelesai:$('amrinModalEnd').value,materi:$('amrinModalMateri').value,tempat:$('amrinModalPlace').value,keterangan:$('amrinModalNote').value};}
 function saveAmrinSchedule(){
   const pin=getAmrinPin();if(!pin)return;
-  const runner=gas.run.withSuccessHandler(r=>{alert(r.message);bootstrap.Modal.getOrCreateInstance($('amrinScheduleModal')).hide();$('amrinBatchRows').innerHTML='';toggleAmrinBatchMode(false);fetchAndRenderCalendar();}).withFailureHandler(e=>alert(e.message||'Gagal menyimpan jadwal.'));
-  if (amrinBatchMode) { try { runner.saveJadwalAmrinBatch(collectAmrinBatchPayload(pin)); } catch(e) { alert(e.message); } return; }
-  const p=schedulePayload(pin);if(!p.namaAcara){alert('Pilih nama acara.');return;}
+  const runner=gas.run.withSuccessHandler(r=>{showToast('Jadwal tersimpan',r.message||'Jadwal berhasil disimpan.','success',4200,true);bootstrap.Modal.getOrCreateInstance($('amrinScheduleModal')).hide();$('amrinBatchRows').innerHTML='';toggleAmrinBatchMode(false);fetchAndRenderCalendar();}).withFailureHandler(e=>showToast('Jadwal gagal disimpan',e.message||'Gagal menyimpan jadwal.','danger'));
+  if (amrinBatchMode) { try { runner.saveJadwalAmrinBatch(collectAmrinBatchPayload(pin)); } catch(e) { showToast('Jadwal belum lengkap',e.message,'warning'); } return; }
+  const p=schedulePayload(pin);if(!p.namaAcara){showToast('Form jadwal belum lengkap','Pilih nama acara terlebih dahulu.','warning');return;}
   const id=$('amrinModalScheduleId').value;
   if(id) runner.updateJadwalAmrin({...p,id}); else runner.saveJadwalAmrin(p);
 }
@@ -1236,13 +1238,13 @@ function editAmrinSchedule(id){
   $('amrinModalLevel').value=e.tingkatKegiatan;updateAmrinModalEvents();
   if(e.tingkatKegiatan==='Desa'){$('amrinModalKind').value=e.jenisKegiatan;populateAmrinModalNames();}
   $('amrinModalEvent').value=e.namaAcara;$('amrinModalStart').value=e.waktuMulai||'';$('amrinModalEnd').value=e.waktuSelesai||'';$('amrinModalMateri').value=e.materi||'';$('amrinModalNote').value=e.keterangan||'';
-  $('amrinModalPlace').value=e.tempat||'';$('amrinFormHeading').textContent='Edit Jadwal';$('amrinModalTitle').textContent='Ubah Jadwal '+e.tanggal;
+  $('amrinModalPlace').value=e.tempat||'';$('amrinFormHeading').innerHTML='<i class="bi bi-pencil-square"></i> Edit Jadwal';$('amrinModalTitle').textContent='Ubah Jadwal '+e.tanggal;
   $('amrinSaveButton').textContent='Simpan Perubahan';$('amrinCancelEdit').style.display='inline-block';refreshAmrinSuggestions();
   $('amrinExistingEvents').scrollIntoView({behavior:'smooth',block:'nearest'});
 }
 function deleteAmrinSchedule(id){
   if(!confirm('Yakin ingin menghapus jadwal ini?'))return;const pin=getAmrinPin();if(!pin)return;
-  gas.run.withSuccessHandler(r=>{alert(r.message);fetchAndRenderCalendar();bootstrap.Modal.getOrCreateInstance($('amrinScheduleModal')).hide();}).withFailureHandler(e=>alert(e.message||'Gagal menghapus jadwal.')).deleteJadwalAmrin({id,wilayah:amrinUnlockedRegion,pin});
+  gas.run.withSuccessHandler(r=>{showToast('Jadwal dihapus',r.message||'Jadwal berhasil dihapus.','success',4200,true);fetchAndRenderCalendar();bootstrap.Modal.getOrCreateInstance($('amrinScheduleModal')).hide();}).withFailureHandler(e=>showToast('Jadwal gagal dihapus',e.message||'Gagal menghapus jadwal.','danger')).deleteJadwalAmrin({id,wilayah:amrinUnlockedRegion,pin});
 }
 
 window.addEventListener('click', () => { if (token() && !expired()) touch(); });
@@ -1250,6 +1252,8 @@ window.addEventListener('keydown', () => { if (token() && !expired()) touch(); }
 window.addEventListener('pagehide', () => { /* Sesi disimpan per token; tidak logout otomatis saat tab berpindah/ditutup. */ });
 
 document.addEventListener('DOMContentLoaded', () => {
+  updateNotificationBadge();
+  window.addEventListener('storage', e => { if(e.key===NOTIFICATION_KEY) updateNotificationBadge(); });
   if ($('makeupDate')) $('makeupDate').value = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Jakarta' });
   if ($('makeupTime')) $('makeupTime').value = new Date().toLocaleTimeString('en-GB', { timeZone: 'Asia/Jakarta', hour: '2-digit', minute: '2-digit' });
 updateDashDateInput();
