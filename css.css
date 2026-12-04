@@ -193,3 +193,34 @@ textarea.form-control{min-height:100px;}
 @media (prefers-reduced-motion:reduce){
   *,*::before,*::after{scroll-behavior:auto!important;transition:none!important;animation-duration:.01ms!important;animation-iteration-count:1!important;}
 }
+
+
+/* Notifikasi akses menu ditampilkan tepat di bawah panel login dan selebar panel. */
+.header-login-card .header-access-message{
+  display:block;
+  width:100%;
+  max-width:100%;
+  box-sizing:border-box;
+  margin:8px 0 0;
+  padding:10px 12px;
+  border:1px solid #e2b93d;
+  border-left:4px solid #c58b00;
+  border-radius:10px;
+  background:#fff3cd;
+  color:#664d03;
+  font-size:12px;
+  line-height:1.45;
+  overflow-wrap:anywhere;
+  text-align:left;
+}
+@keyframes headerNoticeBlink{
+  0%,100%{opacity:1;box-shadow:0 0 0 0 rgba(222,170,28,0);}
+  25%,75%{opacity:.55;box-shadow:0 0 0 4px rgba(222,170,28,.22);}
+  50%{opacity:1;}
+}
+.header-login-card .header-access-message.notification-flash{
+  animation:headerNoticeBlink .7s ease-in-out 3;
+}
+@media(prefers-reduced-motion:reduce){
+  .header-login-card .header-access-message.notification-flash{animation:none;outline:2px solid #c58b00;}
+}
