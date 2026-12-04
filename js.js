@@ -852,7 +852,34 @@ $('izinCara').value = '';
 }
 
 function renderRows(id, rows, key) { const b = $(id); b.innerHTML = ''; (rows || []).forEach(x => { const tr = document.createElement('tr'); [x[key], x.total, x.hadir, x.izin, x.sakit, x.tanpaKeterangan, x.persentase + '%'].forEach(v => { const td = document.createElement('td'); td.textContent = v; tr.appendChild(td); }); b.appendChild(tr); }); }
-function loadDashboard() { gas.run.withSuccessHandler(d => { $('dashboardDate').textContent = 'Tanggal: ' + d.tanggal; $('mTotal').textContent = d.totalJamaah; $('mHadir').textContent = d.totalHadir; $('mIzin').textContent = d.totalIzin; $('mSakit').textContent = d.totalSakit; if ($('mAcaraBerjalan')) $('mAcaraBerjalan').textContent = d.jumlahAcaraBerjalan || 0; if ($('mTepatWaktu')) $('mTepatWaktu').textContent = d.totalHadirTepatWaktu || 0; if ($('mTerlambat')) $('mTerlambat').textContent = d.totalHadirTerlambat || 0; renderRows('jenjangTable', d.jenjang, 'jenjang'); renderRows('groupTable', d.kelompok, 'kelompok'); }).withFailureHandler(e => alert(e.message)).getDashboard(); }
+function loadDashboard() {
+  const notice = $('dashboardMessage');
+  if (notice) { notice.style.display = 'none'; notice.textContent = ''; }
+  gas.run.withSuccessHandler(d => {
+    if (!d || typeof d !== 'object') {
+      if (notice) { notice.textContent = 'Data dashboard tidak dapat dibaca. Silakan coba Refresh.'; notice.style.display = 'block'; }
+      return;
+    }
+    $('dashboardDate').textContent = 'Tanggal: ' + (d.tanggal || '-');
+    $('mTotal').textContent = d.totalJamaah ?? 0;
+    $('mHadir').textContent = d.totalHadir ?? 0;
+    $('mIzin').textContent = d.totalIzin ?? 0;
+    $('mSakit').textContent = d.totalSakit ?? 0;
+    if ($('mAcaraBerjalan')) $('mAcaraBerjalan').textContent = d.jumlahAcaraBerjalan || 0;
+    if ($('mTepatWaktu')) $('mTepatWaktu').textContent = d.totalHadirTepatWaktu || 0;
+    if ($('mTerlambat')) $('mTerlambat').textContent = d.totalHadirTerlambat || 0;
+    renderRows('jenjangTable', d.jenjang, 'jenjang');
+    renderRows('groupTable', d.kelompok, 'kelompok');
+  }).withFailureHandler(e => {
+    const message = e && e.message ? e.message : 'Gagal memuat Dashboard & Rekap.';
+    if (notice) {
+      notice.textContent = message;
+      notice.style.display = 'block';
+    } else {
+      console.error('Dashboard:', message);
+    }
+  }).getDashboard({ token: token() });
+}
 
 function populateDashEventOptions(kindValue) {
 const n = $('dashEvent');
