@@ -857,7 +857,7 @@ $('izinCara').value = '';
 }
 
 function renderRows(id, rows, key) { const b = $(id); b.innerHTML = ''; (rows || []).forEach(x => { const tr = document.createElement('tr'); [x[key], x.total, x.hadir, x.izin, x.sakit, x.tanpaKeterangan, x.persentase + '%'].forEach(v => { const td = document.createElement('td'); td.textContent = v; tr.appendChild(td); }); b.appendChild(tr); }); }
-function loadDashboard() { gas.run.withSuccessHandler(d => { $('dashboardDate').textContent = 'Tanggal: ' + d.tanggal; $('mTotal').textContent = d.totalJamaah; $('mHadir').textContent = d.totalHadir; $('mIzin').textContent = d.totalIzin; $('mSakit').textContent = d.totalSakit; if ($('mAcaraBerjalan')) $('mAcaraBerjalan').textContent = d.jumlahAcaraBerjalan || 0; if ($('mTepatWaktu')) $('mTepatWaktu').textContent = d.totalHadirTepatWaktu || 0; if ($('mTerlambat')) $('mTerlambat').textContent = d.totalHadirTerlambat || 0; renderRows('jenjangTable', d.jenjang, 'jenjang'); renderRows('groupTable', d.kelompok, 'kelompok'); }).withFailureHandler(e => alert(e.message)).getDashboard(); }
+function loadDashboard() { gas.run.withSuccessHandler(d => { $('dashboardDate').textContent = 'Tanggal: ' + d.tanggal; $('mTotal').textContent = d.totalJamaah; $('mHadir').textContent = d.totalHadir; $('mIzin').textContent = d.totalIzin; $('mSakit').textContent = d.totalSakit; if ($('mAcaraBerjalan')) $('mAcaraBerjalan').textContent = d.jumlahAcaraBerjalan || 0; if ($('mTepatWaktu')) $('mTepatWaktu').textContent = d.totalHadirTepatWaktu || 0; if ($('mTerlambat')) $('mTerlambat').textContent = d.totalHadirTerlambat || 0; renderRows('jenjangTable', d.jenjang, 'jenjang'); renderRows('groupTable', d.kelompok, 'kelompok'); }).withFailureHandler(e => alert(e.message)).getDashboard({ token: token() }); }
 
 function populateDashEventOptions(kindValue) {
 const n = $('dashEvent');
@@ -922,7 +922,7 @@ function loadEventDashboard() {
   if (!level || !eventName) { msg('eventDashboardResult', 'Pilih tingkat dan acara terlebih dahulu.', false); return; }
   if (!nilaiTanggal) { msg('eventDashboardResult', 'Pilih periode rekap terlebih dahulu.', false); return; }
   hide('eventDashboardResult');
-  const p = { tingkatKegiatan: level, jenisKegiatan: kind, namaAcara: eventName, modeTanggal, nilaiTanggal };
+  const p = { token: token(), tingkatKegiatan: level, jenisKegiatan: kind, namaAcara: eventName, modeTanggal, nilaiTanggal };
   gas.run.withSuccessHandler(d => {
     const el = $('eventDashboardResult');
     el.style.display = 'block';
@@ -1039,7 +1039,7 @@ let h = '<b>' + esc(r.peserta.nama) + ' (' + esc(r.peserta.id) + ')</b><p>Hadir:
 r.riwayat.forEach(x => h += '<tr><td>' + esc(x.tanggal) + '</td><td>' + esc(x.acara) + '</td><td>' + esc(x.status) + '</td><td>' + esc(x.waktu || '-') + '</td><td>' + esc(x.waktuInput || '-') + '</td><td>' + esc(x.jenisInput || 'Normal/Lama') + (x.alasanSusulan ? '<br><small>' + esc(x.alasanSusulan) + '</small>' : '') + '</td><td>' + esc(x.ketepatanWaktu || '-') + '</td><td>' + esc(x.keterangan) + '</td></tr>');
 h += '</tbody></table></div>';
 $('personalRecapResult').innerHTML = h;
-}).withFailureHandler(e => msg('personalRecapResult', e.message, false)).getPersonalAttendance(type, person.id);
+}).withFailureHandler(e => msg('personalRecapResult', e.message, false)).getPersonalAttendance(type, person.id, token());
 }
 
 
