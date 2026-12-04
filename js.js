@@ -18,7 +18,12 @@ const gas = (() => {
     if (typeof success === 'function' || typeof failure === 'function') {
       request.then(value => { if (typeof success === 'function') success(value); })
         .catch(error => {
-          if (typeof failure === 'function') failure({ message: error.message || String(error) });
+          const errorMessage = error.message || String(error);
+          // Jika akun petugas digantikan login dari perangkat lain, kunci tampilan lokal juga.
+          if (errorMessage.includes('Akun ini sudah digunakan untuk login di perangkat lain.') && typeof lockStaffSession === 'function') {
+            lockStaffSession(errorMessage, false);
+          }
+          if (typeof failure === 'function') failure({ message: errorMessage });
           else console.error(error);
         });
     } else {
