@@ -1269,7 +1269,7 @@ function loadEventDashboard() {
         if(level==='Kelompok' && s.wilayah!==x.kelompok) return '<td><span class="dash-status status-dash" title="Bukan kelompok peserta ini">—</span></td>';
         const item=map[s.tanggal+'|'+s.wilayah]||{};
         const status=item.status||'Tanpa Keterangan';
-        let code='T', label='Tidak Hadir', cls='status-T';
+        let code='TK', label='Tanpa Keterangan', cls='status-T';
         if(status==='Hadir') { code='H'; label=item.ketepatanWaktu||'On Time'; cls=label==='Terlambat'?'status-TK':'status-H'; }
         else if(status==='Izin') { code='I'; label='Izin'; cls='status-I'; }
         else if(status==='Sakit') { code='S'; label='Sakit'; cls='status-S'; }
@@ -1336,7 +1336,7 @@ function buildDetailedReportHTML() {
         if(item.status==='Hadir')return '<td>H — '+e(item.ketepatanWaktu||'On Time')+(item.waktuHadir?'<br>'+e(item.waktuHadir):'')+'</td>';
         if(item.status==='Izin')return '<td>I — Izin</td>';
         if(item.status==='Sakit')return '<td>S — Sakit</td>';
-        return '<td>T — Tidak Hadir</td>';
+        return '<td>TK — Tanpa Keterangan</td>';
       }).join('');
       html+='<tr><td>'+(index+1)+'</td><td>'+e(person.gender)+'</td><td>'+e(person.nama)+'</td><td>'+e(person.kelompok)+'</td>'+cells+'<td>'+person.hadir+'</td><td>'+person.persentaseHadir+'%</td></tr>';
     });
@@ -1379,7 +1379,7 @@ function downloadDetailedRecapExcel(){
         if(item.status==='Hadir')return 'H • '+(item.ketepatanWaktu||'On Time')+(item.waktuHadir?'\n'+item.waktuHadir:'');
         if(item.status==='Izin')return 'I';
         if(item.status==='Sakit')return 'S';
-        return 'T';
+        return 'TK';
       });
       matrix.push([index+1,person.gender,person.id,person.nama,person.kelompok,...cells,person.hadir,person.inTime||0,person.onTime||0,person.hadirTerlambat,person.izin,person.sakit,person.tk,person.persentaseHadir/100]);
     });
