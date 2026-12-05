@@ -322,3 +322,55 @@ textarea.form-control{min-height:100px;}
 body:has(#tabDashboard.active) .menu-heading,body:has(#tabDashboard.active) #mainTabs{display:none!important}
 @media(max-width:900px){.dash-shell{grid-template-columns:1fr}.dash-sidebar{min-height:0}.dash-brand{display:flex;align-items:center;gap:10px;text-align:left;padding:10px 14px}.dash-brand img{width:42px;height:42px;margin:0}.dash-brand span{margin:0}.dash-side-nav{display:flex;overflow-x:auto;padding:8px;gap:6px}.dash-side-nav button{width:auto;white-space:nowrap;flex:0 0 auto;padding:9px 11px}.dash-sidebar-bottom{display:none}}
 @media(max-width:650px){.dash-brand strong{font-size:13px}.dash-brand span{font-size:9px}.dash-side-nav button{font-size:10px}.dash-shell{gap:10px}}
+
+
+/* Penyempurnaan HADIRKUTERTIB: filter kelompok, grafik, dan responsivitas */
+.dash-filter-grid{grid-template-columns:repeat(3,minmax(0,1fr)) minmax(190px,1.15fr) minmax(155px,.8fr);}
+.dash-chart-panel{margin:0 0 15px;scroll-margin-top:16px;}
+.dash-chart-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px;}
+.dash-chart-grid h6,.dash-session-chart h6{font-size:12px;font-weight:800;color:#254a38;margin:0 0 13px;}
+.dash-chart-row{margin:0 0 13px;}
+.dash-chart-label{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-bottom:6px;font-size:11px;color:#435c4d;}
+.dash-chart-label strong{color:#203e2f;white-space:nowrap;}
+.dash-chart-label small{font-weight:500;color:#718076;}
+.dash-chart-track{height:10px;background:#edf1ed;border-radius:20px;overflow:hidden;}
+.dash-chart-track span{display:block;height:100%;border-radius:20px;background:#16804d;min-width:0;}
+.dash-session-chart{border-top:1px solid #e7eee7;margin-top:17px;padding-top:15px;}
+.dash-session-chart-row{display:grid;grid-template-columns:minmax(105px,170px) minmax(70px,1fr) 58px;gap:10px;align-items:center;margin:9px 0;font-size:10px;}
+.dash-session-chart-row>div:first-child{display:flex;flex-direction:column;min-width:0;}
+.dash-session-chart-row small{color:#77867d;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.dash-session-chart-row strong{text-align:right;color:#254a38;}
+.dash-session-chart-row .dash-chart-track{height:9px;}
+.dash-side-nav button:last-child{border:1px solid #ffffff25;}
+@media(min-width:1200px){.menu-grid{grid-template-columns:repeat(6,minmax(0,1fr));}}
+@media(max-width:1100px){.dash-filter-grid{grid-template-columns:repeat(2,minmax(0,1fr));}.dash-filter-submit{grid-column:span 2;}}
+@media(max-width:900px){.menu-grid{grid-template-columns:repeat(3,minmax(0,1fr));}.dash-filter-grid{grid-template-columns:repeat(2,minmax(0,1fr));}}
+@media(max-width:650px){.dash-filter-grid{grid-template-columns:minmax(0,1fr);}.dash-filter-submit{grid-column:auto;}.dash-chart-grid{grid-template-columns:minmax(0,1fr);gap:18px;}.dash-session-chart-row{grid-template-columns:92px minmax(55px,1fr) 48px;gap:7px;}.dash-chart-label{font-size:10px;}.dash-chart-label strong{font-size:10px;}.dash-chart-panel .dash-panel-body{padding:12px 10px;}}
+@media(max-width:420px){.dash-kpi{align-items:flex-start;}.dash-kpi-value{font-size:20px;}.dash-kpi-note{font-size:9px;}.dash-page-head h2{font-size:22px;}.dash-head-actions .btn{font-size:11px;padding:7px 9px;}}
+
+/* Penyempurnaan HADIRKUTERTIB: filter kelompok, grafik, dan responsivitas */
+.dash-filter-grid{grid-template-columns:repeat(5,minmax(0,1fr)) 155px;}
+.dash-chart-panel{margin:0 0 15px;scroll-margin-top:16px;}
+.dash-chart-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px;}
+.dash-chart-grid h6,.dash-session-chart h6{font-size:12px;font-weight:800;color:#254a38;margin:0 0 13px;}
+.dash-chart-row{margin:0 0 13px;}
+.dash-chart-label{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-bottom:6px;font-size:11px;color:#435c4d;}
+.dash-chart-label strong{color:#203e2f;white-space:nowrap;}
+.dash-chart-label small{font-weight:500;color:#718076;}
+.dash-chart-track{height:10px;background:#edf1ed;border-radius:20px;overflow:hidden;}
+.dash-chart-track span{display:block;height:100%;border-radius:20px;background:#16804d;min-width:0;}
+.dash-session-chart{border-top:1px solid #e7eee7;margin-top:17px;padding-top:15px;}
+.dash-session-chart-row{display:grid;grid-template-columns:minmax(105px,170px) minmax(70px,1fr) 58px;gap:10px;align-items:center;margin:9px 0;font-size:10px;}
+.dash-session-chart-row>div:first-child{display:flex;flex-direction:column;min-width:0;}
+.dash-session-chart-row small{color:#77867d;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.dash-session-chart-row strong{text-align:right;color:#254a38;}
+.dash-session-chart-row .dash-chart-track{height:9px;}
+.dash-side-nav button:last-child{border:1px solid #ffffff25;}
+@media(min-width:1200px){.menu-grid{grid-template-columns:repeat(6,minmax(0,1fr));}}
+@media(max-width:1100px){.dash-filter-grid{grid-template-columns:repeat(2,minmax(0,1fr));}.dash-filter-submit{grid-column:span 2;}}
+@media(max-width:900px){.menu-grid{grid-template-columns:repeat(3,minmax(0,1fr));}.dash-filter-grid{grid-template-columns:repeat(2,minmax(0,1fr));}}
+@media(max-width:650px){.dash-filter-grid{grid-template-columns:minmax(0,1fr);}.dash-filter-submit{grid-column:auto;}.dash-chart-grid{grid-template-columns:minmax(0,1fr);gap:18px;}.dash-session-chart-row{grid-template-columns:92px minmax(55px,1fr) 48px;gap:7px;}.dash-chart-label{font-size:10px;}.dash-chart-label strong{font-size:10px;}.dash-chart-panel .dash-panel-body{padding:12px 10px;}}
+@media(max-width:420px){.dash-kpi{align-items:flex-start;}.dash-kpi-value{font-size:20px;}.dash-kpi-note{font-size:9px;}.dash-page-head h2{font-size:22px;}.dash-head-actions .btn{font-size:11px;padding:7px 9px;}}
+@media(max-height:520px) and (orientation:landscape) and (max-width:900px){.dash-brand{padding:7px 12px;}.dash-brand img{width:34px;height:34px;}.dash-side-nav{padding:5px 8px;}.dash-side-nav button{padding:7px 9px;}.dash-kpi{min-height:78px;}}
+@media(min-width:901px) and (max-width:1199px){.menu-grid{grid-template-columns:repeat(3,minmax(0,1fr));}}
+@media(max-width:600px){.menu-grid{grid-template-columns:repeat(2,minmax(0,1fr));}}

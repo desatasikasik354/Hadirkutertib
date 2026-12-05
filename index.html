@@ -66,6 +66,7 @@
   <li class="nav-item"><button class="nav-link" data-bs-toggle="pill" data-bs-target="#tabIzin"><i class="bi bi-calendar2-plus menu-icon"></i><span>Izin / Sakit</span><i class="bi bi-lock-fill menu-lock-slot" id="lockIzinMenu" aria-label="Terkunci" title="Menu terkunci"></i><b class="menu-arrow">›</b></button></li>
   <li class="nav-item"><button class="nav-link" data-bs-toggle="pill" data-bs-target="#tabJadwal"><i class="bi bi-calendar2-week menu-icon"></i><span>Jadwal Amrin Jami'</span><b class="menu-arrow">›</b></button></li>
   <li class="nav-item"><button class="nav-link" data-bs-toggle="pill" data-bs-target="#tabDashboard" onclick="loadDashboard()"><i class="bi bi-graph-up-arrow menu-icon"></i><span>Dashboard &amp; Rekap</span><b class="menu-arrow">›</b></button></li>
+  <li class="nav-item"><button class="nav-link" type="button" data-bs-toggle="pill" data-bs-target="#tabDashboard" onclick="loadDashboard(); setTimeout(scrollToAttendanceChart, 450)"><i class="bi bi-bar-chart-line-fill menu-icon"></i><span>Grafik Kehadiran</span><b class="menu-arrow">›</b></button></li>
  </ul>
 
 <div class="tab-content">
@@ -450,8 +451,9 @@ border-radius: 0 0 8px 8px;
         <button type="button" class="active" data-bs-toggle="pill" data-bs-target="#tabDashboard"><i class="bi bi-house-door-fill"></i> Dashboard &amp; Rekap</button>
         <button type="button" data-bs-toggle="pill" data-bs-target="#tabJadwal"><i class="bi bi-calendar-event"></i> Kelola Acara</button>
         <button type="button" data-bs-toggle="pill" data-bs-target="#tabPetugas"><i class="bi bi-people-fill"></i> Petugas Absensi</button>
-        <button type="button" data-bs-toggle="pill" data-bs-target="#tabAdminManagement"><i class="bi bi-person-gear"></i> Pengelolaan Petugas</button>
+        <button type="button" data-bs-toggle="pill" data-bs-target="#tabAdminManagement" onclick="if (!guardMenuAccess(event, 'admin')) return false; loadOfficerAccounts()"><i class="bi bi-person-gear"></i> Pengelolaan Petugas</button>
         <button type="button" data-bs-toggle="pill" data-bs-target="#tabIzin"><i class="bi bi-calendar2-check"></i> Izin / Sakit</button>
+        <button type="button" onclick="scrollToAttendanceChart()"><i class="bi bi-bar-chart-line-fill"></i> Grafik Kehadiran</button>
       </nav>
       <div class="dash-sidebar-bottom"><div><i class="bi bi-mosque"></i><span><b>Desa Indihiang</b><small>Pengajian 2026</small></span></div><small>Versi 1.0.0</small></div>
     </aside>
@@ -474,6 +476,7 @@ border-radius: 0 0 8px 8px;
       <div><label class="form-label field-bullet" for="dashLevel">Tingkat</label><select id="dashLevel" class="form-select" onchange="updateDashEvents()"><option value="Kelompok">Kelompok</option><option value="Desa">Desa</option></select></div>
       <div id="dashKindWrap" class="hidden"><label class="form-label field-bullet" for="dashKind">Jenis Kegiatan</label><select id="dashKind" class="form-select"></select></div>
       <div><label class="form-label field-bullet" for="dashEvent">Jenis Acara</label><select id="dashEvent" class="form-select"><option value="">Pilih acara</option></select></div>
+      <div id="dashGroupWrap" class="hidden"><label class="form-label field-bullet" for="dashGroup">Nama Kelompok</label><select id="dashGroup" class="form-select"><option value="">Memuat kelompok...</option></select></div>
       <div><label class="form-label field-bullet" for="dashDateMode">Periode</label><select id="dashDateMode" class="form-select" onchange="updateDashDateInput()"><option value="tanggal">Tanggal tertentu</option><option value="bulan" selected>Bulan tertentu</option><option value="tahun">Tahun tertentu</option><option value="rentang">Rentang tanggal</option></select><div id="dashDateInputWrap" class="mt-2"><input id="dashDateValue" type="month" class="form-control"></div></div>
       <div class="dash-filter-submit"><button type="button" class="btn btn-main w-100" onclick="loadEventDashboard()"><i class="bi bi-search"></i> Tampilkan</button></div>
     </div>
