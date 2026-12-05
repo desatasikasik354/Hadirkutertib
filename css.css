@@ -374,3 +374,44 @@ body:has(#tabDashboard.active) .menu-heading,body:has(#tabDashboard.active) #mai
 @media(max-height:520px) and (orientation:landscape) and (max-width:900px){.dash-brand{padding:7px 12px;}.dash-brand img{width:34px;height:34px;}.dash-side-nav{padding:5px 8px;}.dash-side-nav button{padding:7px 9px;}.dash-kpi{min-height:78px;}}
 @media(min-width:901px) and (max-width:1199px){.menu-grid{grid-template-columns:repeat(3,minmax(0,1fr));}}
 @media(max-width:600px){.menu-grid{grid-template-columns:repeat(2,minmax(0,1fr));}}
+
+
+/* Penyelarasan formulir dan teks panjang tanpa menumpuk komponen */
+.app-card .row > [class*="col-"], .dash-filter-grid > *, .graph-filter-grid > * { min-width: 0; }
+.form-control, .form-select { width: 100%; max-width: 100%; min-width: 0; box-sizing: border-box; }
+.form-label { display: block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hk-marquee-source { color: transparent !important; caret-color: currentColor; }
+.hk-marquee-source::placeholder { color: transparent !important; }
+.hk-field-marquee { position: absolute; z-index: 3; display: flex; align-items: center; overflow: hidden; white-space: nowrap; pointer-events: none; padding: 0; color: #263b31; }
+.hk-field-marquee > span { display: inline-block; white-space: nowrap; animation: hk-field-marquee var(--hk-duration, 10s) ease-in-out infinite alternate; }
+@keyframes hk-field-marquee { from { transform: translateX(0); } to { transform: translateX(calc(-1 * var(--hk-overflow, 0px))); } }
+
+/* Halaman Grafik Kehadiran mandiri */
+.graph-page-shell { min-width: 0; padding: 22px; background: #f5f8f4; border: 1px solid #dce6dc; border-radius: 18px; }
+.graph-page-head { margin-bottom: 16px; }
+.graph-filter-grid { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 13px; align-items: end; }
+.graph-filter-grid .form-control, .graph-filter-grid .form-select { min-height: 42px; }
+.graph-filter-submit { grid-column: 4; }
+.graph-chart-card { margin-top: 16px; padding: 18px; }
+.graph-chart-heading { display:flex; align-items:flex-start; justify-content:space-between; gap:12px; flex-wrap:wrap; }
+.graph-canvas-wrap { position:relative; width:100%; height: min(58vh, 480px); min-height:280px; margin-top:14px; }
+.graph-canvas-wrap canvas { width:100% !important; height:100% !important; }
+.graph-empty-state { position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:8px; text-align:center; color:#68796e; background:#fbfdfb; border:1px dashed #cbd9ce; border-radius:14px; }
+.graph-empty-state i { font-size:36px; color:#16804d; }
+.graph-empty-state strong { color:#254b39; }
+.graph-data-summary { margin-top:12px; padding:10px 12px; border-radius:10px; background:#f0f6f0; color:#486052; font-size:12px; }
+.dash-cell-time { display:block; max-width:145px; margin:3px auto 0; color:#6d7d73; font-size:9px; line-height:1.25; white-space:normal; }
+.dash-status.status-T { color:#d74b40; }
+.dash-status.status-TK { color:#d28b12; }
+.dash-table td { min-width:58px; }
+
+@media(max-width:900px) {
+  .graph-page-shell { padding:14px; }
+  .graph-filter-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .graph-filter-submit { grid-column:auto; }
+}
+@media(max-width:520px) {
+  .graph-filter-grid { grid-template-columns:1fr; }
+  .graph-canvas-wrap { height:340px; min-height:260px; }
+  .graph-chart-card { padding:12px; }
+}

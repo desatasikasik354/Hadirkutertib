@@ -51,6 +51,9 @@ let izinAccessType = INITIAL_PAGE === 'izin' ? 'link' : 'menu';
 let dashboardGroups = [];
 let dashboardGroupsLoaded = false;
 let dashboardGroupsLoading = false;
+let attendanceGraphChart = null;
+let lastGraphReport = null;
+let graphPageInitialized = false;
 
 // Variabel Pendukung Jadwal Amrin
 let currentCalDate = new Date();
@@ -77,6 +80,52 @@ function hideBanner() { const box=$('appAlertBanner');if(box)box.classList.add('
 function msg(id, text, ok) { const e = $(id); if (!e) return; e.style.display = 'block'; e.className = 'status-message alert ' + (ok ? 'alert-success' : 'alert-danger'); e.textContent = text; flashNotification(e); }
 function hide(id) { if($(id))$(id).style.display = 'none'; }
 function clock() { const d = new Date(); $('tanggalJamRealtime').textContent = d.toLocaleString('id-ID', { timeZone: 'Asia/Jakarta', dateStyle: 'full', timeStyle: 'medium' }) + ' WIB'; }
+function refreshFieldMarquee(control) {
+  if (!control || !control.matches('input:not([type=hidden]):not([type=date]):not([type=time]):not([type=number]), select')) return;
+  const parent = control.parentElement; if (!parent) return;
+  const old = parent.querySelector(':scope > .hk-field-marquee[data-for="' + control.id + '"]');
+  if (old) old.remove();
+  control.classList.remove('hk-marquee-source');
+  if (document.activeElement === control) return;
+  const value = control.tagName === 'SELECT' ? (control.selectedOptions[0]?.textContent || '') : (control.value || control.placeholder || '');
+  if (!value || control.clientWidth < 90) return;
+  const measure = document.createElement('span');
+  measure.style.cssText = 'position:absolute;visibility:hidden;white-space:nowrap;font:' + getComputedStyle(control).font + ';';
+  measure.textContent = value; document.body.appendChild(measure);
+  const textWidth = measure.getBoundingClientRect().width; measure.remove();
+  if (getComputedStyle(parent).position === 'static') parent.style.position = 'relative';
+  const leftPad = parseFloat(getComputedStyle(control).paddingLeft) || 12;
+  const rightPad = (parseFloat(getComputedStyle(control).paddingRight) || 12) + (control.tagName === 'SELECT' ? 26 : 8);
+  const available = control.clientWidth - leftPad - rightPad;
+  if (textWidth <= available + 2) return;
+  if (!control.id) control.id = 'hk-field-' + Math.random().toString(36).slice(2,9);
+  const marquee = document.createElement('span'); marquee.className = 'hk-field-marquee'; marquee.dataset.for = control.id;
+  marquee.style.left = (control.offsetLeft + leftPad) + 'px'; marquee.style.top = control.offsetTop + 'px';
+  marquee.style.width = Math.max(20, available) + 'px'; marquee.style.height = control.offsetHeight + 'px';
+  marquee.style.setProperty('--hk-overflow', Math.max(0, textWidth - available) + 'px');
+  marquee.style.setProperty('--hk-duration', Math.max(7, textWidth / 22) + 's');
+  const text = document.createElement('span'); text.textContent = value; marquee.appendChild(text);
+  parent.appendChild(marquee); control.classList.add('hk-marquee-source');
+  if (!control.dataset.hkMarqueeFocusBound) {
+    control.addEventListener('focus', () => { const active = control.parentElement?.querySelector(':scope > .hk-field-marquee[data-for="' + control.id + '"]'); if (active) active.remove(); control.classList.remove('hk-marquee-source'); });
+    control.dataset.hkMarqueeFocusBound = '1';
+  }
+}
+function initOverflowMarquees(root=document) {
+  const selector = 'input:not([type=hidden]):not([type=date]):not([type=time]):not([type=number]), select';
+  const controls = [];
+  if (root && root.matches && root.matches(selector)) controls.push(root);
+  if (root && root.querySelectorAll) controls.push(...root.querySelectorAll(selector));
+  controls.forEach(control => {
+    if (control.dataset.hkMarqueeReady) { refreshFieldMarquee(control); return; }
+    control.dataset.hkMarqueeReady = '1';
+    control.addEventListener('change', () => refreshFieldMarquee(control));
+    control.addEventListener('blur', () => refreshFieldMarquee(control));
+    control.addEventListener('input', () => refreshFieldMarquee(control));
+    refreshFieldMarquee(control);
+  });
+}
+
 function token() { return sessionStorage.getItem(KEY.TOKEN) || localStorage.getItem(KEY.TOKEN) || ''; }
 function expired() { const t = token(), last = +(sessionStorage.getItem(KEY.LAST) || localStorage.getItem(KEY.LAST) || 0); return !t || !last || Date.now() - last > TIMEOUT; }
 function touch() { if (!token()) return; const n = String(Date.now()); sessionStorage.setItem(KEY.LAST, n); localStorage.setItem(KEY.LAST, n); }
@@ -221,7 +270,7 @@ function setOfficerAccountActive(username, active) {
  gas.run.withSuccessHandler(r => { msg('accountMessage', r.message, true); loadOfficerAccounts(); }).withFailureHandler(e => msg('accountMessage', e.message, false)).setStaffAccountActive({ token: token(), username, active });
 }
 
-function loadEvents() { gas.run.withSuccessHandler(x => { events = x; updateEventKinds(); updateIzinKinds(); updateDashEvents(); }).withFailureHandler(e => msg('pinMessage', e.message, false)).getEventOptions(); }
+function loadEvents() { gas.run.withSuccessHandler(x => { events = x; updateEventKinds(); updateIzinKinds(); updateDashEvents(); updateGraphEvents(); if ($('tabGrafik')?.classList.contains('active')) loadGraphPage(); }).withFailureHandler(e => msg('pinMessage', e.message, false)).getEventOptions(); }
 
 function updateEventKinds() { if (!events) return; const level = $('eventLevel').value, wrap = $('eventKindWrap'), kind = $('eventKind'), name = $('eventName'); wrap.classList.toggle('hidden', level !== 'Desa'); kind.innerHTML = '<option value="">Pilih jenis kegiatan</option>'; name.innerHTML = '<option value="">Pilih nama acara</option>'; if (level === 'Kelompok') { Object.keys(events.kelompok.reduce((a, x) => (a[x] = 1, a), {})).forEach(x => name.add(new Option(x, x))); } else if (level === 'Desa') { events.desa.forEach(x => kind.add(new Option(x, x))); } eventContext = null; renderLock(); }
 function updateEventNames() { if (!events) return; const k = $('eventKind').value, n = $('eventName'); n.innerHTML = '<option value="">Pilih nama acara</option>'; Object.keys((events.desaAcara || {})[k] || {}).forEach(x => n.add(new Option(x, x))); eventContext = null; }
@@ -929,6 +978,15 @@ $('izinCara').value = '';
 }
 
 function renderRows(id, rows, key) { const b = $(id); b.innerHTML = ''; (rows || []).forEach(x => { const tr = document.createElement('tr'); [x[key], x.total, x.hadir, x.izin, x.sakit, x.tanpaKeterangan, x.persentase + '%'].forEach(v => { const td = document.createElement('td'); td.textContent = v; tr.appendChild(td); }); b.appendChild(tr); }); }
+function navigateToTab(target) {
+  const button = document.querySelector('#mainTabs button[data-bs-target="' + target + '"]');
+  if (button && window.bootstrap) bootstrap.Tab.getOrCreateInstance(button).show();
+  else {
+    const pane = $(String(target || '').replace(/^#/, ''));
+    if (pane) { document.querySelectorAll('.tab-content > .tab-pane').forEach(x => x.classList.remove('show', 'active')); pane.classList.add('show', 'active'); }
+  }
+}
+
 function loadDashboard() {
   const notice = $('dashboardMessage');
   if (notice) { notice.style.display = 'none'; notice.textContent = ''; }
@@ -985,22 +1043,19 @@ function loadDashboardGroups() {
   }).getJamaahList();
 }
 function renderDashboardGroups() {
-  const select = $('dashGroup');
-  if (!select) return;
-  const selected = select.value;
-  select.innerHTML = '<option value="">Pilih nama kelompok</option>';
-  dashboardGroups.forEach(group => select.add(new Option(group, group)));
-  if (dashboardGroups.includes(selected)) select.value = selected;
-  if (!dashboardGroups.length && dashboardGroupsLoaded) select.innerHTML = '<option value="">Belum ada data kelompok</option>';
+  ['dashGroup', 'graphGroup'].forEach(id => {
+    const select = $(id);
+    if (!select) return;
+    const selected = select.value;
+    select.innerHTML = '<option value="">Pilih nama kelompok</option>';
+    dashboardGroups.forEach(group => select.add(new Option(group, group)));
+    if (dashboardGroups.includes(selected)) select.value = selected;
+    if (!dashboardGroups.length && dashboardGroupsLoaded) select.innerHTML = '<option value="">Belum ada data kelompok</option>';
+  });
 }
 function scrollToAttendanceChart() {
-  const target = $('attendanceChartPanel');
-  if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
-  else {
-    const result = $('eventDashboardResult');
-    if (result) result.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    showToast('Grafik Kehadiran', 'Pilih acara dan periode, lalu tekan Tampilkan untuk membentuk grafik.', 'info', 4500);
-  }
+  navigateToTab('#tabGrafik');
+  loadGraphPage();
 }
 function updateDashEvents() {
 if (!events) return;
@@ -1036,6 +1091,9 @@ populateDashEventOptions(selectedKind);
 $('dashKind').addEventListener('change', () => {
 populateDashEventOptions($('dashKind').value);
 });
+if ($('graphKind')) $('graphKind').addEventListener('change', () => populateGraphEventOptions($('graphKind').value));
+if ($('graphType')) $('graphType').addEventListener('change', () => { if (lastGraphReport) renderAttendanceGraph(lastGraphReport); });
+if ($('graphMetric')) $('graphMetric').addEventListener('change', () => { if (lastGraphReport) renderAttendanceGraph(lastGraphReport); });
 
 function updateDashDateInput() {
   const mode = $('dashDateMode').value;
@@ -1050,6 +1108,118 @@ function updateDashDateInput() {
   const type = mode === 'bulan' ? 'month' : (mode === 'tahun' ? 'number' : 'date');
   const value = mode === 'bulan' ? `${today.getFullYear()}-${String(today.getMonth()+1).padStart(2,'0')}` : (mode === 'tahun' ? String(today.getFullYear()) : iso);
   wrap.innerHTML = `<label class="form-label field-bullet" for="dashDateValue">${label}</label><input id="dashDateValue" type="${type}" class="form-control" value="${value}" ${mode === 'tahun' ? 'min="2000" max="2100" step="1"' : ''}>`;
+}
+
+function updateGraphEvents() {
+  if (!events) return;
+  const level = $('graphLevel').value;
+  const kindWrap = $('graphKindWrap'), kind = $('graphKind'), name = $('graphEvent');
+  name.innerHTML = '';
+  $('graphGroupWrap').classList.toggle('hidden', level !== 'Kelompok');
+  if (level === 'Kelompok') {
+    kindWrap.classList.add('hidden'); kind.innerHTML = '';
+    (events.kelompok || []).forEach(x => name.add(new Option(x, x)));
+    loadDashboardGroups();
+  } else {
+    kindWrap.classList.remove('hidden');
+    const previous = kind.value; kind.innerHTML = '';
+    (events.desa || []).forEach(x => kind.add(new Option(x, x)));
+    const selected = previous && events.desaAcara && events.desaAcara[previous] ? previous : ((events.desa || [])[0] || '');
+    kind.value = selected;
+    populateGraphEventOptions(selected);
+  }
+}
+function populateGraphEventOptions(kindValue) {
+  const select = $('graphEvent'); if (!select || !events) return;
+  select.innerHTML = '';
+  const names = (events.desaAcara && events.desaAcara[kindValue]) || {};
+  Object.keys(names).forEach(name => select.add(new Option(name, name)));
+}
+function updateGraphDateInput() {
+  const mode = $('graphDateMode').value, wrap = $('graphDateInputWrap'), today = new Date();
+  const iso = `${today.getFullYear()}-${String(today.getMonth()+1).padStart(2,'0')}-${String(today.getDate()).padStart(2,'0')}`;
+  if (mode === 'rentang') {
+    wrap.innerHTML = `<div class="row g-2"><div class="col-6"><label class="form-label field-bullet">Tanggal Mulai</label><input id="graphDateStart" type="date" class="form-control" value="${iso}"></div><div class="col-6"><label class="form-label field-bullet">Tanggal Selesai</label><input id="graphDateEnd" type="date" class="form-control" value="${iso}"></div></div>`;
+    return;
+  }
+  const label = mode === 'bulan' ? 'Pilih Bulan' : (mode === 'tahun' ? 'Masukkan Tahun' : 'Pilih Tanggal');
+  const type = mode === 'bulan' ? 'month' : (mode === 'tahun' ? 'number' : 'date');
+  const value = mode === 'bulan' ? `${today.getFullYear()}-${String(today.getMonth()+1).padStart(2,'0')}` : (mode === 'tahun' ? String(today.getFullYear()) : iso);
+  wrap.innerHTML = `<label class="form-label field-bullet" for="graphDateValue">${label}</label><input id="graphDateValue" type="${type}" class="form-control" value="${value}" ${mode === 'tahun' ? 'min="2000" max="2100" step="1"' : ''}>`;
+}
+function loadGraphPage() {
+  if (!events) return;
+  if (!graphPageInitialized) { updateGraphEvents(); updateGraphDateInput(); graphPageInitialized = true; }
+  loadDashboardGroups();
+}
+function graphPeriodValues() {
+  const mode = $('graphDateMode').value;
+  if (mode === 'rentang') return {start:$('graphDateStart')?.value || '', end:$('graphDateEnd')?.value || ''};
+  const value = $('graphDateValue')?.value || '';
+  if (!value) return {start:'',end:''};
+  if (mode === 'tanggal') return {start:value,end:value};
+  if (mode === 'bulan') {
+    const [year,month] = value.split('-').map(Number), last = new Date(year,month,0);
+    return {start:value+'-01',end:`${last.getFullYear()}-${String(last.getMonth()+1).padStart(2,'0')}-${String(last.getDate()).padStart(2,'0')}`};
+  }
+  if (!/^\d{4}$/.test(value)) return {start:'',end:''};
+  return {start:value+'-01-01',end:value+'-12-31'};
+}
+function loadGraphData() {
+  const level = $('graphLevel').value, kind = level === 'Kelompok' ? 'Pengajian' : $('graphKind').value;
+  const eventName = $('graphEvent').value, period = graphPeriodValues();
+  const group = level === 'Kelompok' ? String($('graphGroup').value || '').trim() : '';
+  if (!eventName) { msg('graphMessage','Pilih nama acara terlebih dahulu.',false); return; }
+  if (level === 'Kelompok' && !group) { msg('graphMessage','Pilih nama kelompok terlebih dahulu.',false); return; }
+  if (!period.start || !period.end || period.start > period.end) { msg('graphMessage','Periode grafik tidak valid.',false); return; }
+  const p = {tingkatKegiatan:level,jenisKegiatan:kind,namaAcara:eventName,tanggalMulai:period.start,tanggalSelesai:period.end};
+  if (group) p.kelompok = group;
+  $('graphMessage').style.display = 'none';
+  $('graphEmptyState').innerHTML = '<span class="spinner-border spinner-border-sm"></span><strong>Menyusun grafik...</strong><span>Mengambil data rekap dari server.</span>';
+  $('graphEmptyState').classList.remove('hidden');
+  gas.run.withSuccessHandler(data => {
+    lastGraphReport = data;
+    $('graphEmptyState').classList.add('hidden');
+    renderAttendanceGraph(data);
+  }).withFailureHandler(error => {
+    $('graphEmptyState').classList.remove('hidden');
+    $('graphEmptyState').innerHTML = '<i class="bi bi-exclamation-circle"></i><strong>Grafik tidak dapat dimuat</strong><span>' + esc(error.message || 'Terjadi kesalahan saat mengambil data.') + '</span>';
+    msg('graphMessage',error.message || 'Gagal memuat grafik.',false);
+  }).getDetailedRecapReport(p);
+}
+function renderAttendanceGraph(data) {
+  if (!window.Chart) { msg('graphMessage','Pustaka diagram belum termuat. Periksa koneksi internet lalu muat ulang halaman.',false); return; }
+  const metric = $('graphMetric').value, type = $('graphType').value;
+  let labels = [], values = [], title = '', suffix = '';
+  if (metric === 'status') {
+    const s = data.totalStatus || {};
+    labels = ['In Time','On Time','Terlambat','Izin','Sakit','Tidak Hadir'];
+    values = [Number(s.inTime||0),Number(s.onTime||0),Number(s.hadirTerlambat||0),Number(s.izin||0),Number(s.sakit||0),Number(s.tk||0)];
+    title = 'Distribusi Status Kehadiran';
+  } else if (metric === 'gender' || metric === 'genderHadir') {
+    const rows = (data.ringkasanGender || []).filter(x => ['Laki-laki','Perempuan','Tidak diketahui'].includes(x.gender));
+    labels = rows.map(x => x.gender);
+    values = rows.map(x => Number(metric === 'genderHadir' ? (x.jumlah?.hadir||0) : (x.jumlahJamaah||0)));
+    title = metric === 'genderHadir' ? 'Jumlah Kehadiran Menurut Gender' : 'Jumlah Peserta Menurut Gender';
+  } else {
+    const rows = data.sesi || [];
+    labels = rows.map(x => (x.label || x.tanggal) + (x.wilayah ? ' • ' + x.wilayah : ''));
+    values = rows.map(x => Number(x.persentaseHadir||0));
+    title = 'Persentase Kehadiran per Pertemuan'; suffix = '%';
+  }
+  if (attendanceGraphChart) { attendanceGraphChart.destroy(); attendanceGraphChart = null; }
+  const ctx = $('attendanceGraphCanvas').getContext('2d');
+  const palette = ['#16804d','#2b7bc1','#d28b12','#d74b40','#8b65b5','#8b9690'];
+  const isCircular = type === 'pie' || type === 'doughnut';
+  attendanceGraphChart = new Chart(ctx, {
+    type,
+    data: {labels,datasets:[{label:title,data:values,backgroundColor:isCircular?palette:palette[0],borderColor:isCircular?'#ffffff':'#0b6842',borderWidth:isCircular?2:1,borderRadius:type==='bar'?7:0,tension:.3,fill:false,pointRadius:type==='line'?4:0}]},
+    options: {responsive:true,maintainAspectRatio:false,plugins:{legend:{display:isCircular,position:'bottom'},title:{display:false},tooltip:{callbacks:{label:context=>`${context.dataset.label}: ${Number(context.raw||0).toLocaleString('id-ID')}${suffix}`}}},scales:isCircular?{}:{y:{beginAtZero:true, ...(suffix==='%'?{max:100}:{})},x:{ticks:{autoSkip:false,maxRotation:45,minRotation:0}}}}
+  });
+  $('graphChartTitle').textContent = title;
+  $('graphChartSubtitle').textContent = `${data.namaAcara} • ${data.periodeLabel}${data.kelompok ? ' • '+data.kelompok : ''}`;
+  $('graphChartTypeLabel').textContent = ({bar:'Diagram Batang',line:'Diagram Garis',pie:'Diagram Lingkaran',doughnut:'Diagram Donat'})[type] || type;
+  $('graphDataSummary').textContent = 'Total peserta layak: ' + Number(data.totalJamaahTerdaftar||0).toLocaleString('id-ID') + ' • Jumlah pertemuan: ' + Number(data.jumlahSesi||0).toLocaleString('id-ID') + ' • Rata-rata kehadiran: ' + Number(data.rataRataKehadiranPerSesi||0).toLocaleString('id-ID') + '%';
 }
 
 let currentDetailedRecap = null;
@@ -1087,22 +1257,28 @@ function loadEventDashboard() {
       return `<div class="dash-gender-row ${male?'':'female'}"><div class="dash-gender-icon"><i class="bi ${male?'bi-person-fill':'bi-person-standing-dress'}"></i></div><div><div class="dash-gender-top"><span>${g.gender}</span><strong>${fmt(count)} orang (${pct(share)})</strong></div><div class="dash-progress"><span style="width:${Math.max(0,Math.min(100,share))}%"></span></div><div class="dash-gender-meta">Hadir: ${fmt(attend)} (${pct(rate)})</div></div></div>`;
     }).join('');
     const totalObligations=Number(d.totalKewajibanHadir||0);
-    const punctual=Number(st.hadirTepatWaktu||0), late=Number(st.hadirTerlambat||0);
-    const punctualPct=totalObligations?punctual/totalObligations*100:0, latePct=totalObligations?late/totalObligations*100:0;
+    const late=Number(st.hadirTerlambat||0);
+    const latePct=totalObligations?late/totalObligations*100:0;
+    const inTimeCount=Number(st.inTime||0), onTimeCount=Number(st.onTime||0);
+    const inTimePct=totalObligations?inTimeCount/totalObligations*100:0, onTimePct=totalObligations?onTimeCount/totalObligations*100:0;
     const sessions=d.sesi||[]; const people=d.peserta||[];
-    const sessionHeads=sessions.map(x=>`<th>${esc(x.tanggal||'-')}<br><small>${esc(x.wilayah||'')}</small></th>`).join('');
+    const sessionHeads=sessions.map(x=>`<th>${esc(x.label||x.tanggal||'-')}<br><small>${esc(x.tanggal||'-')}</small><br><small>${esc(x.wilayah||'')}</small></th>`).join('');
     const personRows=people.map((x,i)=>{
-      const map={};(x.statusSesi||[]).forEach(s=>{map[s.tanggal+'|'+s.wilayah]=s.status;});
+      const map={};(x.statusSesi||[]).forEach(s=>{map[s.tanggal+'|'+s.wilayah]=s;});
       const cells=sessions.map(s=>{
         if(level==='Kelompok' && s.wilayah!==x.kelompok) return '<td><span class="dash-status status-dash" title="Bukan kelompok peserta ini">—</span></td>';
-        const status=map[s.tanggal+'|'+s.wilayah]||'';
-        const code=status==='Hadir'?'H':status==='Izin'?'I':status==='Sakit'?'S':status==='Tanpa Keterangan'?'TK':status==='—'?'—':'TK';
-        const cls=code==='—'?'status-dash':'status-'+code;
-        return `<td><span class="dash-status ${cls}" title="${esc(status||'Tanpa Keterangan')}">${code}</span></td>`;
+        const item=map[s.tanggal+'|'+s.wilayah]||{};
+        const status=item.status||'Tanpa Keterangan';
+        let code='T', label='Tidak Hadir', cls='status-T';
+        if(status==='Hadir') { code='H'; label=item.ketepatanWaktu||'On Time'; cls=label==='Terlambat'?'status-TK':'status-H'; }
+        else if(status==='Izin') { code='I'; label='Izin'; cls='status-I'; }
+        else if(status==='Sakit') { code='S'; label='Sakit'; cls='status-S'; }
+        const detail=status==='Hadir' && item.waktuHadir ? `<small class="dash-cell-time">${esc(item.waktuHadir)}</small>` : '';
+        return `<td><span class="dash-status ${cls}" title="${esc(label)}">${code}${status==='Hadir'?' · '+esc(label):''}</span>${detail}</td>`;
       }).join('');
       return `<tr><td>${i+1}</td><td>${x.gender==='Laki-laki'?'L':x.gender==='Perempuan'?'P':'-'}</td><td class="name-cell">${esc(x.nama)}</td><td>${esc(x.kelompok||'-')}</td>${cells}<td>${fmt(x.hadir)}</td><td>${pct(x.persentaseHadir)}</td></tr>`;
     }).join('');
-    const summaryRows=[['Hadir Tepat Waktu',punctual,pct(punctualPct)],['Hadir Terlambat',late,pct(latePct)],['Izin',st.izin,pct(d.persentaseStatus?.izin)],['Sakit',st.sakit,pct(d.persentaseStatus?.sakit)],['Tanpa Keterangan',st.tk,pct(d.persentaseStatus?.tk)]];
+    const summaryRows=[['In Time',Number(st.inTime||0),pct(d.persentaseStatus?.inTime)],['On Time',Number(st.onTime||0),pct(d.persentaseStatus?.onTime)],['Terlambat',late,pct(d.persentaseStatus?.hadirTerlambat)],['Izin',st.izin,pct(d.persentaseStatus?.izin)],['Sakit',st.sakit,pct(d.persentaseStatus?.sakit)],['Tidak Hadir',st.tk,pct(d.persentaseStatus?.tk)]];
     const summaryHtml=summaryRows.map(x=>`<tr><td>${esc(x[0])}</td><td>${fmt(x[1])}</td><td>${x[2]}</td></tr>`).join('');
     const info=`<div class="dash-info-line"><span><i class="bi bi-calendar3 me-1"></i> Periode</span><strong>${esc(d.periodeLabel||'-')}</strong></div><div class="dash-info-line"><span><i class="bi bi-diagram-3 me-1"></i> Tingkat</span><strong>${esc(d.tingkat||'-')}</strong></div>${d.kelompok?`<div class="dash-info-line"><span><i class="bi bi-people me-1"></i> Nama Kelompok</span><strong>${esc(d.kelompok)}</strong></div>`:''}<div class="dash-info-line"><span><i class="bi bi-people me-1"></i> Peserta layak</span><strong>${fmt(eligible)}</strong></div><div class="dash-info-line"><span><i class="bi bi-calendar-check me-1"></i> Jumlah sesi</span><strong>${fmt(d.jumlahSesi)}</strong></div><div class="dash-info-line"><span><i class="bi bi-person-check me-1"></i> Jamaah aktif</span><strong>${fmt(d.jumlahAktif)}</strong></div><div class="dash-info-note"><i class="bi bi-info-circle-fill me-1"></i> Perhitungan kelayakan dan penyebut mengikuti data yang dikirim server.</div>`;
     const statusChartRows=[['Hadir',Number(st.hadir||0),'#16804d'],['Izin',Number(st.izin||0),'#2877ca'],['Sakit',Number(st.sakit||0),'#d28b12'],['Tanpa Keterangan',Number(st.tk||0),'#d74b40']];
@@ -1113,16 +1289,15 @@ function loadEventDashboard() {
     el.innerHTML=`<div class="dash-kpi-grid">
       <div class="dash-kpi"><div class="dash-kpi-icon"><i class="bi bi-people-fill"></i></div><div><div class="dash-kpi-value">${pct(overallPct)}</div><div class="dash-kpi-label">Persentase Hadir</div><div class="dash-kpi-note">${fmt(hadir)} dari ${fmt(totalObligations)} kewajiban</div></div></div>
       <div class="dash-kpi"><div class="dash-kpi-icon"><i class="bi bi-person-check-fill"></i></div><div><div class="dash-kpi-value">${fmt(eligible)}</div><div class="dash-kpi-label">Peserta Layak</div><div class="dash-kpi-note">${fmt(d.jumlahGender?.lakiLaki)} Laki-laki • ${fmt(d.jumlahGender?.perempuan)} Perempuan</div></div></div>
-      <div class="dash-kpi"><div class="dash-kpi-icon"><i class="bi bi-check-circle-fill"></i></div><div><div class="dash-kpi-value">${fmt(hadir)}</div><div class="dash-kpi-label">Total Hadir</div><div class="dash-kpi-note">${fmt(punctual)} Tepat Waktu • ${fmt(late)} Terlambat</div></div></div>
+      <div class="dash-kpi"><div class="dash-kpi-icon"><i class="bi bi-check-circle-fill"></i></div><div><div class="dash-kpi-value">${fmt(hadir)}</div><div class="dash-kpi-label">Total Hadir</div><div class="dash-kpi-note">${fmt(st.inTime||0)} In Time • ${fmt(st.onTime||0)} On Time • ${fmt(late)} Terlambat</div></div></div>
       <div class="dash-kpi"><div class="dash-kpi-icon"><i class="bi bi-x-circle-fill"></i></div><div><div class="dash-kpi-value">${fmt(absent)}</div><div class="dash-kpi-label">Tidak Hadir</div><div class="dash-kpi-note">${fmt(st.izin)} Izin • ${fmt(st.sakit)} Sakit • ${fmt(st.tk)} TK</div></div></div>
     </div>
-    ${chartHtml}
     <div class="dash-main-grid">
-      <section class="dash-panel"><div class="dash-panel-head"><i class="bi bi-list-ul"></i> Rincian Kehadiran Per Jamaah <span class="ms-auto small fw-normal">H • I • S • TK • —</span></div><div class="dash-panel-body"><div class="dash-table-wrap"><table class="dash-table"><thead><tr><th>No.</th><th>L/P</th><th>Nama Jamaah</th><th>Kelompok</th>${sessionHeads}<th>Hadir</th><th>%</th></tr></thead><tbody>${personRows||`<tr><td colspan="${6+sessions.length}" class="text-muted">Belum ada peserta yang memenuhi ketentuan.</td></tr>`}</tbody></table></div><div class="small text-muted mt-2">H = Hadir, I = Izin, S = Sakit, TK = Tanpa Keterangan, — = belum menjadi kewajiban (jika ditandai oleh server).</div></div></section>
+      <section class="dash-panel"><div class="dash-panel-head"><i class="bi bi-list-ul"></i> Rincian Kehadiran Per Jamaah <span class="ms-auto small fw-normal">H (In Time / On Time / Terlambat) • I • S • T • —</span></div><div class="dash-panel-body"><div class="dash-table-wrap"><table class="dash-table"><thead><tr><th>No.</th><th>L/P</th><th>Nama Jamaah</th><th>Kelompok</th>${sessionHeads}<th>Hadir</th><th>%</th></tr></thead><tbody>${personRows||`<tr><td colspan="${6+sessions.length}" class="text-muted">Belum ada peserta yang memenuhi ketentuan.</td></tr>`}</tbody></table></div><div class="small text-muted mt-2">H = Hadir (dengan ketepatan waktu), I = Izin, S = Sakit, T = Tidak Hadir, — = bukan sasaran kegiatan. Waktu pada sel menunjukkan tanggal lengkap dan jam hadir.</div></div></section>
       <section class="dash-panel"><div class="dash-panel-head"><i class="bi bi-people-fill"></i> Rekapitulasi Gender</div><div class="dash-panel-body">${genderHtml}<div class="dash-gender-row total"><div class="dash-gender-icon"><i class="bi bi-people-fill"></i></div><div><div class="dash-gender-top"><strong>Keseluruhan</strong><strong>${fmt(eligible)} orang (100%)</strong></div><div class="dash-progress"><span style="width:100%"></span></div><div class="dash-gender-meta">Hadir: ${fmt(hadir)} (${pct(overallPct)})</div></div></div></div></section>
     </div>
     <div class="dash-lower-grid">
-      <section class="dash-panel"><div class="dash-panel-head"><i class="bi bi-clock-history"></i> Ketepatan Waktu</div><div class="dash-panel-body"><div class="dash-donut-wrap"><div class="dash-donut" style="background:conic-gradient(#1687d8 0 ${Math.max(0,Math.min(100,punctualPct))}%,#ef9826 ${Math.max(0,Math.min(100,punctualPct))}% ${Math.max(0,Math.min(100,punctualPct+latePct))}%,#d7dfe5 ${Math.max(0,Math.min(100,punctualPct+latePct))}% 100%)"><strong>${pct(overallPct)}</strong></div><div class="dash-legend"><div><i style="background:#1687d8"></i>Tepat Waktu ${pct(punctualPct)} (${fmt(punctual)})</div><div><i style="background:#ef9826"></i>Terlambat ${pct(latePct)} (${fmt(late)})</div><div><i style="background:#d7dfe5"></i>Tidak Hadir ${pct(totalObligations?absent/totalObligations*100:0)} (${fmt(absent)})</div></div></div></div></section>
+      <section class="dash-panel"><div class="dash-panel-head"><i class="bi bi-clock-history"></i> Ketepatan Waktu</div><div class="dash-panel-body"><div class="dash-donut-wrap"><div class="dash-donut" style="background:conic-gradient(#1687d8 0 ${Math.max(0,Math.min(100,inTimePct))}%,#26a269 ${Math.max(0,Math.min(100,inTimePct))}% ${Math.max(0,Math.min(100,inTimePct+onTimePct))}%,#ef9826 ${Math.max(0,Math.min(100,inTimePct+onTimePct))}% ${Math.max(0,Math.min(100,inTimePct+onTimePct+latePct))}%,#d7dfe5 ${Math.max(0,Math.min(100,inTimePct+onTimePct+latePct))}% 100%)"><strong>${pct(overallPct)}</strong></div><div class="dash-legend"><div><i style="background:#1687d8"></i>In Time ${pct(inTimePct)} (${fmt(inTimeCount)})</div><div><i style="background:#26a269"></i>On Time ${pct(onTimePct)} (${fmt(onTimeCount)})</div><div><i style="background:#ef9826"></i>Terlambat ${pct(latePct)} (${fmt(late)})</div><div><i style="background:#d7dfe5"></i>Tidak Hadir ${pct(totalObligations?absent/totalObligations*100:0)} (${fmt(absent)})</div></div></div></div></section>
       <section class="dash-panel"><div class="dash-panel-head"><i class="bi bi-bar-chart-steps"></i> Rekapitulasi Kehadiran</div><div class="dash-panel-body"><div class="dash-table-wrap"><table class="dash-table dash-summary-table"><thead><tr><th>Keterangan</th><th>Jumlah</th><th>Persentase</th></tr></thead><tbody>${summaryHtml}<tr><td>Total Kewajiban</td><td>${fmt(totalObligations)}</td><td>100%</td></tr></tbody></table></div></div></section>
       <section class="dash-panel"><div class="dash-panel-head"><i class="bi bi-file-earmark-text"></i> Informasi Tambahan</div><div class="dash-panel-body">${info}</div></section>
     </div>`;
@@ -1147,10 +1322,27 @@ function buildDetailedReportHTML() {
   const d=currentDetailedRecap; if(!d)throw new Error('Tampilkan rekap acara terlebih dahulu.');
   const e= s=>esc(s==null?'':s); const genders=['Laki-laki','Perempuan','Tidak diketahui'];
   let html=`<div class="report-head"><h2>Laporan Rekapitulasi Kehadiran Jamaah — ${e(getRecapPeriodTitle(d))}</h2><h3>${e(d.namaAcara)} — ${e(d.jenis)}</h3><p>Tingkat: ${e(d.tingkat)}${d.kelompok?' | Kelompok: '+e(d.kelompok):''} | Periode: ${e(d.periodeLabel)} | Tanggal dokumen: ${e(d.tanggalUnduh)}</p><p>Materi/Kitab: ${e((d.materi||[]).join('; ')||'Tidak tercatat')}</p></div>`;
-  html+='<div class="summary-grid">'+[['Total Jamaah Terdaftar',d.totalJamaahTerdaftar],['Rata-rata Persentase Kehadiran per Sesi',d.rataRataKehadiranPerSesi+'%'],['Jumlah Jamaah Aktif/Sering Hadir',d.jumlahAktif],['Jumlah Sesi',d.jumlahSesi],['Jumlah Jadwal Amrin Jami’',d.jadwalTerdaftar],['Acara Terlaksana (ada peserta hadir)',d.jumlahTerlaksana],['Jadwal Belum Ada Peserta Hadir',d.jadwalTanpaCatatan],['Total Hadir',d.totalStatus.hadir],['Total Izin',d.totalStatus.izin],['Total Sakit',d.totalStatus.sakit],['Total TK',d.totalStatus.tk]].map(x=>'<div><b>'+e(x[0])+'</b><strong>'+e(x[1])+'</strong></div>').join('')+'</div>';
+  html+='<div class="summary-grid">'+[['Total Jamaah Terdaftar',d.totalJamaahTerdaftar],['Rata-rata Persentase Kehadiran per Sesi',d.rataRataKehadiranPerSesi+'%'],['Jumlah Jamaah Aktif/Sering Hadir',d.jumlahAktif],['Jumlah Sesi',d.jumlahSesi],['Jumlah Jadwal Amrin Jami’',d.jadwalTerdaftar],['Acara Terlaksana (ada peserta hadir)',d.jumlahTerlaksana],['Jadwal Belum Ada Peserta Hadir',d.jadwalTanpaCatatan],['Total In Time',d.totalStatus.inTime||0],['Total On Time',d.totalStatus.onTime||0],['Total Terlambat',d.totalStatus.hadirTerlambat||0],['Total Hadir',d.totalStatus.hadir],['Total Izin',d.totalStatus.izin],['Total Sakit',d.totalStatus.sakit],['Total Tidak Hadir',d.totalStatus.tk]].map(x=>'<div><b>'+e(x[0])+'</b><strong>'+e(x[1])+'</strong></div>').join('')+'</div>';
   html+='<h3>Rekap Menurut Jenis Kelamin</h3><table><thead><tr><th>Jenis Kelamin</th><th>Peserta Layak</th><th>% dari Peserta</th><th>Total Kewajiban</th><th>Hadir</th><th>% Hadir</th></tr></thead><tbody>'+(d.ringkasanGender||[]).map(g=>'<tr><td>'+e(g.gender)+'</td><td>'+e(g.jumlahJamaah)+'</td><td>'+e(g.persentaseJumlah)+'%</td><td>'+e(g.totalKewajibanHadir)+'</td><td>'+e(g.jumlah&&g.jumlah.hadir||0)+'</td><td>'+e(g.persentase&&g.persentase.hadir||0)+'%</td></tr>').join('')+'</tbody></table>';
-  html+='<h3>Intensitas Acara</h3><table><thead><tr><th>Tanggal</th><th>Wilayah/Kelompok</th><th>Materi</th><th>Sasaran</th><th>Hadir</th><th>% Hadir</th><th>Keterangan</th></tr></thead><tbody>'+(d.sesi||[]).map(x=>'<tr><td>'+e(x.tanggal)+'</td><td>'+e(x.wilayah)+'</td><td>'+e(x.materi||'-')+'</td><td>'+x.totalPeserta+'</td><td>'+x.hadir+'</td><td>'+x.persentaseHadir+'%</td><td>'+(x.tercatat?'Terlaksana: ada peserta hadir':'Belum ada peserta hadir')+'</td></tr>').join('')+'</tbody></table>';
-  genders.forEach(g=>{const people=(d.peserta||[]).filter(x=>x.gender===g);if(!people.length)return;html+='<h3>Daftar Jamaah '+e(g)+'</h3>';['Caberawit','APR/AR','Usman','Dewasa'].forEach(level=>{const rows=people.filter(x=>x.jenjang===level);if(!rows.length)return;html+='<h4>Jenjang '+e(level)+'</h4>';[...new Set(rows.map(x=>x.kelompok))].sort((a,b)=>a.localeCompare(b,'id')).forEach(group=>{const groupRows=rows.filter(x=>x.kelompok===group);html+='<h4>Kelompok '+e(group)+'</h4><table><thead><tr><th>No.</th><th>ID Jamaah</th><th>Nama</th><th>Hadir</th><th>Izin</th><th>Sakit</th><th>TK</th><th>% Hadir</th><th>Aktif</th></tr></thead><tbody>'+groupRows.map((x,i)=>'<tr><td>'+(i+1)+'</td><td>'+e(x.id)+'</td><td>'+e(x.nama)+'</td><td>'+x.hadir+'</td><td>'+x.izin+'</td><td>'+x.sakit+'</td><td>'+x.tk+'</td><td>'+x.persentaseHadir+'%</td><td>'+(x.aktif?'Ya':'Tidak')+'</td></tr>').join('')+'</tbody></table>';});});});
+  html+='<h3>Intensitas Acara</h3><table><thead><tr><th>Pertemuan</th><th>Tanggal</th><th>Waktu Mulai</th><th>Wilayah/Kelompok</th><th>Materi</th><th>Sasaran</th><th>Hadir</th><th>In Time</th><th>On Time</th><th>Terlambat</th><th>% Hadir</th><th>Keterangan</th></tr></thead><tbody>'+(d.sesi||[]).map(x=>'<tr><td>'+e(x.label||'-')+'</td><td>'+e(x.tanggal)+'</td><td>'+e(x.waktuMulai||'-')+'</td><td>'+e(x.wilayah)+'</td><td>'+e(x.materi||'-')+'</td><td>'+x.totalPeserta+'</td><td>'+x.hadir+'</td><td>'+(x.inTime||0)+'</td><td>'+(x.onTime||0)+'</td><td>'+x.hadirTerlambat+'</td><td>'+x.persentaseHadir+'%</td><td>'+(x.tercatat?'Terlaksana: ada peserta hadir':'Belum ada peserta hadir')+'</td></tr>').join('')+'</tbody></table>';
+  const matrixSessions=d.sesi||[];
+  if(matrixSessions.length){
+    html+='<h3>Rincian Kehadiran Jamaah per Pertemuan</h3><table style="font-size:7px"><thead><tr><th>No.</th><th>Jenis Kelamin</th><th>Nama Jamaah</th><th>Kelompok</th>'+matrixSessions.map(x=>'<th>'+e(x.label||x.tanggal)+'<br>'+e(x.tanggal)+'</th>').join('')+'<th>Hadir</th><th>% Hadir</th></tr></thead><tbody>';
+    (d.peserta||[]).forEach((person,index)=>{
+      const bySession={};(person.statusSesi||[]).forEach(x=>bySession[x.tanggal+'|'+x.wilayah]=x);
+      const cells=matrixSessions.map(session=>{
+        if(d.tingkat==='Kelompok' && session.wilayah!==person.kelompok)return '<td>—</td>';
+        const item=bySession[session.tanggal+'|'+session.wilayah]||{};
+        if(item.status==='Hadir')return '<td>H — '+e(item.ketepatanWaktu||'On Time')+(item.waktuHadir?'<br>'+e(item.waktuHadir):'')+'</td>';
+        if(item.status==='Izin')return '<td>I — Izin</td>';
+        if(item.status==='Sakit')return '<td>S — Sakit</td>';
+        return '<td>T — Tidak Hadir</td>';
+      }).join('');
+      html+='<tr><td>'+(index+1)+'</td><td>'+e(person.gender)+'</td><td>'+e(person.nama)+'</td><td>'+e(person.kelompok)+'</td>'+cells+'<td>'+person.hadir+'</td><td>'+person.persentaseHadir+'%</td></tr>';
+    });
+    html+='</tbody></table>';
+  }
+  genders.forEach(g=>{const people=(d.peserta||[]).filter(x=>x.gender===g);if(!people.length)return;html+='<h3>Daftar Jamaah '+e(g)+'</h3>';['Caberawit','APR/AR','Usman','Dewasa'].forEach(level=>{const rows=people.filter(x=>x.jenjang===level);if(!rows.length)return;html+='<h4>Jenjang '+e(level)+'</h4>';[...new Set(rows.map(x=>x.kelompok))].sort((a,b)=>a.localeCompare(b,'id')).forEach(group=>{const groupRows=rows.filter(x=>x.kelompok===group);html+='<h4>Kelompok '+e(group)+'</h4><table><thead><tr><th>No.</th><th>ID Jamaah</th><th>Nama</th><th>Hadir</th><th>In Time</th><th>On Time</th><th>Terlambat</th><th>Izin</th><th>Sakit</th><th>Tidak Hadir</th><th>% Hadir</th><th>Aktif</th></tr></thead><tbody>'+groupRows.map((x,i)=>'<tr><td>'+(i+1)+'</td><td>'+e(x.id)+'</td><td>'+e(x.nama)+'</td><td>'+x.hadir+'</td><td>'+(x.inTime||0)+'</td><td>'+(x.onTime||0)+'</td><td>'+x.hadirTerlambat+'</td><td>'+x.izin+'</td><td>'+x.sakit+'</td><td>'+x.tk+'</td><td>'+x.persentaseHadir+'%</td><td>'+(x.aktif?'Ya':'Tidak')+'</td></tr>').join('')+'</tbody></table>';});});});
   html+='<div class="signatures"><div>Mengetahui,<br><b>995 / 994</b><br><br><br><br>(_____________________)</div><div>Mubaligh,<br><br><br><br><br>(_____________________)</div></div>';
   return html;
 }
@@ -1168,16 +1360,33 @@ function autoFitExcelColumns(sheet, rows) {
 function downloadDetailedRecapExcel(){
   try{const d=currentDetailedRecap;if(!d)throw new Error('Tampilkan rekap acara terlebih dahulu.');if(!window.XLSX)throw new Error('Pustaka Excel belum termuat. Periksa koneksi internet lalu muat ulang halaman.');
     const wb=XLSX.utils.book_new();
-    const summary=[['LAPORAN REKAPITULASI KEHADIRAN JAMAAH — '+getRecapPeriodTitle(d)],['Nama Acara',d.namaAcara],['Kegiatan',d.jenis],['Tingkat',d.tingkat],...(d.kelompok?[['Nama Kelompok',d.kelompok]]:[]),['Periode',d.periodeLabel],['Tanggal Dokumen',d.tanggalUnduh],['Nama Kitab/Materi',(d.materi||[]).join('; ')||'Tidak tercatat'],[],['Ringkasan','Jumlah'],['Total Jamaah Terdaftar',d.totalJamaahTerdaftar],['Rata-rata Kehadiran per Sesi (%)',d.rataRataKehadiranPerSesi],['Jamaah Aktif/Sering Hadir',d.jumlahAktif],['Jumlah Sesi',d.jumlahSesi],['Jumlah Jadwal Amrin Jami’',d.jadwalTerdaftar],['Acara Terlaksana (ada peserta hadir)',d.jumlahTerlaksana],['Jadwal Belum Ada Peserta Hadir',d.jadwalTanpaCatatan],['Total Hadir',d.totalStatus.hadir],['Total Izin',d.totalStatus.izin],['Total Sakit',d.totalStatus.sakit],['Total TK',d.totalStatus.tk],[],['Rekap Gender','Peserta Layak','% Peserta','Kewajiban','Hadir','% Hadir'],...(d.ringkasanGender||[]).map(g=>[g.gender,g.jumlahJamaah,g.persentaseJumlah/100,g.totalKewajibanHadir,g.jumlah?.hadir||0,(g.persentase?.hadir||0)/100]),[],['Definisi Jamaah Aktif',d.definisiAktif]];
+    const summary=[['LAPORAN REKAPITULASI KEHADIRAN JAMAAH — '+getRecapPeriodTitle(d)],['Nama Acara',d.namaAcara],['Kegiatan',d.jenis],['Tingkat',d.tingkat],...(d.kelompok?[['Nama Kelompok',d.kelompok]]:[]),['Periode',d.periodeLabel],['Tanggal Dokumen',d.tanggalUnduh],['Nama Kitab/Materi',(d.materi||[]).join('; ')||'Tidak tercatat'],[],['Ringkasan','Jumlah'],['Total Jamaah Terdaftar',d.totalJamaahTerdaftar],['Rata-rata Kehadiran per Sesi (%)',d.rataRataKehadiranPerSesi],['Jamaah Aktif/Sering Hadir',d.jumlahAktif],['Jumlah Sesi',d.jumlahSesi],['Jumlah Jadwal Amrin Jami’',d.jadwalTerdaftar],['Acara Terlaksana (ada peserta hadir)',d.jumlahTerlaksana],['Jadwal Belum Ada Peserta Hadir',d.jadwalTanpaCatatan],['Total In Time',d.totalStatus.inTime||0],['Total On Time',d.totalStatus.onTime||0],['Total Terlambat',d.totalStatus.hadirTerlambat||0],['Total Hadir',d.totalStatus.hadir],['Total Izin',d.totalStatus.izin],['Total Sakit',d.totalStatus.sakit],['Total Tidak Hadir',d.totalStatus.tk],[],['Rekap Gender','Peserta Layak','% Peserta','Kewajiban','Hadir','% Hadir'],...(d.ringkasanGender||[]).map(g=>[g.gender,g.jumlahJamaah,g.persentaseJumlah/100,g.totalKewajibanHadir,g.jumlah?.hadir||0,(g.persentase?.hadir||0)/100]),[],['Definisi Jamaah Aktif',d.definisiAktif]];
     const ws0=XLSX.utils.aoa_to_sheet(summary);autoFitExcelColumns(ws0,summary);const genderHeaderRow=summary.findIndex(row=>row[0]==='Rekap Gender')+1;if(genderHeaderRow>0){for(let r=genderHeaderRow+1;r<=genderHeaderRow+3;r++){if(ws0['C'+r])ws0['C'+r].z='0.00%';if(ws0['F'+r])ws0['F'+r].z='0.00%';}}XLSX.utils.book_append_sheet(wb,ws0,'Ringkasan');
-    const sess=[['Tanggal','Wilayah/Kelompok','Materi','Peserta Sasaran','Hadir','Persentase Hadir','Status Catatan']];(d.sesi||[]).forEach(x=>sess.push([x.tanggal,x.wilayah,x.materi||'',x.totalPeserta,x.hadir,x.persentaseHadir/100,x.tercatat?'Ada catatan':'Belum ada catatan']));
-    const ws1=XLSX.utils.aoa_to_sheet(sess);autoFitExcelColumns(ws1,sess);if(sess.length>1)for(let r=2;r<=sess.length;r++)ws1['F'+r].z='0.00%';XLSX.utils.book_append_sheet(wb,ws1,'Intensitas Acara');
-    const detail=[['Gender','Jenjang','ID Jamaah','Nama Jamaah','Kelompok','Hadir','Izin','Sakit','TK','Total Catatan','% Hadir','Status Aktif']];(d.peserta||[]).forEach(x=>detail.push([x.gender,x.jenjang,x.id,x.nama,x.kelompok,x.hadir,x.izin,x.sakit,x.tk,{f:`SUM(F${detail.length+1}:I${detail.length+1})`},x.persentaseHadir/100,x.aktif?'Aktif':'Belum aktif']));
+    const sess=[['Nama Pertemuan','Tanggal','Waktu Mulai','Wilayah/Kelompok','Materi','Peserta Sasaran','Hadir','In Time','On Time','Terlambat','Persentase Hadir','Status Catatan']];(d.sesi||[]).forEach(x=>sess.push([x.label||'',x.tanggal,x.waktuMulai||'',x.wilayah,x.materi||'',x.totalPeserta,x.hadir,x.inTime||0,x.onTime||0,x.hadirTerlambat,x.persentaseHadir/100,x.tercatat?'Ada catatan':'Belum ada catatan']));
+    const ws1=XLSX.utils.aoa_to_sheet(sess);autoFitExcelColumns(ws1,sess);if(sess.length>1)for(let r=2;r<=sess.length;r++)ws1['K'+r].z='0.00%';XLSX.utils.book_append_sheet(wb,ws1,'Intensitas Acara');
+    const detail=[['Gender','Jenjang','ID Jamaah','Nama Jamaah','Kelompok','Hadir','In Time','On Time','Terlambat','Izin','Sakit','Tidak Hadir','Total Catatan','% Hadir','Status Aktif']];(d.peserta||[]).forEach(x=>detail.push([x.gender,x.jenjang,x.id,x.nama,x.kelompok,x.hadir,x.inTime||0,x.onTime||0,x.hadirTerlambat,x.izin,x.sakit,x.tk,{f:`SUM(F${detail.length+1},J${detail.length+1}:L${detail.length+1})`},x.persentaseHadir/100,x.aktif?'Aktif':'Belum aktif']));
     const ws2=XLSX.utils.aoa_to_sheet(detail);autoFitExcelColumns(ws2,detail);
-    if(detail.length>1){const last=detail.length;const totalRow=last+1;ws2['A'+totalRow]={v:'TOTAL',t:'s'};['F','G','H','I','J'].forEach(col=>ws2[col+totalRow]={f:`SUM(${col}2:${col}${last})`});ws2['K'+totalRow]={f:`IFERROR(SUM(F2:F${last})/SUM(J2:J${last}),0)`,z:'0.00%'};}
-    for(let r=2;r<=detail.length;r++)ws2['K'+r].z='0.00%';XLSX.utils.book_append_sheet(wb,ws2,'Rincian Peserta');
-    const groupRows=[['Kelompok','Total Jamaah','Hadir','Izin','Sakit','TK','Jamaah Aktif']];(d.ringkasanKelompok||[]).forEach(x=>groupRows.push([x.kelompok,x.total,x.hadir,x.izin,x.sakit,x.tk,x.aktif]));const ws3=XLSX.utils.aoa_to_sheet(groupRows);autoFitExcelColumns(ws3,groupRows);XLSX.utils.book_append_sheet(wb,ws3,'Rekap Kelompok');
-    const levelRows=[['Jenjang','Total Jamaah','Hadir','Izin','Sakit','TK','Jamaah Aktif']];(d.ringkasanJenjang||[]).forEach(x=>levelRows.push([x.jenjang,x.total,x.hadir,x.izin,x.sakit,x.tk,x.aktif]));const ws4=XLSX.utils.aoa_to_sheet(levelRows);autoFitExcelColumns(ws4,levelRows);XLSX.utils.book_append_sheet(wb,ws4,'Rekap Jenjang');
+    if(detail.length>1){const last=detail.length;const totalRow=last+1;ws2['A'+totalRow]={v:'TOTAL',t:'s'};['F','G','H','I','J','K','L','M'].forEach(col=>ws2[col+totalRow]={f:`SUM(${col}2:${col}${last})`});ws2['N'+totalRow]={f:`IFERROR(SUM(F2:F${last})/SUM(M2:M${last}),0)`,z:'0.00%'};}
+    for(let r=2;r<=detail.length;r++)ws2['N'+r].z='0.00%';XLSX.utils.book_append_sheet(wb,ws2,'Rincian Peserta');
+    const matrixSessions=d.sesi||[];
+    const matrixHeaders=['No.','Jenis Kelamin','ID Jamaah','Nama Jamaah','Kelompok',...matrixSessions.map(x=>(x.label||'Pertemuan')+' ('+x.tanggal+')'),'Total Hadir','In Time','On Time','Terlambat','Izin','Sakit','Tidak Hadir','% Hadir'];
+    const matrix=[matrixHeaders];
+    (d.peserta||[]).forEach((person,index)=>{
+      const bySession={};(person.statusSesi||[]).forEach(x=>bySession[x.tanggal+'|'+x.wilayah]=x);
+      const cells=matrixSessions.map(session=>{
+        if(d.tingkat==='Kelompok'&&session.wilayah!==person.kelompok)return '—';
+        const item=bySession[session.tanggal+'|'+session.wilayah]||{};
+        if(item.status==='Hadir')return 'H • '+(item.ketepatanWaktu||'On Time')+(item.waktuHadir?'\n'+item.waktuHadir:'');
+        if(item.status==='Izin')return 'I';
+        if(item.status==='Sakit')return 'S';
+        return 'T';
+      });
+      matrix.push([index+1,person.gender,person.id,person.nama,person.kelompok,...cells,person.hadir,person.inTime||0,person.onTime||0,person.hadirTerlambat,person.izin,person.sakit,person.tk,person.persentaseHadir/100]);
+    });
+    const wsMatrix=XLSX.utils.aoa_to_sheet(matrix);autoFitExcelColumns(wsMatrix,matrix);if(matrix.length>1){const matrixPctCol=XLSX.utils.encode_col(matrixHeaders.length-1);for(let r=2;r<=matrix.length;r++)if(wsMatrix[matrixPctCol+r])wsMatrix[matrixPctCol+r].z='0.00%';}
+    XLSX.utils.book_append_sheet(wb,wsMatrix,'Matriks Kehadiran');
+    const groupRows=[['Kelompok','Total Jamaah','Hadir','Izin','Sakit','Tidak Hadir','Jamaah Aktif']];(d.ringkasanKelompok||[]).forEach(x=>groupRows.push([x.kelompok,x.total,x.hadir,x.izin,x.sakit,x.tk,x.aktif]));const ws3=XLSX.utils.aoa_to_sheet(groupRows);autoFitExcelColumns(ws3,groupRows);XLSX.utils.book_append_sheet(wb,ws3,'Rekap Kelompok');
+    const levelRows=[['Jenjang','Total Jamaah','Hadir','Izin','Sakit','Tidak Hadir','Jamaah Aktif']];(d.ringkasanJenjang||[]).forEach(x=>levelRows.push([x.jenjang,x.total,x.hadir,x.izin,x.sakit,x.tk,x.aktif]));const ws4=XLSX.utils.aoa_to_sheet(levelRows);autoFitExcelColumns(ws4,levelRows);XLSX.utils.book_append_sheet(wb,ws4,'Rekap Jenjang');
     const filename='HADIRKUTERTIB-Rekap-'+String(d.namaAcara).replace(/[^a-z0-9]+/gi,'-')+'-'+d.tanggalMulai+'-'+d.tanggalSelesai+'.xlsx';XLSX.writeFile(wb,filename);if($('exportMessage'))$('exportMessage').textContent='File Excel berhasil dibuat dengan lebar kolom otomatis dan rumus total.';
   }catch(e){if($('exportMessage'))$('exportMessage').textContent=e.message;}
 }
@@ -1234,7 +1443,7 @@ const person = selectedRecapPerson || findIn(data, typed);
 if (!person) { msg('personalRecapResult', 'Ketik beberapa huruf lalu pilih peserta dari daftar saran.', false); return; }
 selectedRecapPerson = person;
 gas.run.withSuccessHandler(r => {
-let h = '<b>' + esc(r.peserta.nama) + ' (' + esc(r.peserta.id) + ')</b><p>Hadir: ' + r.totalHadir + ' | Izin: ' + r.totalIzin + ' | Sakit: ' + r.totalSakit + '</p><div class="table-responsive"><table class="table table-sm"><thead><tr><th>Tanggal</th><th>Acara</th><th>Status</th><th>Waktu Hadir</th><th>Waktu Input</th><th>Jenis Input / Alasan</th><th>Ketepatan Waktu</th><th>Keterangan</th></tr></thead><tbody>';
+let h = '<b>' + esc(r.peserta.nama) + ' (' + esc(r.peserta.id) + ')</b><p>Hadir: ' + r.totalHadir + ' | Izin: ' + r.totalIzin + ' | Sakit: ' + r.totalSakit + '</p><div class="table-responsive"><table class="table table-sm"><thead><tr><th>Tanggal</th><th>Acara</th><th>Status</th><th>Waktu Hadir (Tanggal &amp; Jam)</th><th>Waktu Input</th><th>Jenis Input / Alasan</th><th>Ketepatan Waktu</th><th>Keterangan</th></tr></thead><tbody>';
 r.riwayat.forEach(x => h += '<tr><td>' + esc(x.tanggal) + '</td><td>' + esc(x.acara) + '</td><td>' + esc(x.status) + '</td><td>' + esc(x.waktu || '-') + '</td><td>' + esc(x.waktuInput || '-') + '</td><td>' + esc(x.jenisInput || 'Normal/Lama') + (x.alasanSusulan ? '<br><small>' + esc(x.alasanSusulan) + '</small>' : '') + '</td><td>' + esc(x.ketepatanWaktu || '-') + '</td><td>' + esc(x.keterangan) + '</td></tr>');
 h += '</tbody></table></div>';
 $('personalRecapResult').innerHTML = h;
@@ -1490,6 +1699,10 @@ window.addEventListener('pagehide', () => { /* Sesi disimpan per token; tidak lo
 document.addEventListener('DOMContentLoaded', () => {
   updateNotificationBadge();
   updateExportColumns();
+  initOverflowMarquees();
+  const hkFormObserver = new MutationObserver(mutations => mutations.forEach(m => { if (m.target && m.target.nodeType === 1 && m.target.matches('input:not([type=hidden]):not([type=date]):not([type=time]):not([type=number]), select')) refreshFieldMarquee(m.target); m.addedNodes.forEach(node => { if (node.nodeType === 1) initOverflowMarquees(node); }); }));
+  hkFormObserver.observe(document.body, {childList:true,subtree:true});
+  window.addEventListener('resize', () => initOverflowMarquees());
   window.addEventListener('storage', e => { if(e.key===NOTIFICATION_KEY) updateNotificationBadge(); });
   if ($('makeupDate')) $('makeupDate').value = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Jakarta' });
   if ($('makeupTime')) $('makeupTime').value = new Date().toLocaleTimeString('en-GB', { timeZone: 'Asia/Jakarta', hour: '2-digit', minute: '2-digit' });
@@ -1510,6 +1723,7 @@ izinTabBtn.addEventListener('click', () => {
 }
 window.addEventListener('focus', () => checkIzinAccess());
 document.addEventListener('shown.bs.tab', event => { if (event.target && event.target.getAttribute('data-bs-target') === '#tabIzin') checkIzinAccess(); });
+document.addEventListener('shown.bs.tab', event => { if (event.target && event.target.getAttribute('data-bs-target') === '#tabGrafik') loadGraphPage(); });
 
 sessionTimer = setInterval(() => {
 if (token() && expired()) lockStaffSession('Sesi berakhir karena 10 menit tidak aktif.');

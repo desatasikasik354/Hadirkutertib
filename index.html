@@ -66,7 +66,7 @@
   <li class="nav-item"><button class="nav-link" data-bs-toggle="pill" data-bs-target="#tabIzin"><i class="bi bi-calendar2-plus menu-icon"></i><span>Izin / Sakit</span><i class="bi bi-lock-fill menu-lock-slot" id="lockIzinMenu" aria-label="Terkunci" title="Menu terkunci"></i><b class="menu-arrow">›</b></button></li>
   <li class="nav-item"><button class="nav-link" data-bs-toggle="pill" data-bs-target="#tabJadwal"><i class="bi bi-calendar2-week menu-icon"></i><span>Jadwal Amrin Jami'</span><b class="menu-arrow">›</b></button></li>
   <li class="nav-item"><button class="nav-link" data-bs-toggle="pill" data-bs-target="#tabDashboard" onclick="loadDashboard()"><i class="bi bi-graph-up-arrow menu-icon"></i><span>Dashboard &amp; Rekap</span><b class="menu-arrow">›</b></button></li>
-  <li class="nav-item"><button class="nav-link" type="button" data-bs-toggle="pill" data-bs-target="#tabDashboard" onclick="loadDashboard(); setTimeout(scrollToAttendanceChart, 450)"><i class="bi bi-bar-chart-line-fill menu-icon"></i><span>Grafik Kehadiran</span><b class="menu-arrow">›</b></button></li>
+  <li class="nav-item"><button class="nav-link" type="button" data-bs-toggle="pill" data-bs-target="#tabGrafik" onclick="loadGraphPage()"><i class="bi bi-bar-chart-line-fill menu-icon"></i><span>Grafik Kehadiran</span><b class="menu-arrow">›</b></button></li>
  </ul>
 
 <div class="tab-content">
@@ -448,12 +448,12 @@ border-radius: 0 0 8px 8px;
     <aside class="dash-sidebar">
       <div class="dash-brand"><img src="https://drive.google.com/thumbnail?id=1Si-X7uVze3rfZNkYGe9PuV8q71MfHPrK&sz=w500" alt="Logo HADIRKUTERTIB"><strong>HADIRKUTERTIB</strong><span>Tertib Hadir, 5 BAB Lancar</span></div>
       <nav class="dash-side-nav" aria-label="Navigasi aplikasi">
-        <button type="button" class="active" data-bs-toggle="pill" data-bs-target="#tabDashboard"><i class="bi bi-house-door-fill"></i> Dashboard &amp; Rekap</button>
-        <button type="button" data-bs-toggle="pill" data-bs-target="#tabJadwal"><i class="bi bi-calendar-event"></i> Kelola Acara</button>
-        <button type="button" data-bs-toggle="pill" data-bs-target="#tabPetugas"><i class="bi bi-people-fill"></i> Petugas Absensi</button>
-        <button type="button" data-bs-toggle="pill" data-bs-target="#tabAdminManagement" onclick="if (!guardMenuAccess(event, 'admin')) return false; loadOfficerAccounts()"><i class="bi bi-person-gear"></i> Pengelolaan Petugas</button>
-        <button type="button" data-bs-toggle="pill" data-bs-target="#tabIzin"><i class="bi bi-calendar2-check"></i> Izin / Sakit</button>
-        <button type="button" onclick="scrollToAttendanceChart()"><i class="bi bi-bar-chart-line-fill"></i> Grafik Kehadiran</button>
+        <button type="button" class="active" onclick="navigateToTab('#tabDashboard'); loadDashboard()"><i class="bi bi-house-door-fill"></i> Dashboard &amp; Rekap</button>
+        <button type="button" onclick="navigateToTab('#tabJadwal')"><i class="bi bi-calendar-event"></i> Kelola Acara</button>
+        <button type="button" onclick="navigateToTab('#tabPetugas')"><i class="bi bi-people-fill"></i> Petugas Absensi</button>
+        <button type="button" onclick="if (!guardMenuAccess(event, 'admin')) return false; navigateToTab('#tabAdminManagement'); loadOfficerAccounts()"><i class="bi bi-person-gear"></i> Pengelolaan Petugas</button>
+        <button type="button" onclick="navigateToTab('#tabIzin')"><i class="bi bi-calendar2-check"></i> Izin / Sakit</button>
+        <button type="button" onclick="navigateToTab('#tabGrafik'); loadGraphPage()"><i class="bi bi-bar-chart-line-fill"></i> Grafik Kehadiran</button>
       </nav>
       <div class="dash-sidebar-bottom"><div><i class="bi bi-mosque"></i><span><b>Desa Indihiang</b><small>Pengajian 2026</small></span></div><small>Versi 1.0.0</small></div>
     </aside>
@@ -497,6 +497,38 @@ border-radius: 0 0 8px 8px;
     <div class="form-text">Ketik beberapa huruf, lalu pilih nama dari daftar.</div><div id="personalRecapResult" class="mt-3"></div>
   </div>
   <div class="app-card" id="customExportCard"><div class="d-flex justify-content-between flex-wrap gap-2 align-items-center"><div><h6 class="fw-bold mb-1"><i class="bi bi-file-earmark-arrow-down"></i> Laporan Rekapitulasi</h6><div class="small text-muted" id="reportExportContext">Belum ada laporan yang dimuat.</div></div><div class="d-flex gap-2"><button type="button" class="btn btn-outline-danger btn-sm" onclick="downloadDetailedRecapPDF()"><i class="bi bi-file-pdf"></i> PDF</button><button type="button" class="btn btn-outline-success btn-sm" onclick="downloadDetailedRecapExcel()"><i class="bi bi-file-earmark-excel"></i> Excel</button></div></div><div id="exportMessage" class="small mt-2" aria-live="polite"></div></div>
+    </div>
+  </div>
+</section>
+
+<!-- HALAMAN GRAFIK KEHADIRAN TERPISAH -->
+<section class="tab-pane fade" id="tabGrafik">
+  <div class="graph-page-shell">
+    <div class="dash-page-head graph-page-head">
+      <div>
+        <div class="dash-eyebrow">HADIRKUTERTIB • DESA INDIHIANG</div>
+        <h2><i class="bi bi-bar-chart-line-fill"></i> Grafik Kehadiran</h2>
+        <p>Visualisasi kehadiran berdasarkan jadwal Amrin Jami' dan data rekap resmi.</p>
+      </div>
+      <div class="dash-head-actions"><button type="button" class="btn btn-outline-success" onclick="navigateToTab('#tabDashboard'); loadDashboard()"><i class="bi bi-arrow-left"></i> Kembali ke Dashboard</button></div>
+    </div>
+    <div id="graphMessage" class="status-message alert alert-danger mt-2" style="display:none" role="status" aria-live="polite"></div>
+    <div class="app-card dash-filter-card graph-filter-card">
+      <div class="graph-filter-grid">
+        <div><label class="form-label field-bullet" for="graphLevel">Tingkat</label><select id="graphLevel" class="form-select" onchange="updateGraphEvents()"><option value="Kelompok">Kelompok</option><option value="Desa">Desa</option></select></div>
+        <div id="graphKindWrap" class="hidden"><label class="form-label field-bullet" for="graphKind">Jenis Kegiatan</label><select id="graphKind" class="form-select"></select></div>
+        <div><label class="form-label field-bullet" for="graphEvent">Nama Acara</label><select id="graphEvent" class="form-select"><option value="">Pilih acara</option></select></div>
+        <div id="graphGroupWrap"><label class="form-label field-bullet" for="graphGroup">Nama Kelompok</label><select id="graphGroup" class="form-select"><option value="">Memuat kelompok...</option></select></div>
+        <div><label class="form-label field-bullet" for="graphDateMode">Periode</label><select id="graphDateMode" class="form-select" onchange="updateGraphDateInput()"><option value="tanggal">Tanggal tertentu</option><option value="bulan" selected>Bulan tertentu</option><option value="tahun">Tahun tertentu</option><option value="rentang">Rentang tanggal</option></select><div id="graphDateInputWrap" class="mt-2"><input id="graphDateValue" type="month" class="form-control"></div></div>
+        <div><label class="form-label field-bullet" for="graphMetric">Data Grafik</label><select id="graphMetric" class="form-select"><option value="status">Status Kehadiran</option><option value="gender">Jumlah Peserta Menurut Gender</option><option value="genderHadir">Jumlah Hadir Menurut Gender</option><option value="sesi">Persentase Hadir per Pertemuan</option></select></div>
+        <div><label class="form-label field-bullet" for="graphType">Bentuk Diagram</label><select id="graphType" class="form-select"><option value="bar">Diagram Batang</option><option value="line">Diagram Garis</option><option value="pie">Diagram Lingkaran</option><option value="doughnut">Diagram Donat</option></select></div>
+        <div class="graph-filter-submit"><button type="button" class="btn btn-main w-100" onclick="loadGraphData()"><i class="bi bi-bar-chart"></i> Tampilkan Grafik</button></div>
+      </div>
+    </div>
+    <div class="app-card graph-chart-card">
+      <div class="graph-chart-heading"><div><h5 class="section-heading mb-1" id="graphChartTitle">Grafik belum dibuat</h5><div class="small text-muted" id="graphChartSubtitle">Pilih acara, periode, dan bentuk diagram, lalu tekan Tampilkan Grafik.</div></div><span class="badge text-bg-light" id="graphChartTypeLabel">Diagram Batang</span></div>
+      <div class="graph-canvas-wrap"><canvas id="attendanceGraphCanvas" aria-label="Grafik kehadiran" role="img"></canvas><div id="graphEmptyState" class="graph-empty-state"><i class="bi bi-bar-chart-line"></i><strong>Belum ada visualisasi</strong><span>Grafik akan ditampilkan setelah data berhasil dimuat.</span></div></div>
+      <div id="graphDataSummary" class="graph-data-summary"></div>
     </div>
   </div>
 </section>
@@ -575,6 +607,7 @@ border-radius: 0 0 8px 8px;
 
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.8/dist/chart.umd.min.js"></script>
 <script src="/js.js" defer></script>
 </body>
 </html>
