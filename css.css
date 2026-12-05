@@ -266,3 +266,27 @@ textarea.form-control{min-height:100px;}
 .export-column-options{display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:7px;padding:10px;border:1px solid #e1e8e3;border-radius:10px;background:#fbfdfb}
 .export-column-option{display:flex;align-items:center;gap:7px;margin:0;font-weight:500;color:#34483d}
 .export-column-option input{accent-color:#087b49}
+
+
+/* ==========================================================
+   PENYEMPURNAAN DASHBOARD & REKAP — identitas hijau-emas asli
+   Hanya lapisan tampilan; tidak mengubah ID atau fungsi JS.
+   ========================================================== */
+.brand-location{font-size:clamp(12px,1.15vw,16px);font-weight:900;letter-spacing:.55px;color:#ffe58b;text-shadow:0 1px 2px #002d1d66;margin-top:5px}
+#tabDashboard>.app-card:first-child{background:linear-gradient(120deg,#fffef8,#f4f7ed);border:1px solid #d8e4d2;border-left:5px solid var(--green);padding:20px 22px}
+#tabDashboard .dashboard-subtitle{font-size:13px;color:#547063;font-weight:600}
+#tabDashboard .app-card{border-radius:16px}
+#tabDashboard .metric{position:relative;overflow:hidden;background:linear-gradient(145deg,#fffef8,#f5f8f0);border:1px solid #dce6d9;border-left:5px solid var(--green);min-height:112px}
+#tabDashboard .metric>div{font-size:12px;color:#557164;font-weight:700}
+#tabDashboard .metric h2{font-size:clamp(25px,3vw,34px);margin:7px 0 0;color:var(--deep)}
+#tabDashboard h6.fw-bold{display:flex;align-items:center;gap:8px;color:var(--deep);font-size:15px;padding-bottom:10px;border-bottom:1px solid #e3eadf}
+#tabDashboard .table{margin-bottom:0;vertical-align:middle}
+#tabDashboard .table thead th{background:linear-gradient(110deg,#03452f,#087b49);color:#ffe58b;border-color:#d7c77c;font-size:12px}
+#tabDashboard .table tbody td{font-size:13px}
+#tabDashboard .table tbody tr:nth-child(even){background:#f7faf4}
+#tabDashboard .form-control,#tabDashboard .form-select{border-color:#d5e0d1;background-color:#fffefb}
+#tabDashboard .form-control:focus,#tabDashboard .form-select:focus{border-color:#0c9855;box-shadow:0 0 0 .2rem #0c98551c}
+#tabDashboard .btn-main{background:linear-gradient(135deg,#087b49,#03452f);border:1px solid #d9b32d}
+#tabDashboard #eventDashboardResult{overflow-wrap:anywhere}
+#tabDashboard .table-responsive{border-radius:10px}
+@media(max-width:600px){#tabDashboard>.app-card:first-child{padding:15px}#tabDashboard .metric{min-height:94px;padding:13px}#tabDashboard .metric>div{font-size:11px}#tabDashboard .table thead th,#tabDashboard .table tbody td{font-size:11px;padding:6px 7px}}
