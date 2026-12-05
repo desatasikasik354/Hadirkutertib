@@ -999,86 +999,123 @@ populateDashEventOptions($('dashKind').value);
 });
 
 function updateDashDateInput() {
-const mode = $('dashDateMode').value;
-const wrap = $('dashDateInputWrap');
-const label = mode === 'bulan' ? 'Pilih Bulan' : (mode === 'tahun' ? 'Masukkan Tahun' : 'Pilih Tanggal');
-const type = mode === 'bulan' ? 'month' : (mode === 'tahun' ? 'number' : 'date');
-const today = new Date();
-const value = mode === 'bulan'
-  ? `${today.getFullYear()}-${String(today.getMonth()+1).padStart(2,'0')}`
-  : (mode === 'tahun' ? String(today.getFullYear()) : `${today.getFullYear()}-${String(today.getMonth()+1).padStart(2,'0')}-${String(today.getDate()).padStart(2,'0')}`);
-wrap.innerHTML = `<label class="form-label fw-semibold form-label-icon"><i class="bi bi-calendar3 form-label-icon-mark" aria-hidden="true"></i> ${label}</label><input id="dashDateValue" type="${type}" class="form-control" value="${value}" ${mode === 'tahun' ? 'min="2000" max="2100" step="1"' : ''}>`;
+  const mode = $('dashDateMode').value;
+  const wrap = $('dashDateInputWrap');
+  const today = new Date();
+  const iso = `${today.getFullYear()}-${String(today.getMonth()+1).padStart(2,'0')}-${String(today.getDate()).padStart(2,'0')}`;
+  if (mode === 'rentang') {
+    wrap.innerHTML = '<div class="row g-2"><div class="col-6"><label class="form-label fw-semibold">Tanggal Mulai</label><input id="dashDateStart" type="date" class="form-control" value="'+iso+'"></div><div class="col-6"><label class="form-label fw-semibold">Tanggal Selesai</label><input id="dashDateEnd" type="date" class="form-control" value="'+iso+'"></div></div>';
+    return;
+  }
+  const label = mode === 'bulan' ? 'Pilih Bulan' : (mode === 'tahun' ? 'Masukkan Tahun' : 'Pilih Tanggal');
+  const type = mode === 'bulan' ? 'month' : (mode === 'tahun' ? 'number' : 'date');
+  const value = mode === 'bulan' ? `${today.getFullYear()}-${String(today.getMonth()+1).padStart(2,'0')}` : (mode === 'tahun' ? String(today.getFullYear()) : iso);
+  wrap.innerHTML = `<label class="form-label fw-semibold form-label-icon">${label}</label><input id="dashDateValue" type="${type}" class="form-control" value="${value}" ${mode === 'tahun' ? 'min="2000" max="2100" step="1"' : ''}>`;
 }
 
+let currentDetailedRecap = null;
 function loadEventDashboard() {
   const level = $('dashLevel').value;
   const kind = level === 'Kelompok' ? 'Pengajian' : $('dashKind').value;
   const eventName = $('dashEvent').value;
-  const modeTanggal = $('dashDateMode').value;
-  const nilaiTanggal = $('dashDateValue').value;
-  if (!level || !eventName) { msg('eventDashboardResult', 'Pilih tingkat dan acara terlebih dahulu.', false); return; }
-  if (!nilaiTanggal) { msg('eventDashboardResult', 'Pilih periode rekap terlebih dahulu.', false); return; }
-  hide('eventDashboardResult');
-  const p = { tingkatKegiatan: level, jenisKegiatan: kind, namaAcara: eventName, modeTanggal, nilaiTanggal };
-  gas.run.withSuccessHandler(d => {
-    const el = $('eventDashboardResult');
-    el.style.display = 'block';
-    el.className = 'mt-3 p-3 border rounded bg-light';
-    let html = '<div><b>' + esc(d.namaAcara) + '</b> <span class="badge text-bg-secondary">' + esc(d.tingkat) + ' • ' + esc(d.jenis) + '</span></div>';
-    html += '<div class="small text-muted mt-1">Periode: <b>' + esc(d.periodeLabel || d.tanggal) + '</b></div>';
-    html += '<div class="row g-2 mt-2">';
-    const metrics = [
-      ['Jumlah Peserta', d.totalPeserta], ['Acara Berjalan', d.jumlahAcaraBerjalan || 0], ['Hadir', d.totalHadir + ' (' + d.persentaseHadir + '%)'],
-      ['Izin', d.totalIzin + ' (' + d.persentaseIzin + '%)'], ['Sakit', d.totalSakit + ' (' + d.persentaseSakit + '%)'],
-      ['Tanpa Keterangan', d.totalTanpaKeterangan + ' (' + d.persentaseTanpaKeterangan + '%)']
-    ];
-    metrics.forEach(m => { html += '<div class="col-6 col-md"><div class="border rounded bg-white p-2 h-100"><div class="small text-muted">' + esc(m[0]) + '</div><b>' + esc(m[1]) + '</b></div></div>'; });
-    html += '</div>';
-    if (d.janokoStatus) html += '<p class="mb-2 mt-2">Status Piket Janoko: <b>' + esc(d.janokoStatus) + '</b></p>';
-
-    html += '<h6 class="fw-bold mt-3">Rincian per Kelompok / Desa</h6>';
-    html += '<div class="table-responsive"><table class="table table-sm table-bordered bg-white align-middle"><thead><tr>' +
-      '<th>Kelompok</th><th>Jumlah Peserta</th><th>Hadir</th><th>% Hadir</th><th>Izin</th><th>% Izin</th><th>Sakit</th><th>% Sakit</th><th>TK</th><th>% TK</th></tr></thead><tbody>';
-    const groups = d.rekapKelompok || [];
-    groups.forEach((g, index) => {
-      html += '<tr><td><button type="button" class="btn btn-link btn-sm p-0 fw-bold text-start" onclick="toggleEventGroupDetail(' + index + ')">' + esc(g.kelompok) + ' <i class="bi bi-chevron-down"></i></button></td>' +
-        '<td>' + g.totalPeserta + '</td><td>' + g.hadir + '</td><td>' + g.persentaseHadir + '%</td>' +
-        '<td>' + g.izin + '</td><td>' + g.persentaseIzin + '%</td><td>' + g.sakit + '</td><td>' + g.persentaseSakit + '%</td>' +
-        '<td>' + g.tanpaKeterangan + '</td><td>' + g.persentaseTanpaKeterangan + '%</td></tr>';
-      const list = (d.hadir || []).filter(person => String(person.kelompok || 'Belum Dikelompokkan') === g.kelompok);
-      html += '<tr id="eventGroupDetail' + index + '" style="display:none"><td colspan="11"><div class="p-2">' +
-        '<b>Rincian Daftar Hadir — ' + esc(g.kelompok) + '</b>';
-      if (list.length) {
-        html += '<div class="table-responsive mt-2"><table class="table table-sm mb-0"><thead><tr><th>No.</th><th>Waktu Hadir</th><th>Waktu Input</th><th>Jenis Input / Alasan</th><th>Nama</th><th>ID</th><th>Kelompok</th><th>Ketepatan Waktu</th></tr></thead><tbody>';
-        list.forEach((person, i) => { html += '<tr><td>' + (i+1) + '</td><td>' + esc(person.tanggal + ' ' + person.waktu) + '</td><td>' + esc(person.waktuInput || '-') + '</td><td>' + esc(person.jenisInput || 'Normal/Lama') + (person.alasanSusulan ? '<br><small>' + esc(person.alasanSusulan) + '</small>' : '') + '</td><td>' + esc(person.nama) + '</td><td>' + esc(person.id) + '</td><td>' + esc(person.kelompok) + '</td><td>' + esc(person.ketepatanWaktu || 'Belum dapat ditentukan') + '</td></tr>'; });
-        html += '</tbody></table></div>';
-      } else html += '<div class="small text-muted mt-2">Belum ada daftar hadir pada kelompok ini.</div>';
-      html += '</div></td></tr>';
+  const mode = $('dashDateMode').value;
+  let start='', end='';
+  if (mode === 'rentang') { start=$('dashDateStart')?.value||''; end=$('dashDateEnd')?.value||''; }
+  else {
+    const value=$('dashDateValue')?.value||'';
+    if (!value) { msg('eventDashboardResult','Pilih periode rekap terlebih dahulu.',false); return; }
+    if (mode==='tanggal') start=end=value;
+    else if (mode==='bulan') { start=value+'-01'; const [y,m]=value.split('-').map(Number); const last=new Date(y,m,0); end=`${last.getFullYear()}-${String(last.getMonth()+1).padStart(2,'0')}-${String(last.getDate()).padStart(2,'0')}`; }
+    else if (mode==='tahun') { start=value+'-01-01'; end=value+'-12-31'; }
+  }
+  if (!level || !eventName) { msg('eventDashboardResult','Pilih tingkat dan acara terlebih dahulu.',false); return; }
+  if (!start || !end || start>end) { msg('eventDashboardResult','Rentang tanggal tidak valid. Periksa tanggal mulai dan selesai.',false); return; }
+  const p={tingkatKegiatan:level,jenisKegiatan:kind,namaAcara:eventName,tanggalMulai:start,tanggalSelesai:end};
+  const el=$('eventDashboardResult'); el.innerHTML='<div class="text-center p-3"><span class="spinner-border spinner-border-sm"></span> Menyusun rekap peserta dan jadwal...</div>'; el.style.display='block';
+  gas.run.withSuccessHandler(d=>{
+    currentDetailedRecap=d;
+    const fmt=n=>Number(n||0).toLocaleString('id-ID');
+    let html='<div class="d-flex flex-wrap justify-content-between gap-2"><div><b>'+esc(d.namaAcara)+'</b><div class="small text-muted">'+esc(d.tingkat)+' • '+esc(d.jenis)+'</div></div><div class="small text-muted">Periode: '+esc(d.periodeLabel)+'</div></div>';
+    html+='<div class="row g-2 mt-2">';
+    [['Total Jamaah Terdaftar',fmt(d.totalJamaahTerdaftar)],['Rata-rata Hadir/Sesi',(d.rataRataKehadiranPerSesi||0)+'%'],['Jamaah Aktif',fmt(d.jumlahAktif)],['Jumlah Sesi',fmt(d.jumlahSesi)],['Jadwal Amrin Jami’',fmt(d.jadwalTerdaftar)],['Terlaksana (ada peserta hadir)',fmt(d.jumlahTerlaksana)],['Jadwal belum ada peserta hadir',fmt(d.jadwalTanpaCatatan)],['Total Hadir',fmt(d.totalStatus?.hadir)],['Total Izin',fmt(d.totalStatus?.izin)],['Total Sakit',fmt(d.totalStatus?.sakit)],['Total TK',fmt(d.totalStatus?.tk)]].forEach(x=>html+='<div class="col-6 col-md-4"><div class="border rounded p-2 h-100 bg-white"><div class="small text-muted">'+x[0]+'</div><b>'+x[1]+'</b></div></div>');
+    html+='</div><div class="small text-muted mt-2">Total jamaah terdaftar dihitung dari jamaah yang memenuhi ketentuan jenjang/gender acara. Jamaah aktif: '+esc(d.definisiAktif)+'. Acara dinilai terlaksana jika ada minimal satu catatan Hadir pada sesi tersebut.</div>';
+    html+='<h6 class="fw-bold mt-3">Intensitas Acara per Sesi</h6><div class="table-responsive"><table class="table table-sm table-bordered bg-white"><thead><tr><th>Tanggal</th><th>Wilayah/Kelompok</th><th>Materi</th><th>Peserta Sasaran</th><th>Hadir</th><th>% Hadir</th><th>Status</th></tr></thead><tbody>';
+    (d.sesi||[]).forEach(x=>html+='<tr><td>'+esc(x.tanggal)+'</td><td>'+esc(x.wilayah)+'</td><td>'+esc(x.materi||'-')+'</td><td>'+fmt(x.totalPeserta)+'</td><td>'+fmt(x.hadir)+'</td><td>'+x.persentaseHadir+'%</td><td>'+(x.tercatat?'<span class="text-success">Ada catatan</span>':'<span class="text-secondary">Belum ada catatan</span>')+'</td></tr>');
+    if(!(d.sesi||[]).length)html+='<tr><td colspan="7" class="text-center text-muted">Belum ada jadwal atau catatan acara pada periode ini.</td></tr>';
+    html+='</tbody></table></div>';
+    html+='<h6 class="fw-bold mt-3">Rincian Semua Peserta per Kelompok, Jenjang, dan Gender</h6>';
+    const genders=['Ikhwan','Akhwat','Tidak diketahui'];
+    genders.forEach(g=>{
+      const people=(d.peserta||[]).filter(x=>x.gender===g);
+      if(!people.length)return;
+      html+='<h6 class="mt-3 mb-2">'+g+'</h6>';
+      const levels=['Caberawit','APR/AR','Usman','Dewasa'];
+      levels.forEach(levelName=>{
+        const lp=people.filter(x=>x.jenjang===levelName); if(!lp.length)return;
+        html+='<div class="fw-semibold small mt-2">Jenjang '+levelName+'</div>';
+        [...new Set(lp.map(x=>x.kelompok))].sort((a,b)=>a.localeCompare(b,'id')).forEach(group=>{
+          const rows=lp.filter(x=>x.kelompok===group);
+          html+='<div class="small fw-semibold mt-2">Kelompok '+esc(group)+'</div><div class="table-responsive"><table class="table table-sm table-bordered bg-white align-middle"><thead><tr><th>No.</th><th>ID</th><th>Nama Jamaah</th><th>Hadir</th><th>Izin</th><th>Sakit</th><th>TK</th><th>% Hadir</th><th>Aktif</th></tr></thead><tbody>';
+          rows.forEach((x,i)=>html+='<tr><td>'+(i+1)+'</td><td>'+esc(x.id)+'</td><td>'+esc(x.nama)+'</td><td>'+x.hadir+'</td><td>'+x.izin+'</td><td>'+x.sakit+'</td><td>'+x.tk+'</td><td>'+x.persentaseHadir+'%</td><td>'+(x.aktif?'Ya':'Tidak')+'</td></tr>');
+          html+='</tbody></table></div>';
+        });
+      });
     });
-    if (!groups.length) html += '<tr><td colspan="10" class="text-center text-muted">Belum ada peserta yang memenuhi ketentuan acara.</td></tr>';
-    html += '</tbody></table></div>';
+    if(!(d.peserta||[]).length)html+='<div class="alert alert-secondary">Belum ada jamaah terdaftar yang memenuhi ketentuan acara ini.</div>';
+    el.className='mt-3 p-3 border rounded bg-light';el.innerHTML=html;
+    if($('reportExportContext'))$('reportExportContext').textContent='Laporan: '+d.namaAcara+' • '+d.periodeLabel+' • '+d.peserta.length+' jamaah.';
+    if($('exportMessage'))$('exportMessage').textContent='Laporan siap diunduh dalam PDF atau Excel.';
+  }).withFailureHandler(e=>{currentDetailedRecap=null;el.innerHTML='<div class="alert alert-danger mb-0">'+esc(e.message||'Gagal memuat rekap.')+'</div>';}).getDetailedRecapReport(p);
+}
 
-    if (d.perbandinganGender && d.perbandinganGender.tersedia) {
-      const g = d.perbandinganGender;
-      html += '<hr><h6 class="fw-bold">Perbandingan Kehadiran Laki-laki dan Perempuan</h6>';
-      html += '<div class="row g-2 mb-2"><div class="col-6"><div class="border rounded p-2 bg-white"><div class="small text-muted">Laki-laki</div><b>' + g.lakiLaki + '</b> (' + g.persentaseLakiLaki + '%)</div></div>' +
-        '<div class="col-6"><div class="border rounded p-2 bg-white"><div class="small text-muted">Perempuan</div><b>' + g.perempuan + '</b> (' + g.persentasePerempuan + '%)</div></div></div>';
-      html += '<div class="small text-muted">Persentase gender dihitung dari jamaah hadir yang jenis kelaminnya teridentifikasi. Tamu ditampilkan pada daftar hadir, tidak masuk penyebut jumlah jamaah.</div>';
-    } else if (d.perbandinganGender) {
-      html += '<div class="alert alert-secondary mt-2 mb-2">' + esc(d.perbandinganGender.alasan || 'Perbandingan gender tidak diterapkan pada acara khusus satu jenis kelamin.') + '</div>';
-    }
-
-    html += '<h6 class="fw-bold mt-3">Rincian Daftar Hadir (urut waktu, nama, kelompok)</h6>';
-    if (d.hadir && d.hadir.length) {
-      html += '<div class="table-responsive"><table class="table table-sm table-bordered bg-white"><thead><tr><th>No.</th><th>Waktu Hadir</th><th>Waktu Input</th><th>Jenis Input / Alasan</th><th>Nama</th><th>ID</th><th>Kelompok</th><th>Ketepatan Waktu</th></tr></thead><tbody>';
-      d.hadir.forEach((person, i) => { html += '<tr><td>' + (i+1) + '</td><td>' + esc(person.tanggal + ' ' + person.waktu) + '</td><td>' + esc(person.waktuInput || '-') + '</td><td>' + esc(person.jenisInput || 'Normal/Lama') + (person.alasanSusulan ? '<br><small>' + esc(person.alasanSusulan) + '</small>' : '') + '</td><td>' + esc(person.nama) + '</td><td>' + esc(person.id) + '</td><td>' + esc(person.kelompok) + '</td><td>' + esc(person.ketepatanWaktu || 'Belum dapat ditentukan') + '</td></tr>'; });
-      html += '</tbody></table></div>';
-    } else html += '<div class="small text-muted">Belum ada peserta hadir tercatat untuk acara ini pada periode yang dipilih.</div>';
-    el.innerHTML = html;
-    if ($('exportSource') && $('exportSource').value === 'acara') updateExportColumns();
-  }).withFailureHandler(error => {
-    msg('eventDashboardResult', error && error.message ? error.message : 'Gagal memuat rekap acara.', false);
-  }).getEventDashboard(p);
+function getRecapPeriodTitle(d) {
+  const a=String(d.tanggalMulai||'').split('-').map(Number), b=String(d.tanggalSelesai||'').split('-').map(Number);
+  if(a.length!==3||b.length!==3)return 'Rentang Tanggal';
+  const start=Date.UTC(a[0],a[1]-1,a[2]), end=Date.UTC(b[0],b[1]-1,b[2]);
+  const days=Math.round((end-start)/86400000)+1;
+  const first=new Date(Date.UTC(a[0],a[1]-1,1));
+  const last=new Date(Date.UTC(a[0],a[1],0));
+  if(a[0]===b[0]&&a[1]===b[1]&&a[2]===1&&b[2]===last.getUTCDate())return 'Bulanan';
+  if(days===7)return 'Mingguan';
+  if(days===1)return 'Harian';
+  return 'Rentang Tanggal';
+}
+function buildDetailedReportHTML() {
+  const d=currentDetailedRecap; if(!d)throw new Error('Tampilkan rekap acara terlebih dahulu.');
+  const e= s=>esc(s==null?'':s); const genders=['Ikhwan','Akhwat','Tidak diketahui'];
+  let html=`<div class="report-head"><h2>Laporan Rekapitulasi Kehadiran Jamaah — ${e(getRecapPeriodTitle(d))}</h2><h3>${e(d.namaAcara)} — ${e(d.jenis)}</h3><p>Tingkat: ${e(d.tingkat)} | Periode: ${e(d.periodeLabel)} | Tanggal dokumen: ${e(d.tanggalUnduh)}</p><p>Materi/Kitab: ${e((d.materi||[]).join('; ')||'Tidak tercatat')}</p></div>`;
+  html+='<div class="summary-grid">'+[['Total Jamaah Terdaftar',d.totalJamaahTerdaftar],['Rata-rata Persentase Kehadiran per Sesi',d.rataRataKehadiranPerSesi+'%'],['Jumlah Jamaah Aktif/Sering Hadir',d.jumlahAktif],['Jumlah Sesi',d.jumlahSesi],['Jumlah Jadwal Amrin Jami’',d.jadwalTerdaftar],['Acara Terlaksana (ada peserta hadir)',d.jumlahTerlaksana],['Jadwal Belum Ada Peserta Hadir',d.jadwalTanpaCatatan],['Total Hadir',d.totalStatus.hadir],['Total Izin',d.totalStatus.izin],['Total Sakit',d.totalStatus.sakit],['Total TK',d.totalStatus.tk]].map(x=>'<div><b>'+e(x[0])+'</b><strong>'+e(x[1])+'</strong></div>').join('')+'</div>';
+  html+='<h3>Intensitas Acara</h3><table><thead><tr><th>Tanggal</th><th>Wilayah/Kelompok</th><th>Materi</th><th>Sasaran</th><th>Hadir</th><th>% Hadir</th><th>Keterangan</th></tr></thead><tbody>'+(d.sesi||[]).map(x=>'<tr><td>'+e(x.tanggal)+'</td><td>'+e(x.wilayah)+'</td><td>'+e(x.materi||'-')+'</td><td>'+x.totalPeserta+'</td><td>'+x.hadir+'</td><td>'+x.persentaseHadir+'%</td><td>'+(x.tercatat?'Terlaksana: ada peserta hadir':'Belum ada peserta hadir')+'</td></tr>').join('')+'</tbody></table>';
+  genders.forEach(g=>{const people=(d.peserta||[]).filter(x=>x.gender===g);if(!people.length)return;html+='<h3>Daftar Jamaah '+e(g)+'</h3>';['Caberawit','APR/AR','Usman','Dewasa'].forEach(level=>{const rows=people.filter(x=>x.jenjang===level);if(!rows.length)return;html+='<h4>Jenjang '+e(level)+'</h4>';[...new Set(rows.map(x=>x.kelompok))].sort((a,b)=>a.localeCompare(b,'id')).forEach(group=>{const groupRows=rows.filter(x=>x.kelompok===group);html+='<h4>Kelompok '+e(group)+'</h4><table><thead><tr><th>No.</th><th>ID Jamaah</th><th>Nama</th><th>Hadir</th><th>Izin</th><th>Sakit</th><th>TK</th><th>% Hadir</th><th>Aktif</th></tr></thead><tbody>'+groupRows.map((x,i)=>'<tr><td>'+(i+1)+'</td><td>'+e(x.id)+'</td><td>'+e(x.nama)+'</td><td>'+x.hadir+'</td><td>'+x.izin+'</td><td>'+x.sakit+'</td><td>'+x.tk+'</td><td>'+x.persentaseHadir+'%</td><td>'+(x.aktif?'Ya':'Tidak')+'</td></tr>').join('')+'</tbody></table>';});});});
+  html+='<div class="signatures"><div>Mengetahui,<br><b>995 / 994</b><br><br><br><br>(_____________________)</div><div>Mubaligh,<br><br><br><br><br>(_____________________)</div></div>';
+  return html;
+}
+function downloadDetailedRecapPDF(){
+  try{const d=currentDetailedRecap;const content=buildDetailedReportHTML();const w=window.open('','_blank');if(!w)throw new Error('Pop-up diblokir. Izinkan pop-up untuk mengunduh PDF.');w.document.write('<!doctype html><html><head><meta charset="utf-8"><title>Laporan HADIRKUTERTIB</title><style>@page{size:A4 landscape;margin:12mm}body{font:10px Arial,sans-serif;color:#222}.report-head{text-align:center;margin-bottom:14px}.report-head h2{font-size:18px;margin:0 0 5px}.report-head h3{font-size:14px;margin:4px}.summary-grid{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin:12px 0}.summary-grid div{border:1px solid #888;padding:7px;break-inside:avoid}.summary-grid b,.summary-grid strong{display:block}.summary-grid strong{font-size:14px;margin-top:4px}h3{font-size:13px;margin:14px 0 6px}h4{font-size:11px;margin:9px 0 4px}table{width:100%;border-collapse:collapse;margin:4px 0 10px;table-layout:auto}th,td{border:1px solid #777;padding:4px 5px;text-align:left;vertical-align:top}th{background:#e9eef0}tr{break-inside:avoid;page-break-inside:avoid}thead{display:table-header-group}.signatures{display:flex;justify-content:flex-end;gap:80px;margin:38px 35px 10px;break-inside:avoid}.signatures>div{width:190px;text-align:center;line-height:1.5}@media print{h3,h4{break-after:avoid}}</style></head><body>'+content+'<script>window.onload=()=>setTimeout(()=>window.print(),400)<\/script></body></html>');w.document.close();if($('exportMessage'))$('exportMessage').textContent='Jendela cetak PDF dibuka. Pilih Simpan sebagai PDF.';}catch(e){if($('exportMessage'))$('exportMessage').textContent=e.message;}
+}
+function autoFitExcelColumns(sheet, rows) {
+  const width=[];
+  (rows||[]).forEach(row=>(row||[]).forEach((value,index)=>{
+    const text=typeof value==='object'&&value&&value.f?'SUM':' '+String(value==null?'':value);
+    width[index]=Math.min(48,Math.max(width[index]||10,text.length+2));
+  }));
+  sheet['!cols']=width.map(w=>({wch:w}));
+}
+function downloadDetailedRecapExcel(){
+  try{const d=currentDetailedRecap;if(!d)throw new Error('Tampilkan rekap acara terlebih dahulu.');if(!window.XLSX)throw new Error('Pustaka Excel belum termuat. Periksa koneksi internet lalu muat ulang halaman.');
+    const wb=XLSX.utils.book_new();
+    const summary=[['LAPORAN REKAPITULASI KEHADIRAN JAMAAH — '+getRecapPeriodTitle(d)],['Nama Acara',d.namaAcara],['Kegiatan',d.jenis],['Tingkat',d.tingkat],['Periode',d.periodeLabel],['Tanggal Dokumen',d.tanggalUnduh],['Nama Kitab/Materi',(d.materi||[]).join('; ')||'Tidak tercatat'],[],['Ringkasan','Jumlah'],['Total Jamaah Terdaftar',d.totalJamaahTerdaftar],['Rata-rata Kehadiran per Sesi (%)',d.rataRataKehadiranPerSesi],['Jamaah Aktif/Sering Hadir',d.jumlahAktif],['Jumlah Sesi',d.jumlahSesi],['Jumlah Jadwal Amrin Jami’',d.jadwalTerdaftar],['Acara Terlaksana (ada peserta hadir)',d.jumlahTerlaksana],['Jadwal Belum Ada Peserta Hadir',d.jadwalTanpaCatatan],['Total Hadir',d.totalStatus.hadir],['Total Izin',d.totalStatus.izin],['Total Sakit',d.totalStatus.sakit],['Total TK',d.totalStatus.tk],[],['Definisi Jamaah Aktif',d.definisiAktif]];
+    const ws0=XLSX.utils.aoa_to_sheet(summary);autoFitExcelColumns(ws0,summary);XLSX.utils.book_append_sheet(wb,ws0,'Ringkasan');
+    const sess=[['Tanggal','Wilayah/Kelompok','Materi','Peserta Sasaran','Hadir','Persentase Hadir','Status Catatan']];(d.sesi||[]).forEach(x=>sess.push([x.tanggal,x.wilayah,x.materi||'',x.totalPeserta,x.hadir,x.persentaseHadir/100,x.tercatat?'Ada catatan':'Belum ada catatan']));
+    const ws1=XLSX.utils.aoa_to_sheet(sess);autoFitExcelColumns(ws1,sess);if(sess.length>1)for(let r=2;r<=sess.length;r++)ws1['F'+r].z='0.00%';XLSX.utils.book_append_sheet(wb,ws1,'Intensitas Acara');
+    const detail=[['Gender','Jenjang','ID Jamaah','Nama Jamaah','Kelompok','Hadir','Izin','Sakit','TK','Total Catatan','% Hadir','Status Aktif']];(d.peserta||[]).forEach(x=>detail.push([x.gender,x.jenjang,x.id,x.nama,x.kelompok,x.hadir,x.izin,x.sakit,x.tk,{f:`SUM(F${detail.length+1}:I${detail.length+1})`},x.persentaseHadir/100,x.aktif?'Aktif':'Belum aktif']));
+    const ws2=XLSX.utils.aoa_to_sheet(detail);autoFitExcelColumns(ws2,detail);
+    if(detail.length>1){const last=detail.length;const totalRow=last+1;ws2['A'+totalRow]={v:'TOTAL',t:'s'};['F','G','H','I','J'].forEach(col=>ws2[col+totalRow]={f:`SUM(${col}2:${col}${last})`});ws2['K'+totalRow]={f:`IFERROR(SUM(F2:F${last})/SUM(J2:J${last}),0)`,z:'0.00%'};}
+    for(let r=2;r<=detail.length;r++)ws2['K'+r].z='0.00%';XLSX.utils.book_append_sheet(wb,ws2,'Rincian Peserta');
+    const groupRows=[['Kelompok','Total Jamaah','Hadir','Izin','Sakit','TK','Jamaah Aktif']];(d.ringkasanKelompok||[]).forEach(x=>groupRows.push([x.kelompok,x.total,x.hadir,x.izin,x.sakit,x.tk,x.aktif]));const ws3=XLSX.utils.aoa_to_sheet(groupRows);autoFitExcelColumns(ws3,groupRows);XLSX.utils.book_append_sheet(wb,ws3,'Rekap Kelompok');
+    const levelRows=[['Jenjang','Total Jamaah','Hadir','Izin','Sakit','TK','Jamaah Aktif']];(d.ringkasanJenjang||[]).forEach(x=>levelRows.push([x.jenjang,x.total,x.hadir,x.izin,x.sakit,x.tk,x.aktif]));const ws4=XLSX.utils.aoa_to_sheet(levelRows);autoFitExcelColumns(ws4,levelRows);XLSX.utils.book_append_sheet(wb,ws4,'Rekap Jenjang');
+    const filename='HADIRKUTERTIB-Rekap-'+String(d.namaAcara).replace(/[^a-z0-9]+/gi,'-')+'-'+d.tanggalMulai+'-'+d.tanggalSelesai+'.xlsx';XLSX.writeFile(wb,filename);if($('exportMessage'))$('exportMessage').textContent='File Excel berhasil dibuat dengan lebar kolom otomatis dan rumus total.';
+  }catch(e){if($('exportMessage'))$('exportMessage').textContent=e.message;}
 }
 
 function toggleEventGroupDetail(index) {
