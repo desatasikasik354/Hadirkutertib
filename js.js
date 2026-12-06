@@ -61,6 +61,58 @@ let amrinUnlockedRegion = '';
 let amrinEventsData = [];
 
 function $(id) { return document.getElementById(id); }
+
+// Bunyi konfirmasi absensi: scan QR = "tudd", input manual = "ting".
+// Audio dibuat langsung di browser sehingga tidak membutuhkan file audio tambahan.
+let attendanceAudioContext = null;
+function playAttendanceSound(mode) {
+  try {
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    if (!AudioCtx) return;
+    if (!attendanceAudioContext) attendanceAudioContext = new AudioCtx();
+    const ctx = attendanceAudioContext;
+    if (ctx.state === 'suspended') ctx.resume().catch(() => {});
+
+    const now = ctx.currentTime;
+    const playTone = (frequency, start, duration, volume, type = 'sine') => {
+      const oscillator = ctx.createOscillator();
+      const gain = ctx.createGain();
+      oscillator.type = type;
+      oscillator.frequency.setValueAtTime(frequency, now + start);
+      gain.gain.setValueAtTime(0.0001, now + start);
+      gain.gain.exponentialRampToValueAtTime(volume, now + start + 0.012);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + start + duration);
+      oscillator.connect(gain);
+      gain.connect(ctx.destination);
+      oscillator.start(now + start);
+      oscillator.stop(now + start + duration + 0.02);
+    };
+
+    if (mode === 'scan') {
+      // Dua nada pendek bernuansa rendah: "tud-d".
+      playTone(620, 0, 0.11, 0.16, 'triangle');
+      playTone(470, 0.105, 0.16, 0.14, 'triangle');
+    } else {
+      // Nada tinggi dan jernih seperti bunyi lonceng: "ting".
+      playTone(1320, 0, 0.34, 0.13, 'sine');
+      playTone(1980, 0, 0.25, 0.045, 'sine');
+    }
+  } catch (error) {
+    console.warn('Bunyi konfirmasi absensi tidak dapat diputar:', error);
+  }
+}
+// Aktifkan audio pada interaksi pertama agar browser mengizinkan bunyi
+// ketika callback penyimpanan dari server selesai dijalankan.
+document.addEventListener('pointerdown', function unlockAttendanceAudio() {
+  try {
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    if (!AudioCtx) return;
+    if (!attendanceAudioContext) attendanceAudioContext = new AudioCtx();
+    if (attendanceAudioContext.state === 'suspended') attendanceAudioContext.resume().catch(() => {});
+  } catch (error) {
+    console.warn('Audio browser belum dapat diaktifkan:', error);
+  }
+}, { once: true });
 function flashNotification(el) { if (!el) return; el.classList.remove('notification-flash'); void el.offsetWidth; el.classList.add('notification-flash'); }
 const NOTIFICATION_KEY = 'hadirkutertib_notification_history_v1';
 let appToastTimer = null;
@@ -771,6 +823,7 @@ function processExternalScanAttendance(raw) {
     touch();
     const detail = r.nama + ' (' + r.id + ') tercatat hadir di ' + r.acara + ' pukul ' + r.waktu + ' WIB.';
     msg('staffMessage', detail, true);
+    playAttendanceSound('scan');
     returnToStaffPage(true, 'Berhasil Discan', detail);
   }).withFailureHandler(e => {
     isProcessingScan = false;
@@ -810,6 +863,7 @@ function submitManualAttendance() {
         return;
       }
       msg('staffMessage', result.nama + ' berhasil dicatat HADIR pada ' + result.acara + '.', true);
+      playAttendanceSound('manual');
       resetManualFields(true);
       touch();
     }).withFailureHandler(error => {
