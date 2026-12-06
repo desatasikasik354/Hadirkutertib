@@ -65,13 +65,28 @@ function $(id) { return document.getElementById(id); }
 // Bunyi konfirmasi absensi: scan QR = "tudd", input manual = "ting".
 // Audio dibuat langsung di browser sehingga tidak membutuhkan file audio tambahan.
 let attendanceAudioContext = null;
-function playAttendanceSound(mode) {
+
+function unlockAttendanceAudio() {
   try {
     const AudioCtx = window.AudioContext || window.webkitAudioContext;
-    if (!AudioCtx) return;
+    if (!AudioCtx) return null;
     if (!attendanceAudioContext) attendanceAudioContext = new AudioCtx();
-    const ctx = attendanceAudioContext;
-    if (ctx.state === 'suspended') ctx.resume().catch(() => {});
+    if (attendanceAudioContext.state === 'suspended') {
+      attendanceAudioContext.resume().catch(error => console.warn('Audio belum aktif:', error));
+    }
+    return attendanceAudioContext;
+  } catch (error) {
+    console.warn('Audio browser tidak tersedia:', error);
+    return null;
+  }
+}
+
+// Bunyi diputar setelah server mengonfirmasi absensi berhasil.
+async function playAttendanceSound(mode) {
+  try {
+    const ctx = unlockAttendanceAudio();
+    if (!ctx) return;
+    if (ctx.state === 'suspended') await ctx.resume();
 
     const now = ctx.currentTime;
     const playTone = (frequency, start, duration, volume, type = 'sine') => {
@@ -80,40 +95,56 @@ function playAttendanceSound(mode) {
       oscillator.type = type;
       oscillator.frequency.setValueAtTime(frequency, now + start);
       gain.gain.setValueAtTime(0.0001, now + start);
-      gain.gain.exponentialRampToValueAtTime(volume, now + start + 0.012);
+      gain.gain.exponentialRampToValueAtTime(volume, now + start + 0.015);
       gain.gain.exponentialRampToValueAtTime(0.0001, now + start + duration);
       oscillator.connect(gain);
       gain.connect(ctx.destination);
       oscillator.start(now + start);
-      oscillator.stop(now + start + duration + 0.02);
+      oscillator.stop(now + start + duration + 0.03);
     };
 
     if (mode === 'scan') {
-      // Dua nada pendek bernuansa rendah: "tud-d".
-      playTone(620, 0, 0.11, 0.16, 'triangle');
-      playTone(470, 0.105, 0.16, 0.14, 'triangle');
+      // Dua nada pendek dan rendah: "tudd".
+      playTone(620, 0, 0.12, 0.18, 'triangle');
+      playTone(470, 0.13, 0.17, 0.16, 'triangle');
     } else {
-      // Nada tinggi dan jernih seperti bunyi lonceng: "ting".
-      playTone(1320, 0, 0.34, 0.13, 'sine');
-      playTone(1980, 0, 0.25, 0.045, 'sine');
+      // Nada tinggi jernih: "ting".
+      playTone(1320, 0, 0.38, 0.17, 'sine');
+      playTone(1980, 0, 0.29, 0.055, 'sine');
     }
   } catch (error) {
     console.warn('Bunyi konfirmasi absensi tidak dapat diputar:', error);
   }
 }
-// Aktifkan audio pada interaksi pertama agar browser mengizinkan bunyi
-// ketika callback penyimpanan dari server selesai dijalankan.
-document.addEventListener('pointerdown', function unlockAttendanceAudio() {
-  try {
-    const AudioCtx = window.AudioContext || window.webkitAudioContext;
-    if (!AudioCtx) return;
-    if (!attendanceAudioContext) attendanceAudioContext = new AudioCtx();
-    if (attendanceAudioContext.state === 'suspended') attendanceAudioContext.resume().catch(() => {});
-  } catch (error) {
-    console.warn('Audio browser belum dapat diaktifkan:', error);
+
+// Browser mengizinkan audio setelah interaksi pertama pengguna.
+document.addEventListener('pointerdown', unlockAttendanceAudio, { once: true });
+function flashNotification(el) {
+  if (!el) return;
+  if (!document.getElementById('hkAttendanceFlashStyle')) {
+    const style = document.createElement('style');
+    style.id = 'hkAttendanceFlashStyle';
+    style.textContent = `
+      @keyframes hkAttendanceFlash {
+        0%, 100% { box-shadow: 0 0 0 0 rgba(25,135,84,0); }
+        25%, 75% { box-shadow: 0 0 0 5px rgba(25,135,84,.22); }
+        50% { box-shadow: 0 0 0 9px rgba(25,135,84,.10); }
+      }
+      .notification-flash {
+        animation: hkAttendanceFlash .65s ease-in-out 3 !important;
+        border-radius: 8px;
+      }
+      .hk-manual-success-flash {
+        outline: 2px solid rgba(25,135,84,.35);
+        animation: hkAttendanceFlash .65s ease-in-out 3 !important;
+      }
+    `;
+    document.head.appendChild(style);
   }
-}, { once: true });
-function flashNotification(el) { if (!el) return; el.classList.remove('notification-flash'); void el.offsetWidth; el.classList.add('notification-flash'); }
+  el.classList.remove('notification-flash', 'hk-manual-success-flash');
+  void el.offsetWidth;
+  el.classList.add('notification-flash');
+}
 const NOTIFICATION_KEY = 'hadirkutertib_notification_history_v1';
 let appToastTimer = null;
 function readNotifications() { try { const data=JSON.parse(localStorage.getItem(NOTIFICATION_KEY)||'[]'); return Array.isArray(data)?data:[]; } catch (_) { return []; } }
@@ -823,6 +854,7 @@ function processExternalScanAttendance(raw) {
     touch();
     const detail = r.nama + ' (' + r.id + ') tercatat hadir di ' + r.acara + ' pukul ' + r.waktu + ' WIB.';
     msg('staffMessage', detail, true);
+    showToast('Absensi QR Berhasil', detail, 'success', 3500, true);
     playAttendanceSound('scan');
     returnToStaffPage(true, 'Berhasil Discan', detail);
   }).withFailureHandler(e => {
@@ -848,6 +880,7 @@ function submitManualAttendance() {
   if (!eventContext) { msg('staffMessage', 'Pilih acara terlebih dahulu.', false); return; }
 
   const button = $('btnSubmitManual');
+  unlockAttendanceAudio(); // Aktifkan audio saat tombol manual disentuh/diklik.
   const payload = {
     token: token(), id: selectedStaff.id,
     tipePeserta: $('participantType').value,
@@ -862,7 +895,10 @@ function submitManualAttendance() {
         else button.disabled = false;
         return;
       }
-      msg('staffMessage', result.nama + ' berhasil dicatat HADIR pada ' + result.acara + '.', true);
+      const successText = result.nama + ' berhasil dicatat HADIR pada ' + result.acara + '.';
+      msg('staffMessage', successText, true);
+      flashNotification($('staffMessage'));
+      showToast('Absensi Manual Berhasil', successText, 'success', 4500, true);
       playAttendanceSound('manual');
       resetManualFields(true);
       touch();
