@@ -415,3 +415,51 @@ body:has(#tabDashboard.active) .menu-heading,body:has(#tabDashboard.active) #mai
   .graph-canvas-wrap { height:340px; min-height:260px; }
   .graph-chart-card { padding:12px; }
 }
+
+
+/* ===== Penyempurnaan identitas header HADIRKUTERTIB (2026-12-07) ===== */
+.islamic-header .header-inner {
+  gap: clamp(14px, 2vw, 24px);
+}
+.islamic-header .brand-logo {
+  width: clamp(88px, 8.5vw, 116px);
+  height: clamp(88px, 8.5vw, 116px);
+  flex: 0 0 clamp(88px, 8.5vw, 116px);
+  object-fit: contain;
+  border-radius: 50%;
+  border: 2px solid #d7b64b;
+  background: #fff;
+  padding: 5px;
+  box-shadow: 0 3px 12px rgba(0, 35, 22, .18);
+}
+.islamic-header .brand-title {
+  width: fit-content;
+  max-width: 100%;
+  font-family: 'Cinzel', 'Plus Jakarta Sans', Georgia, serif;
+  font-size: clamp(1.7rem, 3.8vw, 3.35rem);
+  font-weight: 800;
+  letter-spacing: clamp(.035em, .12vw, .085em);
+  line-height: 1.12;
+  color: #fff;
+  background: linear-gradient(100deg, #8de0a5 0%, #ffffff 43%, #f2d16f 76%, #fff4c7 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  text-shadow: 0 2px 3px rgba(0, 35, 22, .16);
+  margin: 0 0 5px;
+}
+@media (max-width: 575.98px) {
+  .islamic-header .header-inner {
+    gap: 12px;
+  }
+  .islamic-header .brand-logo {
+    width: 82px;
+    height: 82px;
+    flex-basis: 82px;
+    padding: 4px;
+  }
+  .islamic-header .brand-title {
+    font-size: clamp(1.35rem, 6.2vw, 1.85rem);
+    letter-spacing: .025em;
+  }
+}
