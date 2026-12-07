@@ -1331,7 +1331,7 @@ function loadEventDashboard() {
   const selectedGroup = level === 'Kelompok' ? String($('dashGroup')?.value || '').trim() : '';
   if (level === 'Kelompok' && !selectedGroup) { msg('eventDashboardResult','Pilih Nama Kelompok terlebih dahulu agar rekap dan persentasenya sesuai kelompok.',false); return; }
   if (!start || !end || start>end) { msg('eventDashboardResult','Rentang tanggal tidak valid. Periksa tanggal mulai dan selesai.',false); return; }
-  const p={tingkatKegiatan:level,jenisKegiatan:kind,namaAcara:eventName,tanggalMulai:start,tanggalSelesai:end};
+  const p={tingkatKegiatan:level,jenisKegiatan:kind,namaAcara:eventName,tanggalMulai:start,tanggalSelesai:end,jenisPeserta:$('dashParticipantType')?.value||'semua'};
   if (selectedGroup) p.kelompok = selectedGroup;
   const el=$('eventDashboardResult'); el.innerHTML='<div class="dash-empty-state"><span class="spinner-border spinner-border-sm"></span><strong>Menyusun rekap...</strong><span>Memeriksa data dan kelayakan peserta dari server.</span></div>';
   gas.run.withSuccessHandler(d=>{
@@ -1391,6 +1391,11 @@ function loadEventDashboard() {
       <section class="dash-panel"><div class="dash-panel-head"><i class="bi bi-bar-chart-steps"></i> Rekapitulasi Kehadiran</div><div class="dash-panel-body"><div class="dash-table-wrap"><table class="dash-table dash-summary-table"><thead><tr><th>Keterangan</th><th>Jumlah</th><th>Persentase</th></tr></thead><tbody>${summaryHtml}<tr><td>Total Kewajiban</td><td>${fmt(totalObligations)}</td><td>100%</td></tr></tbody></table></div></div></section>
       <section class="dash-panel"><div class="dash-panel-head"><i class="bi bi-file-earmark-text"></i> Informasi Tambahan</div><div class="dash-panel-body">${info}</div></section>
     </div>`;
+    const participantMode=$('dashParticipantType')?.value||'semua';
+    const guestRows=(d.daftarTamuHadir||[]).map((x,i)=>`<tr><td>${i+1}</td><td>${esc(x.id||'-')}</td><td>${esc(x.nama||'-')}</td><td>${esc(x.asal||'-')}</td><td>${esc(x.tanggal||'-')}</td><td>${esc(x.waktu||'-')}</td></tr>`).join('');
+    const guestPanel=`<section class="dash-panel guest-recap-panel mt-3"><div class="dash-panel-head"><i class="bi bi-person-plus-fill"></i> Rekap Tamu (Terpisah dari Jamaah Tetap)</div><div class="dash-panel-body"><div class="dash-kpi-note mb-2">Jumlah tamu unik hadir: <strong>${fmt(d.totalTamuHadir||0)}</strong> • Catatan kehadiran: ${fmt(d.jumlahCatatanTamuHadir||0)}. Tidak dihitung sebagai peserta wajib hadir dan tidak memengaruhi persentase Jamaah Tetap.</div><div class="dash-table-wrap"><table class="dash-table"><thead><tr><th>No.</th><th>ID Tamu</th><th>Nama Tamu</th><th>Asal</th><th>Tanggal</th><th>Waktu</th></tr></thead><tbody>${guestRows||'<tr><td colspan="6" class="text-muted text-center">Belum ada tamu hadir pada periode ini.</td></tr>'}</tbody></table></div></div></section>`;
+    if(participantMode==='tamu') el.innerHTML=guestPanel;
+    else if(participantMode==='semua') el.insertAdjacentHTML('beforeend',guestPanel);
     if($('reportExportContext'))$('reportExportContext').textContent='Laporan: '+d.namaAcara+(d.kelompok?' • '+d.kelompok:'')+' • '+d.periodeLabel+' • '+people.length+' peserta layak.';
     if($('exportMessage'))$('exportMessage').textContent='Laporan siap diunduh dalam PDF atau Excel.';
   }).withFailureHandler(e=>{currentDetailedRecap=null;el.innerHTML='<div class="alert alert-danger mb-0">'+esc(e.message||'Gagal memuat rekap.')+'</div>';}).getDetailedRecapReport(p);
@@ -1559,40 +1564,74 @@ dropdown.appendChild(option);
 dropdown.style.display = 'block';
 }
 
+function updatePersonalRecapPeriodInput() {
+  const mode = $('recapPeriod')?.value || 'semua';
+  const wrap = $('recapPeriodInput'); if (!wrap) return;
+  if (mode === 'bulan') wrap.innerHTML = '<input id="recapPeriodValue" type="month" class="form-control" aria-label="Pilih bulan">';
+  else if (mode === 'tahun') wrap.innerHTML = '<input id="recapPeriodValue" type="number" min="2000" max="2100" class="form-control" placeholder="YYYY" aria-label="Pilih tahun">';
+  else if (mode === 'rentang') wrap.innerHTML = '<div class="d-flex gap-2"><input id="recapDateStart" type="date" class="form-control" aria-label="Tanggal mulai"><input id="recapDateEnd" type="date" class="form-control" aria-label="Tanggal selesai"></div>';
+  else wrap.innerHTML = '';
+}
+function populatePersonalRecapFilterOptions(rows) {
+  const groups = [...new Set(rows.map(x=>String(x.kelompok||'').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'id'));
+  const events = [...new Set(rows.map(x=>String(x.acara||'').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'id'));
+  const group = $('recapGroup'), event = $('recapEvent');
+  const oldGroup=group?.value||'', oldEvent=event?.value||'';
+  if(group) group.innerHTML='<option value="">Semua Kelompok</option>'+groups.map(x=>`<option value="${esc(x)}">${esc(x)}</option>`).join('');
+  if(event) event.innerHTML='<option value="">Semua Acara</option>'+events.map(x=>`<option value="${esc(x)}">${esc(x)}</option>`).join('');
+  if(group) group.value=groups.includes(oldGroup)?oldGroup:'';
+  if(event) event.value=events.includes(oldEvent)?oldEvent:'';
+}
+function filterPersonalRecapRows(rows) {
+  const level=$('recapLevel')?.value||'', group=$('recapGroup')?.value||'', event=$('recapEvent')?.value||'';
+  const mode=$('recapPeriod')?.value||'semua';
+  let start='',end='',value=$('recapPeriodValue')?.value||'';
+  if(mode==='bulan' && value){start=value+'-01';const [y,m]=value.split('-').map(Number);const last=new Date(y,m,0);end=`${last.getFullYear()}-${String(last.getMonth()+1).padStart(2,'0')}-${String(last.getDate()).padStart(2,'0')}`;}
+  else if(mode==='tahun' && value){start=value+'-01-01';end=value+'-12-31';}
+  else if(mode==='rentang'){start=$('recapDateStart')?.value||'';end=$('recapDateEnd')?.value||'';}
+  return rows.filter(x=>{
+    if(level && x.tingkat!==level)return false;
+    if(group && String(x.kelompok||'')!==group)return false;
+    if(event && String(x.acara||'')!==event)return false;
+    if(mode!=='semua'){
+      if(!start||!end||start>end)return false;
+      if(!x.tanggal||x.tanggal<start||x.tanggal>end)return false;
+    }
+    return true;
+  });
+}
 function loadPersonalRecap() {
-const type = $('recapType').value;
-const typed = String($('recapSearch').value || '').trim();
-const data = type === 'tamu' ? tamuData : jamaahData;
-// Tetap mendukung pencarian satu orang seperti alur sebelumnya.
-if (typed) {
-  const person = selectedRecapPerson || findIn(data, typed);
-  if (person) addRecapPerson(person);
-}
-if (!selectedRecapPeople.length) {
-  msg('personalRecapResult', 'Cari nama peserta, lalu pilih satu atau beberapa orang dari daftar saran.', false);
-  return;
-}
-const result = $('personalRecapResult');
-result.innerHTML = '<div class="small text-muted mb-2">Memuat rekap ' + selectedRecapPeople.length + ' peserta...</div>';
-const people = selectedRecapPeople.slice();
-people.forEach((person, index) => {
-  const card = document.createElement('div');
-  card.className = 'border rounded-3 p-3 mb-3 bg-body';
-  card.id = 'personalRecapPerson' + index;
-  card.innerHTML = '<div class="fw-semibold">' + esc(person.nama) + ' (' + esc(person.id) + ')</div><div class="small text-muted">Memuat riwayat...</div>';
-  result.appendChild(card);
-  gas.run.withSuccessHandler(r => {
-    let h = '<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2"><b>' + esc(r.peserta.nama) + ' (' + esc(r.peserta.id) + ')</b><span class="small">Hadir: ' + esc(r.totalHadir) + ' | Izin: ' + esc(r.totalIzin) + ' | Sakit: ' + esc(r.totalSakit) + '</span></div>';
-    h += '<div class="table-responsive"><table class="table table-sm table-striped align-middle"><thead><tr><th>Tanggal</th><th>Acara</th><th>Status</th><th>Waktu Hadir (Tanggal &amp; Jam)</th><th>Waktu Input</th><th>Jenis Input / Alasan</th><th>Ketepatan Waktu</th><th>Keterangan</th></tr></thead><tbody>';
-    (r.riwayat || []).forEach(x => h += '<tr><td>' + esc(x.tanggal) + '</td><td>' + esc(x.acara) + '</td><td>' + esc(x.status) + '</td><td>' + esc(x.waktu || '-') + '</td><td>' + esc(x.waktuInput || '-') + '</td><td>' + esc(x.jenisInput || 'Normal/Lama') + (x.alasanSusulan ? '<br><small>' + esc(x.alasanSusulan) + '</small>' : '') + '</td><td>' + esc(x.ketepatanWaktu || '-') + '</td><td>' + esc(x.keterangan) + '</td></tr>');
-    if (!(r.riwayat || []).length) h += '<tr><td colspan="8" class="text-center text-muted">Belum ada riwayat absensi.</td></tr>';
-    h += '</tbody></table></div>';
-    card.innerHTML = h;
-    if ($('exportSource') && $('exportSource').value === 'perorangan') updateExportColumns();
-  }).withFailureHandler(e => {
-    card.innerHTML = '<div class="fw-semibold">' + esc(person.nama) + ' (' + esc(person.id) + ')</div><div class="text-danger small">Gagal memuat rekap: ' + esc(e && e.message ? e.message : 'Terjadi kesalahan') + '</div>';
-  }).getPersonalAttendance(type, person.id);
-});
+  const type = $('recapType').value;
+  const typed = String($('recapSearch').value || '').trim();
+  const data = type === 'tamu' ? tamuData : jamaahData;
+  if (typed) { const person = selectedRecapPerson || findIn(data, typed); if (person) addRecapPerson(person); }
+  if (!selectedRecapPeople.length) { msg('personalRecapResult', 'Cari nama peserta, lalu pilih satu atau beberapa orang dari daftar saran.', false); return; }
+  const result = $('personalRecapResult');
+  result.innerHTML = '<div class="small text-muted mb-2">Memuat rekap ' + selectedRecapPeople.length + ' peserta...</div>';
+  const people = selectedRecapPeople.slice();
+  const all = []; let completed = 0;
+  people.forEach((person) => {
+    gas.run.withSuccessHandler(r => {
+      all.push({person, data:r}); completed++;
+      if(completed===people.length){
+        const allRows=all.flatMap(x=>x.data.riwayat||[]); populatePersonalRecapFilterOptions(allRows);
+        result.innerHTML='';
+        all.forEach(({person,data:r})=>{
+          const filtered=filterPersonalRecapRows(r.riwayat||[]);
+          const counts={Hadir:0,Izin:0,Sakit:0}; filtered.forEach(x=>{if(counts[x.status]!==undefined)counts[x.status]++;});
+          const card=document.createElement('div'); card.className='border rounded-3 p-3 mb-3 bg-body';
+          let h='<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2"><b>'+esc(r.peserta.nama)+' ('+esc(r.peserta.id)+')</b><span class="small">Hadir: '+counts.Hadir+' | Izin: '+counts.Izin+' | Sakit: '+counts.Sakit+'</span></div>';
+          h+='<div class="table-responsive"><table class="table table-sm table-striped align-middle"><thead><tr><th>Tanggal</th><th>Tingkat</th><th>Kelompok</th><th>Jenis Kegiatan</th><th>Acara</th><th>Status</th><th>Waktu Hadir</th><th>Waktu Input</th><th>Jenis Input / Alasan</th><th>Ketepatan Waktu</th><th>Keterangan</th></tr></thead><tbody>';
+          filtered.forEach(x=>h+='<tr><td>'+esc(x.tanggal)+'</td><td>'+esc(x.tingkat||'-')+'</td><td>'+esc(x.kelompok||'-')+'</td><td>'+esc(x.jenisKegiatan||'-')+'</td><td>'+esc(x.acara)+'</td><td>'+esc(x.status)+'</td><td>'+esc(x.waktu||'-')+'</td><td>'+esc(x.waktuInput||'-')+'</td><td>'+esc(x.jenisInput||'Normal/Lama')+(x.alasanSusulan?'<br><small>'+esc(x.alasanSusulan)+'</small>':'')+'</td><td>'+esc(x.ketepatanWaktu||'-')+'</td><td>'+esc(x.keterangan)+'</td></tr>');
+          if(!filtered.length)h+='<tr><td colspan="11" class="text-center text-muted">Tidak ada riwayat yang sesuai dengan filter.</td></tr>';
+          h+='</tbody></table></div>'; card.innerHTML=h; result.appendChild(card);
+        });
+        if($('exportSource')&&$('exportSource').value==='perorangan')updateExportColumns();
+      }
+    }).withFailureHandler(e=>{
+      completed++; const card=document.createElement('div');card.className='alert alert-danger';card.textContent='Gagal memuat '+person.nama+': '+(e&&e.message?e.message:'Terjadi kesalahan');result.appendChild(card);
+    }).getPersonalAttendance(type, person.id);
+  });
 }
 
 
@@ -1894,3 +1933,5 @@ if (INITIAL_PAGE === 'izin') {
 document.querySelector('#mainTabs button[data-bs-target="#tabIzin"]').click();
 }
 });
+
+ document.addEventListener('DOMContentLoaded',()=>{ if($('recapPeriod')){$('recapPeriod').addEventListener('change',updatePersonalRecapPeriodInput);updatePersonalRecapPeriodInput();} });

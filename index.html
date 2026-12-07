@@ -482,6 +482,7 @@ border-radius: 0 0 8px 8px;
       <div id="dashKindWrap" class="hidden"><label class="form-label field-bullet" for="dashKind">Jenis Kegiatan</label><select id="dashKind" class="form-select"></select></div>
       <div><label class="form-label field-bullet" for="dashEvent">Jenis Acara</label><select id="dashEvent" class="form-select"><option value="">Pilih acara</option></select></div>
       <div id="dashGroupWrap" class="hidden"><label class="form-label field-bullet" for="dashGroup">Nama Kelompok</label><select id="dashGroup" class="form-select"><option value="">Memuat kelompok...</option></select></div>
+      <div><label class="form-label field-bullet" for="dashParticipantType">Jenis Peserta</label><select id="dashParticipantType" class="form-select"><option value="semua">Semua Peserta</option><option value="jamaah">Jamaah Tetap</option><option value="tamu">Tamu</option></select></div>
       <div><label class="form-label field-bullet" for="dashDateMode">Periode</label><select id="dashDateMode" class="form-select" onchange="updateDashDateInput()"><option value="tanggal">Tanggal tertentu</option><option value="bulan" selected>Bulan tertentu</option><option value="tahun">Tahun tertentu</option><option value="rentang">Rentang tanggal</option></select><div id="dashDateInputWrap" class="mt-2"><input id="dashDateValue" type="month" class="form-control"></div></div>
       <div class="dash-filter-submit"><button type="button" class="btn btn-main w-100" onclick="loadEventDashboard()"><i class="bi bi-search"></i> Tampilkan</button></div>
     </div>
@@ -494,11 +495,18 @@ border-radius: 0 0 8px 8px;
   </div>
   <div class="app-card mt-3" id="personalRecapCard">
     <h5 class="section-heading"><i class="bi bi-person-lines-fill"></i> Rekap Absensi Perorangan</h5>
-    <div class="row g-2 align-items-end">
+    <div class="personal-recap-filters">
+      <div><label class="form-label field-bullet" for="recapLevel">Tingkat</label><select id="recapLevel" class="form-select"><option value="">Semua Tingkat</option><option value="Kelompok">Kelompok</option><option value="Desa">Desa</option></select></div>
+      <div><label class="form-label field-bullet" for="recapGroup">Nama Kelompok</label><select id="recapGroup" class="form-select"><option value="">Semua Kelompok</option></select></div>
+      <div><label class="form-label field-bullet" for="recapEvent">Jenis Acara</label><select id="recapEvent" class="form-select"><option value="">Semua Acara</option></select></div>
+      <div><label class="form-label field-bullet" for="recapPeriod">Periode</label><select id="recapPeriod" class="form-select"><option value="semua">Semua Periode</option><option value="bulan">Bulan Tertentu</option><option value="tahun">Tahun Tertentu</option><option value="rentang">Rentang Tanggal</option></select><div id="recapPeriodInput" class="mt-2"></div></div>
+    </div>
+    <div class="row g-2 align-items-end mt-1">
       <div class="col-md-3"><label class="form-label field-bullet" for="recapType">Jenis Peserta</label><select id="recapType" class="form-select" onchange="updateRecapOptions()"><option value="jamaah">Jamaah Tetap</option><option value="tamu">Tamu</option></select></div>
       <div class="col-md-6"><div style="position:relative"><label class="form-label field-bullet" for="recapSearch">Cari Nama Peserta</label><input id="recapSearch" class="form-control" placeholder="Ketik beberapa huruf nama atau ID..." autocomplete="off" oninput="filterRecapParticipants()"><div id="recapSearchDropdown" class="list-group" style="display:none;position:absolute;left:0;right:0;top:100%;max-height:230px;overflow-y:auto;z-index:1100;box-shadow:0 5px 14px #0002"></div></div></div>
-      <div class="col-md-3"><button class="btn btn-main w-100" onclick="loadPersonalRecap()">Tampilkan Riwayat</button></div>
+      
     </div>
+    <div class="d-flex justify-content-end mt-2"><button class="btn btn-main" onclick="loadPersonalRecap()"><i class="bi bi-search"></i> Tampilkan Riwayat</button></div>
     <div class="form-text">Ketik beberapa huruf, lalu pilih nama dari daftar.</div><div id="personalRecapResult" class="mt-3"></div>
   </div>
   <div class="app-card" id="customExportCard"><div class="d-flex justify-content-between flex-wrap gap-2 align-items-center"><div><h6 class="fw-bold mb-1"><i class="bi bi-file-earmark-arrow-down"></i> Laporan Rekapitulasi</h6><div class="small text-muted" id="reportExportContext">Belum ada laporan yang dimuat.</div></div><div class="d-flex gap-2"><button type="button" class="btn btn-outline-danger btn-sm" onclick="downloadDetailedRecapPDF()"><i class="bi bi-file-pdf"></i> PDF</button><button type="button" class="btn btn-outline-success btn-sm" onclick="downloadDetailedRecapExcel()"><i class="bi bi-file-earmark-excel"></i> Excel</button></div></div><div id="exportMessage" class="small mt-2" aria-live="polite"></div></div>
