@@ -777,3 +777,49 @@ body {
   html { scroll-behavior: auto; }
   *, *::before, *::after { transition-duration: .01ms !important; }
 }
+
+
+/* ===== BERANDA KEGIATAN HARI INI + SIDE-BY-SIDE ATTENDANCE ===== */
+.home-welcome-card{display:flex;align-items:center;justify-content:space-between;gap:24px;min-height:185px;overflow:hidden;position:relative;color:#fff;border:0;background:linear-gradient(112deg,#063c2b 0%,#08764b 62%,#15935d 100%)}
+.home-welcome-copy{position:relative;z-index:1;max-width:720px}
+.home-eyebrow{display:block;color:#178653;font-size:.72rem;font-weight:800;letter-spacing:.09em;margin-bottom:8px}
+.home-welcome-card .home-eyebrow{color:#bcebd0}
+.home-welcome-card h2{font-size:clamp(1.35rem,2.5vw,2rem);font-weight:850;margin:0 0 8px;color:#fff}
+.home-welcome-card p{color:rgba(255,255,255,.84);margin-bottom:16px}
+.home-welcome-card .btn-main{background:#fff;color:#07583a;border-color:#fff;box-shadow:none}
+.home-welcome-mark{width:140px;height:140px;flex:0 0 140px;display:grid;place-items:center;border:1px solid rgba(255,255,255,.25);border-radius:50%;background:rgba(255,255,255,.09);color:rgba(255,255,255,.88);font-size:72px}
+.today-activities-list{display:flex;flex-direction:column;gap:10px;max-height:390px;overflow-y:auto;overscroll-behavior:contain;padding:2px 7px 2px 2px;scrollbar-width:thin}
+.today-activity-item{display:grid;grid-template-columns:92px minmax(0,1fr) auto;align-items:center;gap:14px;padding:14px;border:1px solid #dce9e1;border-radius:14px;background:linear-gradient(110deg,#f8fcf9,#fff)}
+.today-activity-time{min-height:58px;display:flex;flex-direction:column;align-items:center;justify-content:center;border-radius:11px;background:#e7f5ec;color:#07583a;font-weight:850;text-align:center;padding:5px}
+.today-activity-time small{font-size:.65rem;font-weight:700;color:#527765}
+.today-activity-name{font-weight:800;color:#153d2c;margin-bottom:3px;overflow-wrap:anywhere}
+.today-activity-meta{display:flex;flex-wrap:wrap;gap:6px 12px;color:#64756c;font-size:.78rem}
+.today-activity-meta span{display:inline-flex;align-items:center;gap:4px}
+.today-activity-tag{white-space:nowrap;border-radius:999px;padding:6px 10px;background:#edf7f0;color:#087348;font-size:.7rem;font-weight:800}
+.today-activity-empty{min-height:110px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;border:1px dashed #cbded2;border-radius:14px;color:#708078}
+.today-activity-empty i{font-size:30px;color:#168453}
+.home-quick-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.home-quick-card{min-width:0;display:flex;align-items:center;gap:12px;padding:15px;border:1px solid #dce9e1;border-radius:15px;background:#fff;color:#173b2b;text-align:left;box-shadow:0 5px 18px rgba(7,63,43,.045)}
+.home-quick-card>i:first-child{flex:0 0 42px;width:42px;height:42px;display:grid;place-items:center;border-radius:12px;background:#e8f5ed;color:#087348;font-size:21px}
+.home-quick-card span{display:flex;flex-direction:column;min-width:0;gap:3px}
+.home-quick-card b{font-size:.88rem}.home-quick-card small{color:#708078;font-size:.72rem}
+.home-quick-card>i:last-child{margin-left:auto;color:#7d9a8a}
+.home-quick-card:hover{border-color:#91c9a8;transform:translateY(-1px)}
+.attendance-method-grid{margin-top:8px}
+.attendance-method-panel{height:100%;min-width:0;padding:15px;border:1px solid #dce9e1;border-radius:16px;background:#fbfefc}
+.attendance-method-title{display:flex;align-items:center;gap:9px;margin-bottom:12px;color:#07583a;font-weight:850}
+.attendance-method-title i{font-size:21px}
+.attendance-qr-panel .btn-main{min-height:170px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;font-size:1rem}
+.attendance-qr-panel .btn-main i{font-size:42px}
+.attendance-manual-panel h6{color:#07583a}
+#makeupSessionContent .alert-info,#makeupSessionLocked{border-radius:12px}
+@media(max-width:1100px){.home-quick-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:700px){
+ .home-welcome-card{min-height:0;padding:18px}.home-welcome-mark{width:76px;height:76px;flex-basis:76px;font-size:40px}
+ .today-activities-list{max-height:340px}.today-activity-item{grid-template-columns:68px minmax(0,1fr);gap:9px;padding:10px}
+ .today-activity-time{min-height:54px;font-size:.83rem}.today-activity-tag{grid-column:2;justify-self:start}
+ .home-quick-grid{grid-template-columns:1fr 1fr;gap:8px}.home-quick-card{padding:10px;gap:8px}
+ .home-quick-card>i:first-child{flex-basis:34px;width:34px;height:34px;font-size:17px}
+ .home-quick-card b{font-size:.77rem}.home-quick-card small{font-size:.65rem}
+}
+@media(max-width:420px){.home-quick-grid{grid-template-columns:1fr}}

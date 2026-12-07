@@ -274,6 +274,13 @@ if (attendanceLock) attendanceLock.classList.toggle('hidden', !locked);
 if (adminLock) adminLock.classList.toggle('hidden', isAdmin);
 $('pinLockCard').classList.toggle('hidden', !locked);
 $('staffWorkspaceCard').classList.toggle('hidden', locked);
+const makeupContent = $('makeupSessionContent');
+const makeupLocked = $('makeupSessionLocked');
+if (makeupContent) makeupContent.classList.toggle('hidden', locked);
+if (makeupLocked) makeupLocked.classList.toggle('hidden', !locked);
+const makeupEventLabel = $('makeupActiveEventLabel');
+if (makeupEventLabel) makeupEventLabel.textContent = eventContext ? (eventContext.namaAcara + ' — ' + (eventContext.tingkatKegiatan || '') + (eventContext.jenisKegiatan ? ' / ' + eventContext.jenisKegiatan : '')) : 'Belum dipilih';
+
 const adminTab = $('navAdminManagement');
 const adminCard = $('adminAccountsCard');
 if (adminTab) adminTab.classList.remove('hidden');
@@ -1894,6 +1901,77 @@ function deleteAmrinSchedule(id){
   gas.run.withSuccessHandler(r=>{showToast('Jadwal dihapus',r.message||'Jadwal berhasil dihapus.','success',4200,true);fetchAndRenderCalendar();bootstrap.Modal.getOrCreateInstance($('amrinScheduleModal')).hide();}).withFailureHandler(e=>showToast('Jadwal gagal dihapus',e.message||'Gagal menghapus jadwal.','danger')).deleteJadwalAmrin({id,wilayah:amrinUnlockedRegion,pin});
 }
 
+
+// Beranda: tampilkan seluruh agenda hari ini dari sheet Jadwal Amrin Jami'.
+// getJadwalAmrin('') mengembalikan semua wilayah; tidak membuat sumber jadwal kedua.
+function getTodayJakartaDate() {
+  return new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Asia/Jakarta', year: 'numeric', month: '2-digit', day: '2-digit'
+  }).format(new Date());
+}
+function formatTodayJakartaLabel() {
+  return new Intl.DateTimeFormat('id-ID', {
+    timeZone: 'Asia/Jakarta', weekday: 'long', day: 'numeric', month: 'long', year: 'numeric'
+  }).format(new Date());
+}
+function loadTodayActivities() {
+  const list = $('todayActivitiesList');
+  const status = $('todayActivitiesStatus');
+  const dateLabel = $('todayActivitiesDate');
+  if (!list || !status) return;
+  if (dateLabel) dateLabel.textContent = formatTodayJakartaLabel();
+  status.textContent = 'Memuat jadwal dari seluruh wilayah...';
+  list.innerHTML = '<div class="today-activity-empty"><i class="bi bi-arrow-repeat"></i><span>Memuat kegiatan...</span></div>';
+  gas.run.withSuccessHandler(rows => {
+    const today = getTodayJakartaDate();
+    const events = (Array.isArray(rows) ? rows : [])
+      .filter(ev => String(ev.tanggal || '').slice(0,10) === today)
+      .sort((a,b) => String(a.waktuMulai || '99:99').localeCompare(String(b.waktuMulai || '99:99')) ||
+                     String(a.namaAcara || '').localeCompare(String(b.namaAcara || ''), 'id'));
+    list.innerHTML = '';
+    if (!events.length) {
+      status.textContent = 'Tidak ada kegiatan yang terjadwal hari ini.';
+      const empty = document.createElement('div');
+      empty.className = 'today-activity-empty';
+      const icon = document.createElement('i'); icon.className = 'bi bi-calendar2-check';
+      const label = document.createElement('span'); label.textContent = 'Belum ada agenda untuk hari ini.';
+      empty.append(icon, label); list.appendChild(empty); return;
+    }
+    status.textContent = events.length + ' kegiatan terjadwal hari ini • Gulir daftar untuk melihat semua kegiatan.';
+    events.forEach(ev => {
+      const card = document.createElement('article'); card.className = 'today-activity-item';
+      const time = document.createElement('div'); time.className = 'today-activity-time';
+      const mainTime = document.createElement('span'); mainTime.textContent = ev.waktuMulai || 'Waktu belum diatur';
+      const endTime = document.createElement('small'); endTime.textContent = ev.waktuSelesai ? 's/d ' + ev.waktuSelesai : 'Jam selesai —';
+      time.append(mainTime, endTime);
+      const detail = document.createElement('div'); detail.className = 'today-activity-detail';
+      const name = document.createElement('div'); name.className = 'today-activity-name'; name.textContent = ev.namaAcara || 'Nama acara belum diisi';
+      const meta = document.createElement('div'); meta.className = 'today-activity-meta';
+      const fields = [
+        ['bi-geo-alt', ev.wilayah || 'Wilayah belum diisi'],
+        ['bi-diagram-3', (ev.tingkatKegiatan || '') + (ev.jenisKegiatan ? ' • ' + ev.jenisKegiatan : '')],
+        ['bi-geo', ev.tempat || 'Tempat belum diisi']
+      ];
+      fields.filter(x => x[1]).forEach(([iconName, value]) => {
+        const item = document.createElement('span');
+        const icon = document.createElement('i'); icon.className = 'bi ' + iconName;
+        item.append(icon, document.createTextNode(value)); meta.appendChild(item);
+      });
+      detail.append(name, meta);
+      const tag = document.createElement('div'); tag.className = 'today-activity-tag';
+      tag.textContent = ev.tingkatKegiatan || 'Kegiatan';
+      card.append(time, detail, tag); list.appendChild(card);
+    });
+  }).withFailureHandler(error => {
+    status.textContent = 'Jadwal hari ini belum dapat dimuat.';
+    list.innerHTML = '';
+    const empty = document.createElement('div'); empty.className = 'today-activity-empty';
+    const icon = document.createElement('i'); icon.className = 'bi bi-exclamation-circle';
+    const label = document.createElement('span'); label.textContent = (error && error.message) || 'Periksa koneksi lalu coba kembali.';
+    empty.append(icon,label); list.appendChild(empty);
+  }).getJadwalAmrin('');
+}
+
 window.addEventListener('click', () => { if (token() && !expired()) touch(); });
 window.addEventListener('keydown', () => { if (token() && !expired()) touch(); });
 window.addEventListener('pagehide', () => { /* Sesi disimpan per token; tidak logout otomatis saat tab berpindah/ditutup. */ });
@@ -1930,6 +2008,7 @@ clock();
 setInterval(clock, 1000);
 loadEvents();
 loadPeople();
+loadTodayActivities();
 renderLock();
 checkIzinAccess();
 
@@ -1943,6 +2022,14 @@ izinTabBtn.addEventListener('click', () => {
 window.addEventListener('focus', () => checkIzinAccess());
 document.addEventListener('shown.bs.tab', event => { if (event.target && event.target.getAttribute('data-bs-target') === '#tabIzin') checkIzinAccess(); });
 document.addEventListener('shown.bs.tab', event => { if (event.target && event.target.getAttribute('data-bs-target') === '#tabGrafik') loadGraphPage(); });
+document.addEventListener('shown.bs.tab', event => {
+  const target = event.target && event.target.getAttribute('data-bs-target');
+  if (target === '#tabHome') loadTodayActivities();
+  if (target === '#tabMakeup') {
+    renderLock();
+    updateMakeupParticipantOptions();
+  }
+});
 
 sessionTimer = setInterval(() => {
 if (token() && expired()) lockStaffSession('Sesi berakhir karena 10 menit tidak aktif.');

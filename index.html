@@ -66,7 +66,9 @@
  <div class="notification-toolbar"><button type="button" class="btn btn-outline-success btn-sm notification-bell" onclick="openNotificationCenter()" aria-label="Buka pusat notifikasi"><i class="bi bi-bell-fill"></i><span id="notificationCount" class="notification-count hidden">0</span> <span class="ms-1">Notifikasi</span></button></div>
  <div class="menu-heading"><span></span><h2>MENU UTAMA</h2><span></span></div>
  <ul class="nav nav-pills menu-grid mb-4" id="mainTabs">
-  <li class="nav-item"><button class="nav-link active" data-bs-toggle="pill" data-bs-target="#tabPetugas"><i class="bi bi-clipboard2-check menu-icon"></i><span>Petugas Absensi</span><i class="bi bi-lock-fill menu-lock" id="lockAttendanceMenu" aria-label="Terkunci"></i><b class="menu-arrow">›</b></button></li>
+  <li class="nav-item"><button class="nav-link active" data-bs-toggle="pill" data-bs-target="#tabHome" type="button" onclick="loadTodayActivities()"><i class="bi bi-house-door-fill menu-icon"></i><span>Beranda</span><b class="menu-arrow">›</b></button></li>
+  <li class="nav-item"><button class="nav-link" data-bs-toggle="pill" data-bs-target="#tabPetugas"><i class="bi bi-clipboard2-check menu-icon"></i><span>Absensi</span><i class="bi bi-lock-fill menu-lock" id="lockAttendanceMenu" aria-label="Terkunci"></i><b class="menu-arrow">›</b></button></li>
+  <li class="nav-item"><button class="nav-link" data-bs-toggle="pill" data-bs-target="#tabMakeup" type="button"><i class="bi bi-clock-history menu-icon"></i><span>Absensi Susulan</span><b class="menu-arrow">›</b></button></li>
   <li class="nav-item" id="navAdminManagement"><button class="nav-link" data-bs-toggle="pill" data-bs-target="#tabAdminManagement" onclick="if (guardMenuAccess(event, 'admin')) loadOfficerAccounts()"><i class="bi bi-people-fill menu-icon"></i><span>Pengelolaan Petugas</span><i class="bi bi-lock-fill menu-lock" id="lockAdminMenu" aria-label="Terkunci"></i><b class="menu-arrow">›</b></button></li>
   <li class="nav-item"><button class="nav-link" data-bs-toggle="pill" data-bs-target="#tabIzin"><i class="bi bi-calendar2-plus menu-icon"></i><span>Izin / Sakit</span><i class="bi bi-lock-fill menu-lock-slot" id="lockIzinMenu" aria-label="Terkunci" title="Menu terkunci"></i><b class="menu-arrow">›</b></button></li>
   <li class="nav-item"><button class="nav-link" data-bs-toggle="pill" data-bs-target="#tabJadwal"><i class="bi bi-calendar2-week menu-icon"></i><span>Jadwal Amrin Jami'</span><b class="menu-arrow">›</b></button></li>
@@ -76,7 +78,33 @@
 
 <div class="tab-content">
 <!-- TAB PETUGAS -->
-<section class="tab-pane fade show active" id="tabPetugas">
+<section class="tab-pane fade show active" id="tabHome">
+<div class="app-card home-welcome-card mb-3">
+  <div class="home-welcome-copy">
+    <span class="home-eyebrow"><i class="bi bi-shield-check"></i> HADIRKUTERTIB • ABSENSI DIGITAL</span>
+    <h2>Selamat datang di HADIRKUTERTIB</h2>
+    <p>Kelola kehadiran jamaah dengan tertib, akurat, dan sesuai jadwal kegiatan.</p>
+    <button type="button" class="btn btn-main" onclick="document.querySelector('#mainTabs button[data-bs-target=\'#tabPetugas\']').click()"><i class="bi bi-clipboard2-check"></i> Buka Menu Absensi</button>
+  </div>
+  <div class="home-welcome-mark"><i class="bi bi-calendar2-check"></i></div>
+</div>
+<div class="app-card today-activities-card">
+  <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-3">
+    <div><div class="home-eyebrow"><i class="bi bi-calendar-event"></i> INFORMASI KEGIATAN</div><h4 class="section-heading mb-1">Kegiatan Hari Ini</h4><div class="small text-muted" id="todayActivitiesDate">Memuat tanggal...</div></div>
+    <button class="btn btn-outline-success btn-sm" type="button" onclick="loadTodayActivities()"><i class="bi bi-arrow-clockwise"></i> Perbarui</button>
+  </div>
+  <div id="todayActivitiesStatus" class="small text-muted mb-2" role="status">Memuat jadwal kegiatan hari ini...</div>
+  <div id="todayActivitiesList" class="today-activities-list" aria-live="polite"><div class="today-activity-empty"><i class="bi bi-calendar2-week"></i><span>Memuat kegiatan...</span></div></div>
+</div>
+<div class="home-quick-grid mt-3">
+  <button type="button" class="home-quick-card" onclick="document.querySelector('#mainTabs button[data-bs-target=\'#tabPetugas\']').click()"><i class="bi bi-qr-code-scan"></i><span><b>Absensi</b><small>Catat kehadiran peserta</small></span><i class="bi bi-arrow-up-right"></i></button>
+  <button type="button" class="home-quick-card" onclick="document.querySelector('#mainTabs button[data-bs-target=\'#tabMakeup\']').click()"><i class="bi bi-clock-history"></i><span><b>Absensi Susulan</b><small>Catat kehadiran yang terlupa</small></span><i class="bi bi-arrow-up-right"></i></button>
+  <button type="button" class="home-quick-card" onclick="document.querySelector('#mainTabs button[data-bs-target=\'#tabJadwal\']').click()"><i class="bi bi-calendar3"></i><span><b>Jadwal Amrin Jami'</b><small>Lihat kalender kegiatan</small></span><i class="bi bi-arrow-up-right"></i></button>
+  <button type="button" class="home-quick-card" onclick="document.querySelector('#mainTabs button[data-bs-target=\'#tabDashboard\']').click()"><i class="bi bi-bar-chart-line"></i><span><b>Dashboard & Rekap</b><small>Periksa ringkasan kehadiran</small></span><i class="bi bi-arrow-up-right"></i></button>
+</div>
+</section>
+
+<section class="tab-pane fade" id="tabPetugas">
 <div class="app-card" id="eventCard">
 <h5 class="section-heading"><i class="bi bi-calendar-event"></i> Pilih Kegiatan</h5>
 <p class="text-muted small">Pilih kegiatan terlebih dahulu sebelum login petugas atau administrator.</p>
@@ -121,11 +149,10 @@
 <button class="btn btn-outline-danger btn-sm" onclick="lockStaffSession('Keluar dari mode petugas.')">Keluar</button>
 </div>
 <div class="alert alert-warning small mt-3">Scanner QR eksternal hanya memproses ID jamaah tetap. Pastikan acara yang dipilih sudah benar.</div>
-<button class="btn btn-main w-100 py-3" onclick="openExternalQrScanner()">
+<div class="row g-3 align-items-stretch attendance-method-grid"><div class="col-lg-5"><div class="attendance-method-panel attendance-qr-panel"><div class="attendance-method-title"><i class="bi bi-qr-code-scan"></i><span>Absensi dengan Barcode / QR</span></div><button class="btn btn-main w-100 py-3" onclick="openExternalQrScanner()">
 <i class="bi bi-qr-code-scan"></i> BUKA SCANNER EKSTERNAL
 </button>
-<div id="staffMessage" class="status-message"></div>
-<h6 class="fw-bold"><i class="bi bi-pencil-square"></i> Absensi Manual</h6>
+<div id="staffMessage" class="status-message"></div></div></div><div class="col-lg-7"><div class="attendance-method-panel attendance-manual-panel"><h6 class="fw-bold"><i class="bi bi-pencil-square"></i> Absensi Manual</h6>
 <label class="form-label field-bullet">Jenis Peserta</label>
 <select id="participantType" class="form-select mb-2" onchange="updateParticipantList()">
 <option value="jamaah">Jamaah Tetap</option>
@@ -212,7 +239,41 @@
     CATAT HADIR TAMU
   </button>
 </div>
-<div class="border rounded-3 p-3 mt-3" id="makeupAttendanceBox">
+<div class="border rounded-3 p-3 mt-4">
+<h6 class="fw-bold form-section-title"><i class="bi bi-person-plus"></i> Daftarkan Tamu Baru</h6>
+<p class="small text-muted">Identitas tamu disimpan permanen dan dapat dipilih kembali pada kegiatan berikutnya.</p>
+<label class="form-label field-bullet">Nama Tamu</label>
+<input id="newGuestName" class="form-control mb-2">
+<label class="form-label field-bullet">Jenis Kelamin</label>
+<select id="newGuestGender" class="form-select mb-2">
+<option value="">Pilih</option>
+<option value="L">Laki-laki</option>
+<option value="P">Perempuan</option>
+</select>
+<label class="form-label field-bullet">Alamat</label>
+<input id="newGuestVillage" class="form-control mb-2">
+<label class="form-label field-bullet">Keterangan</label>
+<input id="newGuestNote" class="form-control mb-2">
+<button class="btn btn-outline-success w-100" onclick="registerGuest()">SIMPAN DATA TAMU</button>
+<div id="guestMessage" class="status-message"></div>
+</div>
+</div></div></div>
+</div>
+</section>
+
+<!-- TAB ABSENSI SUSULAN: terpisah dari absensi normal, tetap memakai sesi petugas -->
+<section class="tab-pane fade" id="tabMakeup">
+  <div class="app-card">
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+      <div><h5 class="section-heading mb-1"><i class="bi bi-clock-history"></i> Absensi Susulan</h5><p class="small text-muted mb-0">Gunakan hanya jika peserta benar-benar hadir tetapi terlupa dicatat.</p></div>
+      <span class="badge text-bg-warning">Memerlukan akses petugas</span>
+    </div>
+    <div id="makeupSessionLocked" class="alert alert-warning"><i class="bi bi-lock-fill"></i> Buka akses petugas terlebih dahulu melalui menu Absensi dan pilih kegiatan yang sesuai.
+      <button type="button" class="btn btn-sm btn-main ms-2" onclick="document.querySelector('#mainTabs button[data-bs-target=\'#tabPetugas\']').click()">Buka Menu Absensi</button>
+    </div>
+    <div id="makeupSessionContent" class="hidden">
+      <div class="alert alert-info small"><i class="bi bi-calendar-check"></i> Kegiatan aktif: <b id="makeupActiveEventLabel">Belum dipilih</b>. Pastikan acara dan tanggal sesuai sebelum menyimpan.</div>
+      <div class="border rounded-3 p-3 mt-3" id="makeupAttendanceBox">
   <h6 class="fw-bold"><i class="bi bi-clock-history"></i> Absensi Susulan</h6>
   <p class="small text-muted mb-2">Gunakan jika petugas lupa mencatat kehadiran. Isi tanggal dan waktu hadir yang sebenarnya, bukan waktu pengisian sekarang. Setiap pencatatan tersimpan dengan nama petugas dan alasan.</p>
   <label class="form-label fw-semibold"><i class="bi bi-people form-label-icon-mark" aria-hidden="true"></i> Jenis Peserta</label>
@@ -242,25 +303,8 @@
   <button type="button" id="btnSubmitMakeup" class="btn btn-outline-primary w-100 mt-3" onclick="submitMakeupAttendance()">SIMPAN ABSENSI SUSULAN</button>
   <div id="makeupMessage" class="status-message mt-2"></div>
 </div>
-<div class="border rounded-3 p-3 mt-4">
-<h6 class="fw-bold form-section-title"><i class="bi bi-person-plus"></i> Daftarkan Tamu Baru</h6>
-<p class="small text-muted">Identitas tamu disimpan permanen dan dapat dipilih kembali pada kegiatan berikutnya.</p>
-<label class="form-label field-bullet">Nama Tamu</label>
-<input id="newGuestName" class="form-control mb-2">
-<label class="form-label field-bullet">Jenis Kelamin</label>
-<select id="newGuestGender" class="form-select mb-2">
-<option value="">Pilih</option>
-<option value="L">Laki-laki</option>
-<option value="P">Perempuan</option>
-</select>
-<label class="form-label field-bullet">Alamat</label>
-<input id="newGuestVillage" class="form-control mb-2">
-<label class="form-label field-bullet">Keterangan</label>
-<input id="newGuestNote" class="form-control mb-2">
-<button class="btn btn-outline-success w-100" onclick="registerGuest()">SIMPAN DATA TAMU</button>
-<div id="guestMessage" class="status-message"></div>
-</div>
-</div>
+    </div>
+  </div>
 </section>
 
 <!-- TAB PENGELOLAAN PETUGAS: terpisah dari alur absensi -->
