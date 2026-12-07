@@ -1488,11 +1488,49 @@ function toggleEventGroupDetail(index) {
 }
 
 function esc(s) { return String(s || '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
-let selectedRecapPerson = null;
+let selectedRecapPerson = null; // kompatibilitas dengan alur lama
+let selectedRecapPeople = [];
+
 function updateRecapOptions() {
 selectedRecapPerson = null;
+selectedRecapPeople = [];
 if ($('recapSearch')) $('recapSearch').value = '';
 if ($('recapSearchDropdown')) { $('recapSearchDropdown').innerHTML = ''; $('recapSearchDropdown').style.display = 'none'; }
+renderSelectedRecapPeople();
+$('personalRecapResult').innerHTML = '';
+}
+
+function renderSelectedRecapPeople() {
+const wrap = $('selectedRecapPeople');
+if (!wrap) return;
+wrap.innerHTML = '';
+selectedRecapPeople.forEach((person, index) => {
+  const chip = document.createElement('span');
+  chip.className = 'badge rounded-pill text-bg-success d-inline-flex align-items-center gap-2 py-2 px-3';
+  const label = document.createElement('span');
+  label.textContent = `${person.nama} • ${person.id}`;
+  const remove = document.createElement('button');
+  remove.type = 'button';
+  remove.className = 'btn-close btn-close-white';
+  remove.setAttribute('aria-label', `Hapus ${person.nama} dari pilihan`);
+  remove.style.fontSize = '.62rem';
+  remove.addEventListener('click', () => {
+    selectedRecapPeople.splice(index, 1);
+    renderSelectedRecapPeople();
+  });
+  chip.append(label, remove);
+  wrap.appendChild(chip);
+});
+}
+
+function addRecapPerson(person) {
+if (!person) return;
+const exists = selectedRecapPeople.some(x => String(x.id) === String(person.id));
+if (!exists) selectedRecapPeople.push(person);
+selectedRecapPerson = person;
+if ($('recapSearch')) $('recapSearch').value = '';
+if ($('recapSearchDropdown')) { $('recapSearchDropdown').innerHTML = ''; $('recapSearchDropdown').style.display = 'none'; }
+renderSelectedRecapPeople();
 }
 
 function filterRecapParticipants() {
@@ -1500,25 +1538,21 @@ const input = $('recapSearch');
 const dropdown = $('recapSearchDropdown');
 const query = String(input.value || '').trim().toLowerCase();
 const data = $('recapType').value === 'tamu' ? tamuData : jamaahData;
-selectedRecapPerson = null;
-$('personalRecapResult').innerHTML = '';
 dropdown.innerHTML = '';
 if (query.length < 1) { dropdown.style.display = 'none'; return; }
 const matches = data.filter(person =>
 String(person.nama || '').toLowerCase().includes(query) ||
 String(person.id || '').toLowerCase().includes(query)
-).slice(0, 15);
+).slice(0, 20);
 if (!matches.length) {
 const empty = document.createElement('div'); empty.className = 'list-group-item small text-muted'; empty.textContent = 'Nama atau ID tidak ditemukan.'; dropdown.appendChild(empty);
 } else {
 matches.forEach(person => {
 const option = document.createElement('button'); option.type = 'button'; option.className = 'list-group-item list-group-item-action';
-option.textContent = `${person.nama} — ${person.id}${person.kelompok ? ' • ' + person.kelompok : (person.asalDesa ? ' • ' + person.asalDesa : '')}`;
-option.addEventListener('click', () => {
-selectedRecapPerson = person;
-input.value = person.nama + ' — ' + person.id;
-dropdown.style.display = 'none';
-});
+const alreadyAdded = selectedRecapPeople.some(x => String(x.id) === String(person.id));
+option.textContent = `${person.nama} — ${person.id}${person.kelompok ? ' • ' + person.kelompok : (person.asalDesa ? ' • ' + person.asalDesa : '')}${alreadyAdded ? ' ✓ Dipilih' : ' + Tambahkan'}`;
+option.disabled = alreadyAdded;
+option.addEventListener('click', () => addRecapPerson(person));
 dropdown.appendChild(option);
 });
 }
@@ -1529,16 +1563,36 @@ function loadPersonalRecap() {
 const type = $('recapType').value;
 const typed = String($('recapSearch').value || '').trim();
 const data = type === 'tamu' ? tamuData : jamaahData;
-const person = selectedRecapPerson || findIn(data, typed);
-if (!person) { msg('personalRecapResult', 'Ketik beberapa huruf lalu pilih peserta dari daftar saran.', false); return; }
-selectedRecapPerson = person;
-gas.run.withSuccessHandler(r => {
-let h = '<b>' + esc(r.peserta.nama) + ' (' + esc(r.peserta.id) + ')</b><p>Hadir: ' + r.totalHadir + ' | Izin: ' + r.totalIzin + ' | Sakit: ' + r.totalSakit + '</p><div class="table-responsive"><table class="table table-sm"><thead><tr><th>Tanggal</th><th>Acara</th><th>Status</th><th>Waktu Hadir (Tanggal &amp; Jam)</th><th>Waktu Input</th><th>Jenis Input / Alasan</th><th>Ketepatan Waktu</th><th>Keterangan</th></tr></thead><tbody>';
-r.riwayat.forEach(x => h += '<tr><td>' + esc(x.tanggal) + '</td><td>' + esc(x.acara) + '</td><td>' + esc(x.status) + '</td><td>' + esc(x.waktu || '-') + '</td><td>' + esc(x.waktuInput || '-') + '</td><td>' + esc(x.jenisInput || 'Normal/Lama') + (x.alasanSusulan ? '<br><small>' + esc(x.alasanSusulan) + '</small>' : '') + '</td><td>' + esc(x.ketepatanWaktu || '-') + '</td><td>' + esc(x.keterangan) + '</td></tr>');
-h += '</tbody></table></div>';
-$('personalRecapResult').innerHTML = h;
-if ($('exportSource') && $('exportSource').value === 'perorangan') updateExportColumns();
-}).withFailureHandler(e => msg('personalRecapResult', e.message, false)).getPersonalAttendance(type, person.id);
+// Tetap mendukung pencarian satu orang seperti alur sebelumnya.
+if (typed) {
+  const person = selectedRecapPerson || findIn(data, typed);
+  if (person) addRecapPerson(person);
+}
+if (!selectedRecapPeople.length) {
+  msg('personalRecapResult', 'Cari nama peserta, lalu pilih satu atau beberapa orang dari daftar saran.', false);
+  return;
+}
+const result = $('personalRecapResult');
+result.innerHTML = '<div class="small text-muted mb-2">Memuat rekap ' + selectedRecapPeople.length + ' peserta...</div>';
+const people = selectedRecapPeople.slice();
+people.forEach((person, index) => {
+  const card = document.createElement('div');
+  card.className = 'border rounded-3 p-3 mb-3 bg-body';
+  card.id = 'personalRecapPerson' + index;
+  card.innerHTML = '<div class="fw-semibold">' + esc(person.nama) + ' (' + esc(person.id) + ')</div><div class="small text-muted">Memuat riwayat...</div>';
+  result.appendChild(card);
+  gas.run.withSuccessHandler(r => {
+    let h = '<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2"><b>' + esc(r.peserta.nama) + ' (' + esc(r.peserta.id) + ')</b><span class="small">Hadir: ' + esc(r.totalHadir) + ' | Izin: ' + esc(r.totalIzin) + ' | Sakit: ' + esc(r.totalSakit) + '</span></div>';
+    h += '<div class="table-responsive"><table class="table table-sm table-striped align-middle"><thead><tr><th>Tanggal</th><th>Acara</th><th>Status</th><th>Waktu Hadir (Tanggal &amp; Jam)</th><th>Waktu Input</th><th>Jenis Input / Alasan</th><th>Ketepatan Waktu</th><th>Keterangan</th></tr></thead><tbody>';
+    (r.riwayat || []).forEach(x => h += '<tr><td>' + esc(x.tanggal) + '</td><td>' + esc(x.acara) + '</td><td>' + esc(x.status) + '</td><td>' + esc(x.waktu || '-') + '</td><td>' + esc(x.waktuInput || '-') + '</td><td>' + esc(x.jenisInput || 'Normal/Lama') + (x.alasanSusulan ? '<br><small>' + esc(x.alasanSusulan) + '</small>' : '') + '</td><td>' + esc(x.ketepatanWaktu || '-') + '</td><td>' + esc(x.keterangan) + '</td></tr>');
+    if (!(r.riwayat || []).length) h += '<tr><td colspan="8" class="text-center text-muted">Belum ada riwayat absensi.</td></tr>';
+    h += '</tbody></table></div>';
+    card.innerHTML = h;
+    if ($('exportSource') && $('exportSource').value === 'perorangan') updateExportColumns();
+  }).withFailureHandler(e => {
+    card.innerHTML = '<div class="fw-semibold">' + esc(person.nama) + ' (' + esc(person.id) + ')</div><div class="text-danger small">Gagal memuat rekap: ' + esc(e && e.message ? e.message : 'Terjadi kesalahan') + '</div>';
+  }).getPersonalAttendance(type, person.id);
+});
 }
 
 
