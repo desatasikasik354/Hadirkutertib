@@ -353,7 +353,7 @@ function setOfficerAccountActive(username, active) {
  gas.run.withSuccessHandler(r => { msg('accountMessage', r.message, true); loadOfficerAccounts(); }).withFailureHandler(e => msg('accountMessage', e.message, false)).setStaffAccountActive({ token: token(), username, active });
 }
 
-function loadEvents() { gas.run.withSuccessHandler(x => { events = x; updateEventKinds(); updateIzinKinds(); updateDashEvents(); updateGraphEvents(); if ($('tabGrafik')?.classList.contains('active')) loadGraphPage(); }).withFailureHandler(e => msg('pinMessage', e.message, false)).getEventOptions(); }
+function loadEvents() { gas.run.withSuccessHandler(x => { events = x; updateEventKinds(); updateIzinKinds(); updateDashEvents(); updateGraphEvents(); updatePersonalRecapFilterOptions(); if ($('tabGrafik')?.classList.contains('active')) loadGraphPage(); }).withFailureHandler(e => msg('pinMessage', e.message, false)).getEventOptions(); }
 
 function updateEventKinds() { if (!events) return; const level = $('eventLevel').value, wrap = $('eventKindWrap'), kind = $('eventKind'), name = $('eventName'); wrap.classList.toggle('hidden', level !== 'Desa'); kind.innerHTML = '<option value="">Pilih jenis kegiatan</option>'; name.innerHTML = '<option value="">Pilih nama acara</option>'; if (level === 'Kelompok') { Object.keys(events.kelompok.reduce((a, x) => (a[x] = 1, a), {})).forEach(x => name.add(new Option(x, x))); } else if (level === 'Desa') { events.desa.forEach(x => kind.add(new Option(x, x))); } eventContext = null; renderLock(); }
 function updateEventNames() { if (!events) return; const k = $('eventKind').value, n = $('eventName'); n.innerHTML = '<option value="">Pilih nama acara</option>'; Object.keys((events.desaAcara || {})[k] || {}).forEach(x => n.add(new Option(x, x))); eventContext = null; }
@@ -469,7 +469,7 @@ function unlockIzinTab() {
 }
 
 function loadPeople() {
-gas.run.withSuccessHandler(d => { jamaahData = d || []; fillList('jamaahOptions', jamaahData); updateParticipantList(); updateRecapOptions(); updateMakeupParticipantOptions(); }).getJamaahList();
+gas.run.withSuccessHandler(d => { jamaahData = d || []; fillList('jamaahOptions', jamaahData); updateParticipantList(); updateRecapOptions(); updatePersonalRecapFilterOptions(); updateMakeupParticipantOptions(); }).getJamaahList();
 gas.run.withSuccessHandler(d => { tamuData = d || []; updateParticipantList(); updateRecapOptions(); updateMakeupParticipantOptions(); }).getTamuList();
 }
 
@@ -1542,6 +1542,7 @@ function filterRecapParticipants() {
 const input = $('recapSearch');
 const dropdown = $('recapSearchDropdown');
 const query = String(input.value || '').trim().toLowerCase();
+selectedRecapPerson = null;
 const data = $('recapType').value === 'tamu' ? tamuData : jamaahData;
 dropdown.innerHTML = '';
 if (query.length < 1) { dropdown.style.display = 'none'; return; }
@@ -1567,23 +1568,40 @@ dropdown.style.display = 'block';
 function updatePersonalRecapPeriodInput() {
   const mode = $('recapPeriod')?.value || 'semua';
   const wrap = $('recapPeriodInput'); if (!wrap) return;
-  if (mode === 'bulan') wrap.innerHTML = '<input id="recapPeriodValue" type="month" class="form-control" aria-label="Pilih bulan">';
-  else if (mode === 'tahun') wrap.innerHTML = '<input id="recapPeriodValue" type="number" min="2000" max="2100" class="form-control" placeholder="YYYY" aria-label="Pilih tahun">';
-  else if (mode === 'rentang') wrap.innerHTML = '<div class="d-flex gap-2"><input id="recapDateStart" type="date" class="form-control" aria-label="Tanggal mulai"><input id="recapDateEnd" type="date" class="form-control" aria-label="Tanggal selesai"></div>';
-  else wrap.innerHTML = '';
+  if (mode === 'bulan') {
+    const now = new Date(); const month = `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}`;
+    wrap.innerHTML = `<input id="recapPeriodValue" type="month" class="form-control" value="${month}" aria-label="Pilih bulan">`;
+  } else if (mode === 'tahun') {
+    const year = new Date().getFullYear();
+    const options = Array.from({length: 16}, (_, i) => year - i).map(y => `<option value="${y}" ${y===year?'selected':''}>${y}</option>`).join('');
+    wrap.innerHTML = `<select id="recapPeriodValue" class="form-select" aria-label="Pilih tahun"><option value="">Pilih tahun</option>${options}</select>`;
+  } else if (mode === 'rentang') {
+    wrap.innerHTML = '<div class="recap-date-range"><input id="recapDateStart" type="date" class="form-control" aria-label="Tanggal mulai"><input id="recapDateEnd" type="date" class="form-control" aria-label="Tanggal selesai"></div>';
+  } else wrap.innerHTML = '';
 }
-function populatePersonalRecapFilterOptions(rows) {
-  const groups = [...new Set(rows.map(x=>String(x.kelompok||'').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'id'));
-  const events = [...new Set(rows.map(x=>String(x.acara||'').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'id'));
-  const group = $('recapGroup'), event = $('recapEvent');
-  const oldGroup=group?.value||'', oldEvent=event?.value||'';
-  if(group) group.innerHTML='<option value="">Semua Kelompok</option>'+groups.map(x=>`<option value="${esc(x)}">${esc(x)}</option>`).join('');
-  if(event) event.innerHTML='<option value="">Semua Acara</option>'+events.map(x=>`<option value="${esc(x)}">${esc(x)}</option>`).join('');
-  if(group) group.value=groups.includes(oldGroup)?oldGroup:'';
-  if(event) event.value=events.includes(oldEvent)?oldEvent:'';
+function updatePersonalRecapFilterOptions() {
+  const group = $('recapGroup'), kind = $('recapKind'), event = $('recapEvent');
+  const oldGroup=group?.value||'', oldKind=kind?.value||'', oldEvent=event?.value||'';
+  const groups = [...new Set((jamaahData||[]).map(x=>String(x.kelompok||'').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'id'));
+  if (group) {
+    group.innerHTML='<option value="">Semua Kelompok</option>'+groups.map(x=>`<option value="${esc(x)}">${esc(x)}</option>`).join('');
+    if(groups.includes(oldGroup)) group.value=oldGroup;
+  }
+  const kinds = [...new Set(['Pengajian', ...(events?.desa||[]).map(x=>String(x||'').trim()).filter(Boolean)])].sort((a,b)=>a.localeCompare(b,'id'));
+  if (kind) {
+    kind.innerHTML='<option value="">Semua Jenis Kegiatan</option>'+kinds.map(x=>`<option value="${esc(x)}">${esc(x)}</option>`).join('');
+    if(kinds.includes(oldKind)) kind.value=oldKind;
+  }
+  const names = new Set((events?.kelompok||[]).map(x=>String(x||'').trim()).filter(Boolean));
+  Object.values(events?.desaAcara||{}).forEach(obj=>Object.keys(obj||{}).forEach(x=>names.add(String(x).trim())));
+  const eventNames=[...names].filter(Boolean).sort((a,b)=>a.localeCompare(b,'id'));
+  if (event) {
+    event.innerHTML='<option value="">Semua Acara</option>'+eventNames.map(x=>`<option value="${esc(x)}">${esc(x)}</option>`).join('');
+    if(eventNames.includes(oldEvent)) event.value=oldEvent;
+  }
 }
 function filterPersonalRecapRows(rows) {
-  const level=$('recapLevel')?.value||'', group=$('recapGroup')?.value||'', event=$('recapEvent')?.value||'';
+  const level=$('recapLevel')?.value||'', group=$('recapGroup')?.value||'', kind=$('recapKind')?.value||'', event=$('recapEvent')?.value||'';
   const mode=$('recapPeriod')?.value||'semua';
   let start='',end='',value=$('recapPeriodValue')?.value||'';
   if(mode==='bulan' && value){start=value+'-01';const [y,m]=value.split('-').map(Number);const last=new Date(y,m,0);end=`${last.getFullYear()}-${String(last.getMonth()+1).padStart(2,'0')}-${String(last.getDate()).padStart(2,'0')}`;}
@@ -1592,6 +1610,7 @@ function filterPersonalRecapRows(rows) {
   return rows.filter(x=>{
     if(level && x.tingkat!==level)return false;
     if(group && String(x.kelompok||'')!==group)return false;
+    if(kind && String(x.jenisKegiatan||'')!==kind)return false;
     if(event && String(x.acara||'')!==event)return false;
     if(mode!=='semua'){
       if(!start||!end||start>end)return false;
@@ -1614,7 +1633,7 @@ function loadPersonalRecap() {
     gas.run.withSuccessHandler(r => {
       all.push({person, data:r}); completed++;
       if(completed===people.length){
-        const allRows=all.flatMap(x=>x.data.riwayat||[]); populatePersonalRecapFilterOptions(allRows);
+        const allRows=all.flatMap(x=>x.data.riwayat||[]);
         result.innerHTML='';
         all.forEach(({person,data:r})=>{
           const filtered=filterPersonalRecapRows(r.riwayat||[]);
@@ -1934,4 +1953,4 @@ document.querySelector('#mainTabs button[data-bs-target="#tabIzin"]').click();
 }
 });
 
- document.addEventListener('DOMContentLoaded',()=>{ if($('recapPeriod')){$('recapPeriod').addEventListener('change',updatePersonalRecapPeriodInput);updatePersonalRecapPeriodInput();} });
+ document.addEventListener('DOMContentLoaded',()=>{ if($('recapPeriod')){$('recapPeriod').addEventListener('change',updatePersonalRecapPeriodInput);updatePersonalRecapPeriodInput();} updatePersonalRecapFilterOptions(); });

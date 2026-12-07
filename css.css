@@ -473,3 +473,21 @@ body:has(#tabDashboard.active) .menu-heading,body:has(#tabDashboard.active) #mai
 #personalRecapResult table{min-width:1050px}
 @media(max-width:900px){.personal-recap-filters{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:600px){.personal-recap-filters{grid-template-columns:minmax(0,1fr)}#recapPeriodInput .d-flex{flex-direction:column}}
+
+
+/* Perbaikan akhir filter rekap: tombol selalu berada di bawah seluruh field */
+.dash-filter-grid{grid-template-columns:repeat(auto-fit,minmax(165px,1fr));align-items:end;}
+.dash-filter-submit{grid-column:1 / -1;display:flex;justify-content:flex-end;padding-top:2px;}
+.dash-filter-submit .btn{width:auto!important;min-width:170px;}
+.personal-recap-filters{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px;align-items:end;margin:12px 0 8px;}
+.personal-recap-filters>*{min-width:0;}
+.personal-recap-filters .recap-person-search{grid-column:span 2;}
+.selected-recap-people{display:flex;flex-wrap:wrap;gap:7px;min-height:0;}
+.selected-recap-people:empty{display:none;}
+.selected-recap-people .badge{max-width:100%;white-space:normal;overflow-wrap:anywhere;}
+.personal-recap-submit{display:flex;justify-content:flex-end;margin-top:12px;padding-top:10px;border-top:1px solid #e8eee9;}
+.personal-recap-submit .btn{min-width:190px;}
+.recap-date-range{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;}
+@media(max-width:700px){.personal-recap-filters{grid-template-columns:repeat(2,minmax(0,1fr));}.personal-recap-filters .recap-person-search{grid-column:1/-1;}}
+@media(max-width:520px){.personal-recap-filters{grid-template-columns:minmax(0,1fr);}.personal-recap-filters .recap-person-search{grid-column:auto;}.personal-recap-submit{justify-content:stretch}.personal-recap-submit .btn{width:100%;}.dash-filter-submit{grid-column:1/-1}.dash-filter-submit .btn{width:100%!important;}.recap-date-range{grid-template-columns:minmax(0,1fr);}}
+@media(max-height:600px) and (orientation:landscape){.dash-filter-grid{grid-template-columns:repeat(2,minmax(0,1fr));}.dash-filter-submit{grid-column:1/-1;}.dash-filter-submit .btn{width:100%!important;}}
