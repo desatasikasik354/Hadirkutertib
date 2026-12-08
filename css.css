@@ -871,87 +871,393 @@ body:has(#tabDashboard.active) #mainTabs{display:flex!important;}
 }
 
 
-/* ===== PATCH 2026-12-08: kontras sapaan & navigasi Dashboard ===== */
+/* ==========================================================================
+   HADIRKUTERTIB 3.0 — PHASE 1
+   Emerald Design System + Shared Application Shell
+   Presentation/accessibility layer only. Existing IDs, Bootstrap tab targets,
+   inline handlers, data contracts and backend integrations are preserved.
+   ========================================================================== */
+
+:root {
+  /* Brand palette */
+  --hk-emerald-950: #063b2b;
+  --hk-emerald-900: #075238;
+  --hk-emerald-800: #086744;
+  --hk-emerald-700: #0b8050;
+  --hk-emerald-600: #11945a;
+  --hk-emerald-100: #e5f3eb;
+  --hk-emerald-050: #f3f9f5;
+  --hk-gold-500: #d8b64b;
+  --hk-gold-300: #f0d778;
+  --hk-ivory: #f6f7f1;
+  --hk-white: #ffffff;
+  --hk-ink: #172b23;
+  --hk-muted: #68796f;
+  --hk-line: #dce8e0;
+
+  /* Semantic tokens */
+  --hk-page-bg: var(--hk-ivory);
+  --hk-surface: var(--hk-white);
+  --hk-sidebar-bg: var(--hk-emerald-950);
+  --hk-sidebar-text: #eaf5ee;
+  --hk-sidebar-active: var(--hk-emerald-700);
+  --hk-focus: rgba(17, 148, 90, .22);
+  --hk-radius-sm: 10px;
+  --hk-radius-md: 14px;
+  --hk-radius-lg: 20px;
+  --hk-shadow-sm: 0 3px 12px rgba(7, 63, 43, .055);
+  --hk-shadow-md: 0 10px 28px rgba(7, 63, 43, .085);
+  --hk-content-max: 1760px;
+  --hk-sidebar-width: 248px;
+  --hk-shell-gap: 22px;
+
+  /* Backward-compatible aliases for existing component CSS */
+  --ht-green-950: var(--hk-emerald-950);
+  --ht-green-900: var(--hk-emerald-900);
+  --ht-green-800: var(--hk-emerald-800);
+  --ht-green-700: var(--hk-emerald-700);
+  --ht-green-100: var(--hk-emerald-100);
+  --ht-green-50: var(--hk-emerald-050);
+  --ht-gold: var(--hk-gold-500);
+  --ht-ink: var(--hk-ink);
+  --ht-muted: var(--hk-muted);
+  --ht-line: var(--hk-line);
+  --ht-surface: var(--hk-surface);
+  --ht-shadow: var(--hk-shadow-md);
+}
+
+/* Shared page canvas */
+html {
+  scroll-padding-top: 18px;
+}
+body {
+  color: var(--hk-ink);
+  background:
+    radial-gradient(circle at 88% 4%, rgba(205, 232, 215, .42), transparent 30rem),
+    linear-gradient(180deg, #f7faf7 0%, #eef4ef 100%);
+  font-family: 'Plus Jakarta Sans', Arial, sans-serif;
+}
+
+/* Brand header: emerald surface, gold divider, legible account card. */
+.islamic-header {
+  background: linear-gradient(112deg, #043c2b 0%, #075b3d 55%, #08764b 100%);
+  border-bottom: 3px solid var(--hk-gold-500);
+  box-shadow: 0 8px 26px rgba(4, 55, 37, .16);
+}
+.islamic-header:after {
+  border-top-color: rgba(240, 215, 120, .72);
+}
+.islamic-header .brand-title {
+  color: #fff8df;
+  letter-spacing: .035em;
+}
+.islamic-header .brand-arabic {
+  color: #fff9e9;
+}
+.islamic-header .brand-location {
+  color: #f0d778;
+}
 .islamic-header .header-welcome {
-  background: linear-gradient(135deg, #fff8df 0%, #f5e8b7 100%);
   color: #06452f;
-  border: 1px solid #e6c65d;
-  box-shadow: 0 8px 22px rgba(0, 35, 23, .24);
+  background: linear-gradient(135deg, #fff9e8 0%, #f2e6bd 100%);
+  border: 1px solid #e3c65e;
+  box-shadow: 0 8px 22px rgba(0, 35, 23, .20);
   backdrop-filter: none;
 }
-.islamic-header .header-welcome > i { color: #087348; }
-.islamic-header .header-welcome .welcome-intro {
-  color: #315b47;
+.islamic-header .header-welcome > i {
+  color: #087348;
+}
+.islamic-header .header-welcome-copy .welcome-intro {
+  color: #42624f;
   font-weight: 800;
 }
 .islamic-header .header-welcome-copy strong {
   color: #06452f;
   font-weight: 850;
 }
-.islamic-header .header-welcome .welcome-note { color: #496b58; }
+.islamic-header .header-welcome-copy .welcome-note {
+  color: #536d5c;
+}
 .islamic-header .header-welcome .btn {
   color: #07583a;
-  border-color: #9bbda5;
+  border-color: #a8c5b0;
   background: rgba(255,255,255,.72);
 }
-.islamic-header .header-welcome .btn:hover {
+.islamic-header .header-welcome .btn:hover,
+.islamic-header .header-welcome .btn:focus-visible {
   color: #fff;
   background: #087348;
   border-color: #087348;
 }
 
-/* Dashboard: tampilkan kembali navigasi global sebagai sidebar vertikal. */
-@media (min-width: 901px) {
-  body:has(#tabDashboard.active) .main-container {
-    grid-template-columns: 248px minmax(0, 1fr) !important;
-    grid-template-areas: "alert alert" "toolbar toolbar" "menu content" !important;
-    column-gap: 22px;
-    align-items: start;
-  }
-  body:has(#tabDashboard.active) .main-container > .menu-heading {
-    display: none !important;
-  }
-  body:has(#tabDashboard.active) .main-container > #mainTabs {
-    grid-area: menu !important;
-    display: flex !important;
-    flex-direction: column !important;
-    position: sticky;
-    top: 14px;
-    width: 100%;
-    min-width: 0;
-  }
-  body:has(#tabDashboard.active) .main-container > .tab-content {
-    grid-area: content !important;
-    min-width: 0;
-    width: 100%;
-  }
-  body:has(#tabDashboard.active) .dash-main { width: 100%; min-width: 0; }
+/* Universal application shell. The same #mainTabs list is used on every tab. */
+.main-container {
+  width: min(100%, var(--hk-content-max));
+  display: grid;
+  grid-template-columns: var(--hk-sidebar-width) minmax(0, 1fr);
+  grid-template-areas:
+    "alert alert"
+    "toolbar toolbar"
+    "menu content";
+  align-items: start;
+  column-gap: var(--hk-shell-gap);
+  row-gap: 12px;
+}
+.main-container > #appAlertBanner { grid-area: alert; }
+.main-container > .notification-toolbar { grid-area: toolbar; }
+.main-container > .menu-heading {
+  display: none !important;
 }
 
-/* Tablet/ponsel: navigasi tetap horizontal dan bisa digulir. */
+/* Single source of truth for the main navigation: Bootstrap tab targets
+   and all existing onclick handlers remain untouched. */
+.main-container > #mainTabs {
+  grid-area: menu;
+  display: flex !important;
+  flex-direction: column;
+  align-self: start;
+  gap: 7px;
+  width: 100%;
+  min-width: 0;
+  max-height: calc(100vh - 28px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 12px;
+  margin: 0;
+  position: sticky;
+  top: 14px;
+  z-index: 5;
+  background: linear-gradient(180deg, var(--hk-emerald-950), #07563a);
+  border: 1px solid rgba(216,182,75,.55);
+  border-radius: var(--hk-radius-lg);
+  box-shadow: 0 12px 28px rgba(4,55,37,.15);
+  scrollbar-width: thin;
+  scrollbar-color: rgba(240,215,120,.45) transparent;
+}
+.main-container > #mainTabs .nav-item {
+  display: block;
+  width: 100%;
+  min-width: 0;
+}
+.main-container > #mainTabs .nav-link {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 12px;
+  width: 100%;
+  min-height: 54px;
+  padding: 10px 12px;
+  color: var(--hk-sidebar-text);
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 12px;
+  box-shadow: none;
+  text-align: left;
+  white-space: normal;
+  font-size: 13px;
+  font-weight: 700;
+  transition: background-color .16s ease, border-color .16s ease, transform .16s ease;
+}
+.main-container > #mainTabs .nav-link:hover {
+  color: #fff;
+  background: rgba(255,255,255,.09);
+  border-color: rgba(255,255,255,.12);
+  transform: translateX(2px);
+}
+.main-container > #mainTabs .nav-link:focus-visible {
+  outline: 3px solid var(--hk-gold-300);
+  outline-offset: 2px;
+}
+.main-container > #mainTabs .nav-link.active {
+  color: #fff;
+  background: linear-gradient(110deg, #11945a, #087246);
+  border: 1px solid rgba(240,215,120,.9);
+  box-shadow: 0 5px 14px rgba(0,0,0,.15);
+}
+.main-container > #mainTabs .menu-icon {
+  flex: 0 0 25px;
+  width: 25px;
+  color: #bce8ce;
+  font-size: 20px;
+  text-align: center;
+}
+.main-container > #mainTabs .nav-link.active .menu-icon {
+  color: #fff;
+}
+.main-container > #mainTabs .nav-link span {
+  display: block;
+  flex: 1 1 auto;
+  min-height: 0;
+  font-size: 12.5px;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+.main-container > #mainTabs .menu-arrow {
+  display: grid;
+  flex: 0 0 22px;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  margin-left: auto;
+  border-radius: 7px;
+  color: #eaf5ee;
+  background: rgba(255,255,255,.10);
+  font-size: 18px;
+  line-height: 1;
+}
+.main-container > #mainTabs .nav-link.active .menu-arrow {
+  color: #06452f;
+  background: var(--hk-gold-300);
+}
+.main-container > .tab-content {
+  grid-area: content;
+  width: 100%;
+  min-width: 0;
+}
+
+/* Keep the Dashboard's own report content, but never render a second sidebar.
+   The application sidebar above remains the sole global navigation. */
+.dash-shell {
+  display: block !important;
+  width: 100%;
+  min-width: 0;
+}
+.dash-sidebar { display: none !important; }
+.dash-main { width: 100%; min-width: 0; }
+body:has(#tabDashboard.active) .main-container {
+  grid-template-columns: var(--hk-sidebar-width) minmax(0, 1fr);
+  grid-template-areas:
+    "alert alert"
+    "toolbar toolbar"
+    "menu content";
+}
+body:has(#tabDashboard.active) .main-container > #mainTabs {
+  display: flex !important;
+}
+body:has(#tabDashboard.active) .main-container > .menu-heading {
+  display: none !important;
+}
+
+/* Shared surfaces and controls */
+.app-card, .dash-panel, .graph-card, .dash-filter-card {
+  background: var(--hk-surface);
+  border-color: var(--hk-line);
+  border-radius: var(--hk-radius-md);
+  box-shadow: var(--hk-shadow-sm);
+}
+.form-control, .form-select {
+  border-color: #cbded2;
+  border-radius: var(--hk-radius-sm);
+}
+.form-control:focus, .form-select:focus {
+  border-color: var(--hk-emerald-600);
+  box-shadow: 0 0 0 .2rem var(--hk-focus);
+}
+.btn-main {
+  background: linear-gradient(120deg, var(--hk-emerald-700), var(--hk-emerald-900));
+  border-color: var(--hk-emerald-700);
+}
+.table thead th {
+  color: #f9f5df;
+  background: var(--hk-emerald-900);
+}
+
+/* Tablet and mobile: retain the same menu items as a compact scrollable rail.
+   No duplicate mobile menu is introduced, so permissions and click handlers
+   remain identical across breakpoints. */
 @media (max-width: 900px) {
-  body:has(#tabDashboard.active) .main-container {
-    grid-template-columns: minmax(0, 1fr) !important;
-    grid-template-areas: "alert" "toolbar" "menu" "content" !important;
+  :root {
+    --hk-shell-gap: 10px;
   }
-  body:has(#tabDashboard.active) .main-container > .menu-heading {
-    display: none !important;
+  .main-container {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "alert" "toolbar" "menu" "content";
+    row-gap: 10px;
   }
-  body:has(#tabDashboard.active) .main-container > #mainTabs {
-    grid-area: menu !important;
-    display: flex !important;
-    flex-direction: row !important;
+  .main-container > #mainTabs {
     position: static;
+    display: flex !important;
+    flex-direction: row;
     width: 100%;
+    max-height: none;
+    overflow-x: auto;
+    overflow-y: hidden;
+    gap: 7px;
+    padding: 8px;
+    border-radius: 14px;
+    scroll-snap-type: x proximity;
   }
-  body:has(#tabDashboard.active) .main-container > .tab-content {
-    grid-area: content !important;
-    width: 100%;
+  .main-container > #mainTabs .nav-item {
+    flex: 0 0 auto;
+    width: auto;
+  }
+  .main-container > #mainTabs .nav-link {
+    min-width: 128px;
+    min-height: 46px;
+    width: auto;
+    padding: 8px 10px;
+    gap: 8px;
+    scroll-snap-align: start;
+  }
+  .main-container > #mainTabs .menu-icon {
+    flex-basis: 21px;
+    width: 21px;
+    font-size: 17px;
+  }
+  .main-container > #mainTabs .nav-link span {
+    font-size: 11px;
+    white-space: nowrap;
+  }
+  .main-container > #mainTabs .menu-arrow {
+    display: none;
+  }
+  body:has(#tabDashboard.active) .main-container {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "alert" "toolbar" "menu" "content";
   }
 }
-@media (max-width: 900px) {
-  .islamic-header .header-welcome {
-    background: linear-gradient(135deg, #fff8df 0%, #f5e8b7 100%);
-    color: #06452f;
+@media (max-width: 575.98px) {
+  .main-container {
+    margin: 12px auto 22px;
+    padding-right: 10px;
+    padding-left: 10px;
   }
+  .islamic-header .header-inner {
+    flex-wrap: wrap;
+  }
+  .islamic-header .header-auth-area {
+    flex: 1 1 100%;
+    width: 100%;
+    max-width: none;
+    margin: 4px 0 0;
+  }
+  .islamic-header .header-welcome {
+    width: 100%;
+    gap: 9px;
+    padding: 10px 11px;
+  }
+  .main-container > #mainTabs .nav-link {
+    min-width: 116px;
+    min-height: 44px;
+  }
+  .home-welcome-card {
+    gap: 12px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .main-container > #mainTabs .nav-link {
+    transition: none;
+  }
+}
+
+/* Dedicated ?page=petugas / ?page=izin routes retain their existing
+   isolated layout; the shared shell rules do not expose other menu items. */
+body[data-hk-dedicated-page] .main-container {
+  display: block;
+}
+body[data-hk-dedicated-page] .main-container > #mainTabs,
+body[data-hk-dedicated-page] .main-container > .menu-heading,
+body[data-hk-dedicated-page] .main-container > .notification-toolbar {
+  display: none !important;
 }
