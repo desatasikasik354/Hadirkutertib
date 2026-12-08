@@ -1934,6 +1934,52 @@ function handleTodayActivityClick(ev) {
  if(btn&&window.bootstrap)bootstrap.Tab.getOrCreateInstance(btn).show();
  applyAttendanceSchedule(ev);
 }
+let todayActivitySelectionId = '';
+function todayActivityId(ev) {
+  return [ev.tanggal, ev.wilayah, ev.tingkatKegiatan, ev.jenisKegiatan, ev.namaAcara, ev.waktuMulai].map(x => String(x || '').trim()).join('|');
+}
+function renderTodayActivityStats(ev, loading = false) {
+  const title = $('todayStatsEventTitle'), meta = $('todayStatsEventMeta'), status = $('todayStatsStatus'), grid = $('todayStatsGrid');
+  if (!title || !meta || !status || !grid) return;
+  title.textContent = ev ? (ev.namaAcara || 'Nama acara') : 'Pilih kegiatan';
+  meta.textContent = ev ? [ev.tingkatKegiatan, ev.jenisKegiatan, ev.wilayah, ev.waktuMulai].filter(Boolean).join(' • ') : 'Ringkasan akan mengikuti kegiatan yang dipilih.';
+  if (loading) {
+    status.textContent = 'Mengambil ringkasan kehadiran kegiatan...';
+    grid.querySelectorAll('strong').forEach(x => x.textContent = '…');
+  }
+}
+function selectTodayActivity(ev, card) {
+  todayActivitySelectionId = todayActivityId(ev);
+  document.querySelectorAll('.today-activity-button').forEach(x => x.classList.toggle('is-selected', x.dataset.activityId === todayActivitySelectionId));
+  renderTodayActivityStats(ev, true);
+  const today = getTodayJakartaDate();
+  gas.run.withSuccessHandler(result => {
+    // Abaikan respons terlambat dari kartu yang sudah tidak dipilih.
+    if (todayActivitySelectionId !== todayActivityId(ev)) return;
+    const values = [
+      ['stat-total', result.totalPeserta], ['stat-present', result.totalHadir],
+      ['stat-permission', result.totalIzin], ['stat-sick', result.totalSakit],
+      ['stat-absent', result.totalTanpaKeterangan]
+    ];
+    values.forEach(([cls, value]) => { const el = grid.querySelector('.' + cls + ' strong'); if (el) el.textContent = Number(value || 0).toLocaleString('id-ID'); });
+    $('todayStatsStatus').textContent = 'Data khusus kegiatan ini • ' + (result.periodeLabel || today) + '. Status mengikuti rekap absensi tersimpan.';
+  }).withFailureHandler(error => {
+    if (todayActivitySelectionId !== todayActivityId(ev)) return;
+    $('todayStatsStatus').textContent = (error && error.message) || 'Ringkasan belum dapat dimuat.';
+    grid.querySelectorAll('strong').forEach(x => x.textContent = '—');
+  }).getEventDashboard({
+    tingkatKegiatan: ev.tingkatKegiatan || '',
+    jenisKegiatan: ev.jenisKegiatan || '',
+    namaAcara: ev.namaAcara || '',
+    modeTanggal: 'tanggal', nilaiTanggal: today
+  });
+}
+function handleTodayActivityClick(ev) {
+ if(expired()){openStaffAccess(ev);return;}
+ const btn=document.querySelector('#mainTabs button[data-bs-target="#tabPetugas"]');
+ if(btn&&window.bootstrap)bootstrap.Tab.getOrCreateInstance(btn).show();
+ applyAttendanceSchedule(ev);
+}
 function loadTodayActivities() {
   const list = $('todayActivitiesList');
   const status = $('todayActivitiesStatus');
@@ -1946,48 +1992,41 @@ function loadTodayActivities() {
     const today = getTodayJakartaDate();
     const events = (Array.isArray(rows) ? rows : [])
       .filter(ev => String(ev.tanggal || '').slice(0,10) === today)
-      .sort((a,b) => String(a.waktuMulai || '99:99').localeCompare(String(b.waktuMulai || '99:99')) ||
-                     String(a.namaAcara || '').localeCompare(String(b.namaAcara || ''), 'id'));
+      .sort((a,b) => String(a.waktuMulai || '99:99').localeCompare(String(b.waktuMulai || '99:99')) || String(a.namaAcara || '').localeCompare(String(b.namaAcara || ''), 'id'));
     list.innerHTML = '';
     if (!events.length) {
       status.textContent = 'Tidak ada kegiatan yang terjadwal hari ini.';
-      const empty = document.createElement('div');
-      empty.className = 'today-activity-empty';
+      const empty = document.createElement('div'); empty.className = 'today-activity-empty';
       const icon = document.createElement('i'); icon.className = 'bi bi-calendar2-check';
       const label = document.createElement('span'); label.textContent = 'Belum ada agenda untuk hari ini.';
-      empty.append(icon, label); list.appendChild(empty); return;
+      empty.append(icon, label); list.appendChild(empty);
+      todayActivitySelectionId = ''; renderTodayActivityStats(null); $('todayStatsStatus').textContent = 'Belum ada jadwal untuk dihitung.';
+      return;
     }
-    status.textContent = events.length + ' kegiatan terjadwal hari ini • Gulir daftar untuk melihat semua kegiatan.';
-    events.forEach(ev => {
-      const card = document.createElement('button'); card.type='button'; card.className = 'today-activity-item today-activity-button'; card.addEventListener('click',()=>handleTodayActivityClick(ev));
-      const time = document.createElement('div'); time.className = 'today-activity-time';
-      const mainTime = document.createElement('span'); mainTime.textContent = ev.waktuMulai || 'Waktu belum diatur';
-      const endTime = document.createElement('small'); endTime.textContent = ev.waktuSelesai ? 's/d ' + ev.waktuSelesai : 'Jam selesai —';
-      time.append(mainTime, endTime);
-      const detail = document.createElement('div'); detail.className = 'today-activity-detail';
-      const name = document.createElement('div'); name.className = 'today-activity-name'; name.textContent = ev.namaAcara || 'Nama acara belum diisi';
-      const meta = document.createElement('div'); meta.className = 'today-activity-meta';
-      const fields = [
-        ['bi-geo-alt', ev.wilayah || 'Wilayah belum diisi'],
-        ['bi-diagram-3', (ev.tingkatKegiatan || '') + (ev.jenisKegiatan ? ' • ' + ev.jenisKegiatan : '')],
-        ['bi-geo', ev.tempat || 'Tempat belum diisi']
-      ];
-      fields.filter(x => x[1]).forEach(([iconName, value]) => {
-        const item = document.createElement('span');
-        const icon = document.createElement('i'); icon.className = 'bi ' + iconName;
-        item.append(icon, document.createTextNode(value)); meta.appendChild(item);
-      });
-      detail.append(name, meta);
-      const tag = document.createElement('div'); tag.className = 'today-activity-tag';
-      tag.textContent = ev.tingkatKegiatan || 'Kegiatan';
-      card.append(time, detail, tag); list.appendChild(card);
+    status.textContent = events.length + ' kegiatan terjadwal hari ini • Pilih kegiatan; daftar dapat digulir ke bawah.';
+    events.forEach((ev, index) => {
+      const card = document.createElement('button'); card.type='button'; card.className='today-activity-item today-activity-button';
+      card.dataset.activityId = todayActivityId(ev); card.addEventListener('click', () => selectTodayActivity(ev, card));
+      const time = document.createElement('div'); time.className='today-activity-time';
+      const mainTime=document.createElement('span'); mainTime.textContent=ev.waktuMulai||'—';
+      const endTime=document.createElement('small'); endTime.textContent=ev.waktuSelesai?'s/d '+ev.waktuSelesai:'Jam selesai —'; time.append(mainTime,endTime);
+      const detail=document.createElement('div'); detail.className='today-activity-detail';
+      const name=document.createElement('div'); name.className='today-activity-name'; name.textContent=ev.namaAcara||'Nama acara belum diisi';
+      const meta=document.createElement('div'); meta.className='today-activity-meta';
+      [['bi-geo-alt',ev.wilayah||'Wilayah belum diisi'],['bi-diagram-3',[ev.tingkatKegiatan,ev.jenisKegiatan].filter(Boolean).join(' • ')],['bi-geo',ev.tempat||'Tempat belum diisi']].filter(x=>x[1]).forEach(([ic,val])=>{const item=document.createElement('span');const icon=document.createElement('i');icon.className='bi '+ic;item.append(icon,document.createTextNode(val));meta.appendChild(item);});
+      detail.append(name,meta);
+      const tag=document.createElement('div'); tag.className='today-activity-tag'; tag.textContent=ev.tingkatKegiatan||'Kegiatan';
+      const arrow=document.createElement('i'); arrow.className='bi bi-chevron-right today-activity-arrow';
+      card.append(time,detail,tag,arrow); list.appendChild(card);
+      if(index===0) card.classList.add('is-selected');
     });
+    selectTodayActivity(events[0], list.querySelector('.today-activity-button'));
   }).withFailureHandler(error => {
     status.textContent = 'Jadwal hari ini belum dapat dimuat.';
     list.innerHTML = '';
-    const empty = document.createElement('div'); empty.className = 'today-activity-empty';
-    const icon = document.createElement('i'); icon.className = 'bi bi-exclamation-circle';
-    const label = document.createElement('span'); label.textContent = (error && error.message) || 'Periksa koneksi lalu coba kembali.';
+    const empty = document.createElement('div'); empty.className='today-activity-empty';
+    const icon=document.createElement('i'); icon.className='bi bi-exclamation-circle';
+    const label=document.createElement('span'); label.textContent=(error&&error.message)||'Periksa koneksi lalu coba kembali.';
     empty.append(icon,label); list.appendChild(empty);
   }).getJadwalAmrin('');
 }

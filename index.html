@@ -111,6 +111,17 @@
   </div>
   <div id="todayActivitiesStatus" class="small text-muted mb-2" role="status">Memuat jadwal kegiatan hari ini...</div>
   <div id="todayActivitiesList" class="today-activities-list" aria-live="polite"><div class="today-activity-empty"><i class="bi bi-calendar2-week"></i><span>Memuat kegiatan...</span></div></div>
+  <section id="todayActivityStats" class="today-activity-stats" aria-live="polite">
+    <div class="today-stats-heading"><div><div class="home-eyebrow"><i class="bi bi-clipboard-data"></i> RINGKASAN KEHADIRAN</div><h5 id="todayStatsEventTitle">Pilih kegiatan</h5><div id="todayStatsEventMeta" class="small text-muted">Ringkasan akan mengikuti kegiatan yang dipilih.</div></div><span id="todayStatsDate" class="today-stats-date"></span></div>
+    <div id="todayStatsGrid" class="today-stats-grid">
+      <div class="today-stat-card stat-total"><i class="bi bi-people-fill"></i><div><strong>—</strong><span>Total wajib hadir</span></div></div>
+      <div class="today-stat-card stat-present"><i class="bi bi-person-check-fill"></i><div><strong>—</strong><span>Sudah hadir</span></div></div>
+      <div class="today-stat-card stat-permission"><i class="bi bi-envelope-check-fill"></i><div><strong>—</strong><span>Izin</span></div></div>
+      <div class="today-stat-card stat-sick"><i class="bi bi-heart-pulse-fill"></i><div><strong>—</strong><span>Sakit</span></div></div>
+      <div class="today-stat-card stat-absent"><i class="bi bi-person-x-fill"></i><div><strong>—</strong><span>Tanpa keterangan</span></div></div>
+    </div>
+    <div id="todayStatsStatus" class="today-stats-status" role="status">Pilih salah satu jadwal untuk melihat ringkasan.</div>
+  </section>
 </div>
 </section>
 
