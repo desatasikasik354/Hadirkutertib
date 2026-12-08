@@ -3174,3 +3174,431 @@ body[data-hk-dedicated-page] .main-container > .notification-toolbar {
 @media(prefers-reduced-motion:reduce){
   #tabJadwal .calendar-day{transition:none;}
 }
+
+
+
+/* ==========================================================
+   PHASE 3G — DASHBOARD & REKAP
+   Penyegaran visual CSS-only; struktur, ID, dan fungsi tetap.
+   ========================================================== */
+#tabDashboard{
+  color:#173d2d;
+}
+#tabDashboard .dash-main{
+  padding:clamp(4px,1vw,12px);
+}
+#tabDashboard .dash-page-head{
+  align-items:center;
+  gap:18px;
+  padding:10px 4px 18px;
+  margin-bottom:16px;
+  border-bottom:1px solid #d9e7da;
+}
+#tabDashboard .dash-eyebrow{
+  color:#16804d;
+  font-size:10px;
+  font-weight:850;
+  letter-spacing:1.6px;
+}
+#tabDashboard .dash-page-head h2{
+  display:flex;
+  align-items:center;
+  gap:9px;
+  color:#10452f;
+  font-weight:900;
+  letter-spacing:-.65px;
+}
+#tabDashboard .dash-page-head h2 i{
+  display:inline-grid;
+  place-items:center;
+  width:42px;
+  height:42px;
+  flex:0 0 42px;
+  margin:0;
+  border-radius:13px;
+  background:linear-gradient(145deg,#0b9b59,#045b3b);
+  color:#fff;
+  font-size:21px;
+  box-shadow:0 4px 12px rgba(4,91,59,.18);
+}
+#tabDashboard .dash-page-head p{
+  margin-top:7px;
+  color:#66796d;
+}
+#tabDashboard .dash-head-actions{
+  gap:8px;
+}
+#tabDashboard .dash-date{
+  padding:7px 10px;
+  border:1px solid #dce8dc;
+  border-radius:9px;
+  background:#f7faf5;
+  color:#45634f;
+}
+#tabDashboard .dash-head-actions .btn{
+  min-height:39px;
+  border-radius:10px;
+  font-weight:700;
+}
+#tabDashboard .dash-filter-card,
+#tabDashboard #personalRecapCard,
+#tabDashboard #customExportCard{
+  border:1px solid #d9e6d9;
+  border-radius:17px;
+  background:linear-gradient(145deg,#fffefb,#f8fbf6);
+  box-shadow:0 7px 22px rgba(4,47,36,.055);
+}
+#tabDashboard .dash-filter-card{
+  padding:clamp(13px,2vw,19px);
+  margin-bottom:15px;
+}
+#tabDashboard .dash-filter-grid{
+  gap:13px;
+}
+#tabDashboard .dash-filter-grid .form-label,
+#tabDashboard .personal-recap-filters .form-label{
+  color:#315640;
+  font-size:12px;
+  font-weight:750;
+}
+#tabDashboard .dash-filter-grid .form-control,
+#tabDashboard .dash-filter-grid .form-select,
+#tabDashboard .personal-recap-filters .form-control,
+#tabDashboard .personal-recap-filters .form-select{
+  min-height:44px;
+  border:1px solid #d2e0d4;
+  border-radius:10px;
+  background-color:#fff;
+}
+#tabDashboard .dash-filter-grid .form-control:focus,
+#tabDashboard .dash-filter-grid .form-select:focus,
+#tabDashboard .personal-recap-filters .form-control:focus,
+#tabDashboard .personal-recap-filters .form-select:focus{
+  border-color:#58ad7b;
+  box-shadow:0 0 0 .2rem rgba(10,135,81,.12);
+}
+#tabDashboard .dash-filter-submit .btn,
+#tabDashboard .personal-recap-submit .btn{
+  min-height:44px;
+  border-radius:10px;
+  font-weight:800;
+  box-shadow:0 3px 8px rgba(4,91,59,.12);
+}
+#tabDashboard .dash-empty-state{
+  min-height:205px;
+  border:1px dashed #bdd4c2;
+  border-radius:16px;
+  background:linear-gradient(145deg,#fff,#f5faf4);
+}
+#tabDashboard .dash-empty-state i{
+  display:grid;
+  place-items:center;
+  width:58px;
+  height:58px;
+  border-radius:17px;
+  background:#e8f5eb;
+  color:#0b8050;
+  font-size:30px;
+}
+#tabDashboard .dash-kpi-grid{
+  gap:12px;
+  margin:14px 0 16px;
+}
+#tabDashboard .dash-kpi{
+  min-height:108px;
+  padding:clamp(11px,1.5vw,16px);
+  border:1px solid #dce8dc;
+  border-radius:15px;
+  background:linear-gradient(145deg,#fff,#f8fbf7);
+  box-shadow:0 5px 16px rgba(4,47,36,.055);
+  transition:transform .16s ease,box-shadow .16s ease;
+}
+#tabDashboard .dash-kpi:hover{
+  transform:translateY(-2px);
+  box-shadow:0 9px 20px rgba(4,47,36,.09);
+}
+#tabDashboard .dash-kpi-icon{
+  width:48px;
+  height:48px;
+  flex-basis:48px;
+  border:1px solid rgba(11,128,80,.1);
+  font-size:22px;
+}
+#tabDashboard .dash-kpi-value{
+  color:#104b34;
+  font-weight:900;
+  letter-spacing:-.5px;
+}
+#tabDashboard .dash-kpi-label{
+  color:#315640;
+  font-weight:750;
+}
+#tabDashboard .dash-panel{
+  border:1px solid #d9e6d9;
+  border-radius:15px;
+  box-shadow:0 6px 18px rgba(4,47,36,.055);
+}
+#tabDashboard .dash-panel-head{
+  min-height:48px;
+  padding:12px 15px;
+  background:linear-gradient(110deg,#064b35,#0b8050);
+  color:#fff;
+  font-weight:800;
+}
+#tabDashboard .dash-panel-head i{
+  font-size:17px;
+}
+#tabDashboard .dash-panel-body{
+  padding:14px;
+}
+#tabDashboard .dash-table-wrap{
+  max-width:100%;
+  overflow-x:auto;
+  border:1px solid #e2ebe2;
+  border-radius:10px;
+}
+#tabDashboard .dash-table{
+  margin:0;
+  background:#fff;
+}
+#tabDashboard .dash-table thead th{
+  position:sticky;
+  top:0;
+  z-index:1;
+  padding:10px 9px;
+  background:#edf6ee;
+  color:#24543a;
+  border-bottom:1px solid #d6e5d7;
+  font-size:11px;
+  font-weight:850;
+  white-space:nowrap;
+}
+#tabDashboard .dash-table tbody td{
+  padding:9px;
+  border-color:#edf1ec;
+  color:#405c4a;
+  font-size:12px;
+  vertical-align:middle;
+}
+#tabDashboard .dash-table tbody tr:nth-child(even){
+  background:#fafcf9;
+}
+#tabDashboard .dash-table tbody tr:hover{
+  background:#eff8f0;
+}
+#tabDashboard .dash-chart-panel{
+  margin-top:14px;
+}
+#tabDashboard .dash-chart-grid{
+  gap:14px;
+}
+#tabDashboard .dash-chart-grid > div,
+#tabDashboard .dash-session-chart{
+  padding:13px;
+  border:1px solid #e1eae0;
+  border-radius:12px;
+  background:#fbfdf9;
+}
+#tabDashboard .dash-chart-grid h6,
+#tabDashboard .dash-session-chart h6{
+  color:#24543a;
+  font-weight:850;
+}
+#tabDashboard #personalRecapCard{
+  padding:clamp(14px,2vw,20px);
+  margin-top:16px;
+}
+#tabDashboard #personalRecapCard .section-heading{
+  display:flex;
+  align-items:center;
+  gap:10px;
+  padding-bottom:12px;
+  margin-bottom:13px;
+  border-bottom:1px solid #e3ece1;
+  color:#174b35;
+  font-weight:850;
+}
+#tabDashboard #personalRecapCard .section-heading i{
+  display:inline-grid;
+  place-items:center;
+  width:38px;
+  height:38px;
+  flex:0 0 38px;
+  border-radius:11px;
+  background:#e7f5e9;
+  color:#0b8050;
+  font-size:19px;
+}
+#tabDashboard .personal-recap-filters{
+  gap:12px;
+}
+#tabDashboard .recap-person-search{
+  min-width:0;
+}
+#tabDashboard #recapSearchDropdown{
+  border:1px solid #d5e4d7;
+  border-radius:0 0 10px 10px;
+  overflow:hidden;
+  background:#fff;
+}
+#tabDashboard #recapSearchDropdown .list-group-item{
+  padding:9px 11px;
+  border-color:#edf1ec;
+  color:#315640;
+  font-size:13px;
+}
+#tabDashboard #recapSearchDropdown .list-group-item:hover{
+  background:#eff8f0;
+}
+#tabDashboard .selected-recap-people .badge{
+  padding:7px 9px;
+  border-radius:8px;
+  background:#e8f5eb!important;
+  color:#17613d!important;
+  font-weight:750;
+}
+#tabDashboard .personal-recap-submit{
+  border-top:1px solid #e5ede3;
+}
+#tabDashboard #personalRecapResult .table-responsive{
+  border:1px solid #e1eae0;
+  border-radius:10px;
+}
+#tabDashboard #customExportCard{
+  padding:15px 17px;
+  margin-top:14px;
+}
+#tabDashboard #customExportCard h6{
+  display:flex;
+  align-items:center;
+  gap:8px;
+  color:#174b35;
+  font-weight:850;
+}
+#tabDashboard #customExportCard h6 i{
+  color:#0b8050;
+  font-size:19px;
+}
+#tabDashboard #customExportCard .btn{
+  min-height:34px;
+  border-radius:9px;
+  font-weight:750;
+}
+#tabDashboard .status-message{
+  border-radius:11px;
+}
+@media(max-width:900px){
+  #tabDashboard .dash-kpi-grid{
+    grid-template-columns:repeat(2,minmax(0,1fr));
+  }
+  #tabDashboard .dash-main-grid{
+    grid-template-columns:1fr;
+  }
+  #tabDashboard .dash-lower-grid{
+    grid-template-columns:repeat(2,minmax(0,1fr));
+  }
+}
+@media(max-width:650px){
+  #tabDashboard .dash-main{
+    padding:2px 0;
+  }
+  #tabDashboard .dash-page-head{
+    align-items:flex-start;
+    padding:7px 2px 13px;
+    gap:12px;
+  }
+  #tabDashboard .dash-page-head h2{
+    font-size:clamp(21px,6vw,27px);
+  }
+  #tabDashboard .dash-page-head h2 i{
+    width:37px;
+    height:37px;
+    flex-basis:37px;
+    border-radius:11px;
+    font-size:18px;
+  }
+  #tabDashboard .dash-head-actions{
+    width:100%;
+    justify-content:flex-start;
+  }
+  #tabDashboard .dash-head-actions .btn{
+    flex:1 1 130px;
+    font-size:12px;
+  }
+  #tabDashboard .dash-filter-card{
+    padding:12px;
+  }
+  #tabDashboard .dash-filter-grid{
+    grid-template-columns:1fr;
+    gap:10px;
+  }
+  #tabDashboard .dash-filter-submit{
+    grid-column:auto;
+  }
+  #tabDashboard .dash-kpi-grid{
+    grid-template-columns:repeat(2,minmax(0,1fr));
+    gap:8px;
+  }
+  #tabDashboard .dash-kpi{
+    min-height:88px;
+    padding:9px;
+    gap:8px;
+    border-radius:12px;
+  }
+  #tabDashboard .dash-kpi-icon{
+    width:37px;
+    height:37px;
+    flex-basis:37px;
+    font-size:17px;
+  }
+  #tabDashboard .dash-kpi-value{
+    font-size:clamp(17px,4.8vw,23px);
+  }
+  #tabDashboard .dash-kpi-label{
+    font-size:11px;
+  }
+  #tabDashboard .dash-kpi-note{
+    font-size:9px;
+    line-height:1.35;
+  }
+  #tabDashboard .dash-panel-head{
+    align-items:flex-start;
+    flex-wrap:wrap;
+    padding:11px 12px;
+    font-size:12px;
+  }
+  #tabDashboard .dash-panel-body{
+    padding:10px;
+  }
+  #tabDashboard .dash-lower-grid{
+    grid-template-columns:1fr;
+  }
+  #tabDashboard .dash-lower-grid .dash-panel:last-child{
+    grid-column:auto;
+  }
+  #tabDashboard #personalRecapCard{
+    padding:12px;
+  }
+  #tabDashboard .personal-recap-filters{
+    grid-template-columns:1fr;
+  }
+  #tabDashboard .personal-recap-filters .recap-person-search{
+    grid-column:auto;
+  }
+  #tabDashboard .personal-recap-submit{
+    justify-content:stretch;
+  }
+  #tabDashboard .personal-recap-submit .btn{
+    width:100%;
+    min-width:0;
+  }
+  #tabDashboard #customExportCard{
+    padding:12px;
+  }
+  #tabDashboard #customExportCard > .d-flex{
+    align-items:stretch!important;
+  }
+}
+@media(prefers-reduced-motion:reduce){
+  #tabDashboard .dash-kpi{transition:none;}
+}
