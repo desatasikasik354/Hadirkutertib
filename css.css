@@ -3602,3 +3602,278 @@ body[data-hk-dedicated-page] .main-container > .notification-toolbar {
 @media(prefers-reduced-motion:reduce){
   #tabDashboard .dash-kpi{transition:none;}
 }
+
+
+
+/* ==========================================================
+   PHASE 3H — GRAFIK KEHADIRAN
+   Redesign visual CSS-only. Data, chart config, and handlers
+   tetap menggunakan JavaScript yang sudah ada.
+   ========================================================== */
+#tabGrafik{
+  color:#173d2d;
+}
+#tabGrafik .graph-page-shell{
+  padding:clamp(13px,2.2vw,24px);
+  border:1px solid #d9e6d9;
+  border-radius:20px;
+  background:linear-gradient(145deg,#fffefb 0%,#f4f9f3 100%);
+  box-shadow:0 8px 24px rgba(4,47,36,.055);
+}
+#tabGrafik .graph-page-head{
+  align-items:center;
+  gap:16px;
+  padding:8px 3px 17px;
+  margin-bottom:15px;
+  border-bottom:1px solid #dce8dc;
+}
+#tabGrafik .graph-page-head h2{
+  display:flex;
+  align-items:center;
+  gap:10px;
+  color:#10452f;
+  font-weight:900;
+  letter-spacing:-.6px;
+}
+#tabGrafik .graph-page-head h2 i{
+  display:inline-grid;
+  place-items:center;
+  width:43px;
+  height:43px;
+  flex:0 0 43px;
+  margin:0;
+  border-radius:13px;
+  background:linear-gradient(145deg,#0b9b59,#045b3b);
+  color:#fff;
+  font-size:21px;
+  box-shadow:0 4px 12px rgba(4,91,59,.18);
+}
+#tabGrafik .graph-page-head p{
+  margin-top:7px;
+  color:#66796d;
+  line-height:1.5;
+}
+#tabGrafik .graph-page-head .btn{
+  min-height:40px;
+  border-radius:10px;
+  font-weight:750;
+}
+#tabGrafik .graph-filter-card{
+  padding:clamp(13px,2vw,19px);
+  border:1px solid #d9e6d9;
+  border-radius:16px;
+  background:linear-gradient(145deg,#fffefb,#f8fbf6);
+  box-shadow:0 6px 18px rgba(4,47,36,.05);
+}
+#tabGrafik .graph-filter-grid{
+  grid-template-columns:repeat(4,minmax(0,1fr));
+  gap:13px;
+}
+#tabGrafik .graph-filter-grid > div{
+  min-width:0;
+}
+#tabGrafik .graph-filter-grid .form-label{
+  display:flex;
+  align-items:center;
+  gap:7px;
+  margin-bottom:7px;
+  color:#315640;
+  font-size:12px;
+  font-weight:800;
+}
+#tabGrafik .graph-filter-grid .form-label::before{
+  content:"";
+  width:6px;
+  height:6px;
+  flex:0 0 6px;
+  border-radius:50%;
+  background:#15935a;
+  box-shadow:0 0 0 3px #e5f3e8;
+}
+#tabGrafik .graph-filter-grid .form-control,
+#tabGrafik .graph-filter-grid .form-select{
+  min-height:44px;
+  border:1px solid #d2e0d4;
+  border-radius:10px;
+  background-color:#fff;
+}
+#tabGrafik .graph-filter-grid .form-control:focus,
+#tabGrafik .graph-filter-grid .form-select:focus{
+  border-color:#58ad7b;
+  box-shadow:0 0 0 .2rem rgba(10,135,81,.12);
+}
+#tabGrafik .graph-filter-submit{
+  grid-column:4;
+}
+#tabGrafik .graph-filter-submit .btn{
+  min-height:44px;
+  border-radius:10px;
+  font-weight:850;
+  box-shadow:0 3px 8px rgba(4,91,59,.12);
+}
+#tabGrafik #graphMessage{
+  border-radius:11px;
+}
+#tabGrafik .graph-chart-card{
+  margin-top:16px;
+  padding:clamp(13px,2vw,20px);
+  border:1px solid #d9e6d9;
+  border-radius:17px;
+  background:#fff;
+  box-shadow:0 7px 22px rgba(4,47,36,.055);
+}
+#tabGrafik .graph-chart-heading{
+  align-items:center;
+  padding-bottom:13px;
+  border-bottom:1px solid #e5ede3;
+}
+#tabGrafik #graphChartTitle{
+  display:flex;
+  align-items:center;
+  gap:9px;
+  color:#174b35;
+  font-weight:850;
+}
+#tabGrafik #graphChartTitle::before{
+  content:"";
+  width:7px;
+  height:24px;
+  flex:0 0 7px;
+  border-radius:8px;
+  background:linear-gradient(180deg,#0b9b59,#e0b52a);
+}
+#tabGrafik #graphChartSubtitle{
+  margin-left:16px;
+  color:#718078;
+  line-height:1.5;
+}
+#tabGrafik #graphChartTypeLabel{
+  padding:7px 10px;
+  border:1px solid #d8e8da;
+  border-radius:9px;
+  background:#eff7ef!important;
+  color:#17613d!important;
+  font-size:11px;
+  font-weight:800;
+}
+#tabGrafik .graph-canvas-wrap{
+  height:min(62vh,520px);
+  min-height:300px;
+  margin-top:16px;
+  padding:8px;
+  border:1px solid #e5ede3;
+  border-radius:14px;
+  background:linear-gradient(145deg,#fff,#fcfefb);
+}
+#tabGrafik .graph-canvas-wrap canvas{
+  max-width:100%;
+}
+#tabGrafik .graph-empty-state{
+  border:1px dashed #bdd4c2;
+  border-radius:12px;
+  background:linear-gradient(145deg,#fff,#f5faf4);
+}
+#tabGrafik .graph-empty-state i{
+  display:grid;
+  place-items:center;
+  width:58px;
+  height:58px;
+  border-radius:17px;
+  background:#e8f5eb;
+  color:#0b8050;
+  font-size:29px;
+}
+#tabGrafik .graph-empty-state strong{
+  color:#174b35;
+  font-size:15px;
+  font-weight:850;
+}
+#tabGrafik .graph-empty-state span{
+  max-width:340px;
+  padding:0 12px;
+  color:#718078;
+  font-size:12px;
+  line-height:1.5;
+}
+#tabGrafik .graph-data-summary{
+  margin-top:13px;
+  padding:12px 14px;
+  border:1px solid #dce9dc;
+  border-radius:11px;
+  background:#f3f9f2;
+  color:#45634f;
+  line-height:1.55;
+}
+@media(max-width:900px){
+  #tabGrafik .graph-page-shell{
+    padding:14px;
+  }
+  #tabGrafik .graph-filter-grid{
+    grid-template-columns:repeat(2,minmax(0,1fr));
+  }
+  #tabGrafik .graph-filter-submit{
+    grid-column:auto;
+  }
+}
+@media(max-width:600px){
+  #tabGrafik .graph-page-shell{
+    padding:11px;
+    border-radius:15px;
+  }
+  #tabGrafik .graph-page-head{
+    align-items:flex-start;
+    flex-direction:column;
+    gap:11px;
+    padding:5px 2px 13px;
+  }
+  #tabGrafik .graph-page-head h2{
+    font-size:clamp(21px,6vw,27px);
+  }
+  #tabGrafik .graph-page-head h2 i{
+    width:37px;
+    height:37px;
+    flex-basis:37px;
+    border-radius:11px;
+    font-size:18px;
+  }
+  #tabGrafik .graph-page-head .btn{
+    width:100%;
+  }
+  #tabGrafik .graph-filter-card{
+    padding:12px;
+  }
+  #tabGrafik .graph-filter-grid{
+    grid-template-columns:1fr;
+    gap:10px;
+  }
+  #tabGrafik .graph-filter-submit{
+    grid-column:auto;
+  }
+  #tabGrafik .graph-chart-card{
+    padding:12px;
+    border-radius:14px;
+  }
+  #tabGrafik .graph-chart-heading{
+    align-items:flex-start;
+    flex-direction:column;
+    gap:8px;
+  }
+  #tabGrafik #graphChartSubtitle{
+    margin-left:16px;
+  }
+  #tabGrafik .graph-canvas-wrap{
+    height:350px;
+    min-height:280px;
+    padding:4px;
+  }
+  #tabGrafik .graph-data-summary{
+    padding:10px;
+    font-size:11px;
+  }
+}
+@media(prefers-reduced-motion:reduce){
+  #tabGrafik *{
+    scroll-behavior:auto!important;
+    transition:none!important;
+  }
+}
