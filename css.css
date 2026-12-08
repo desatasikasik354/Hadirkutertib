@@ -1719,3 +1719,266 @@ body[data-hk-dedicated-page] .main-container > .notification-toolbar {
     transition: none !important;
   }
 }
+
+
+/* ==========================================================================
+   HADIRKUTERTIB 3.0 — PHASE 3A
+   Attendance page visual redesign (CSS-only).
+   Existing IDs, forms, event handlers, PIN/session rules and API contracts
+   are intentionally unchanged.
+   ========================================================================== */
+
+/* Scope all refinements to the Attendance tab only. */
+#tabPetugas {
+  --hk-attendance-border: #dce9e1;
+  --hk-attendance-surface: #ffffff;
+  --hk-attendance-soft: #f4faf6;
+  --hk-attendance-ink: #173d2c;
+  --hk-attendance-muted: #64776c;
+  color: var(--hk-attendance-ink);
+}
+
+#tabPetugas > .app-card {
+  padding: clamp(16px, 2vw, 24px);
+  margin-bottom: 16px;
+  border: 1px solid var(--hk-attendance-border);
+  border-radius: 18px;
+  background: var(--hk-attendance-surface);
+  box-shadow: 0 6px 22px rgba(7,63,43,.055);
+}
+
+#tabPetugas .section-heading {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  color: #07583a;
+  font-weight: 850;
+  letter-spacing: -.015em;
+}
+#tabPetugas .section-heading > i {
+  display: inline-grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  flex: 0 0 34px;
+  border-radius: 10px;
+  color: #087348;
+  background: #e8f5ed;
+}
+
+/* Event selection */
+#tabPetugas #eventCard {
+  position: relative;
+  overflow: visible;
+  border-top: 3px solid #d8b64b;
+}
+#tabPetugas #eventCard > p {
+  margin-bottom: 18px;
+  color: var(--hk-attendance-muted);
+}
+#tabPetugas #eventCard .form-label {
+  margin-bottom: 7px;
+  color: #315b47;
+  font-size: .83rem;
+  font-weight: 750;
+}
+#tabPetugas #eventHint {
+  min-height: 1.2em;
+  font-weight: 650;
+}
+
+/* Staff PIN panel: visually distinguish secure access without altering lock logic. */
+#tabPetugas .header-login-card {
+  padding: 14px;
+  background: linear-gradient(135deg, #f4faf6, #ffffff);
+  border-style: dashed;
+  border-color: #bdd8c6;
+}
+#tabPetugas #pinLockCard {
+  max-width: 680px;
+  margin: 0 auto;
+  padding: clamp(16px, 2vw, 22px);
+  border: 1px solid #dce9e1;
+  border-radius: 15px;
+  background: #fff;
+  box-shadow: 0 3px 14px rgba(7,63,43,.045);
+}
+#tabPetugas #pinLockTitle {
+  margin-bottom: 8px;
+}
+#tabPetugas #pinRoleHint {
+  color: var(--hk-attendance-muted);
+}
+#tabPetugas #staffUsernameInput,
+#tabPetugas #staffPinInput {
+  min-height: 46px;
+  letter-spacing: .015em;
+}
+
+/* Active attendance workspace */
+#tabPetugas #staffWorkspaceCard {
+  border-top: 3px solid #0b8050;
+}
+#tabPetugas #activeEventBadge {
+  display: inline-flex;
+  align-items: center;
+  min-height: 26px;
+  padding: 5px 10px;
+  border-radius: 999px;
+  white-space: normal;
+}
+#tabPetugas .attendance-method-grid {
+  margin-top: 14px;
+}
+#tabPetugas .attendance-method-panel {
+  height: 100%;
+  padding: clamp(14px, 1.8vw, 20px);
+  border: 1px solid var(--hk-attendance-border);
+  border-radius: 16px;
+  background: linear-gradient(150deg, #fbfefc 0%, #f3f9f5 100%);
+}
+#tabPetugas .attendance-method-title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: #07583a;
+  font-size: .98rem;
+  font-weight: 850;
+}
+#tabPetugas .attendance-method-title > i {
+  display: inline-grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  flex: 0 0 38px;
+  border-radius: 11px;
+  color: #087348;
+  background: #e3f2e9;
+  font-size: 20px;
+}
+#tabPetugas .attendance-manual-panel h6 {
+  color: #07583a;
+  font-size: .98rem;
+}
+#tabPetugas .attendance-manual-panel h6 > i {
+  color: #0b8050;
+  margin-right: 5px;
+}
+
+/* Form controls and labels */
+#tabPetugas .form-label {
+  color: #315b47;
+  font-weight: 700;
+}
+#tabPetugas .form-control,
+#tabPetugas .form-select {
+  min-height: 44px;
+  border-color: #cbded2;
+  border-radius: 10px;
+  color: #203c2e;
+  background-color: #fff;
+}
+#tabPetugas .form-control:focus,
+#tabPetugas .form-select:focus {
+  border-color: #11945a;
+  box-shadow: 0 0 0 .2rem rgba(17,148,90,.15);
+}
+#tabPetugas .form-text {
+  color: #6a7e72;
+  line-height: 1.5;
+}
+#tabPetugas .btn-main {
+  min-height: 44px;
+  border-radius: 11px;
+  font-weight: 800;
+}
+#tabPetugas .btn-outline-danger,
+#tabPetugas .btn-outline-success {
+  border-radius: 10px;
+  font-weight: 700;
+}
+
+/* Participant list and live attendance counters */
+#tabPetugas #bulkParticipantList {
+  border-color: #d5e5da !important;
+  border-radius: 12px !important;
+  background: #fff;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+}
+#tabPetugas #bulkParticipantList > * {
+  border-color: #edf3ef;
+}
+#tabPetugas #bulkParticipantList input[type="checkbox"] {
+  accent-color: #087348;
+}
+#tabPetugas #bulkSelectedCount,
+#tabPetugas #bulkPresentCount,
+#tabPetugas #bulkNotPresentCount {
+  font-variant-numeric: tabular-nums;
+}
+#tabPetugas #bulkSelectedCount,
+#tabPetugas #bulkPresentCount,
+#tabPetugas #bulkNotPresentCount {
+  color: #07583a;
+}
+#tabPetugas #bulkPresentCount {
+  color: #0b8050;
+}
+#tabPetugas #bulkParticipantList + .row > div > .border {
+  min-height: 72px;
+  border-color: #dce9e1 !important;
+  background: #fff;
+  border-radius: 12px !important;
+}
+
+/* Search suggestions remain above surrounding controls. */
+#tabPetugas #staffSearchDropdown {
+  border-color: #cbded2 !important;
+  border-radius: 0 0 12px 12px !important;
+}
+
+/* Phone layout: one column, full-width fields, touch-friendly controls. */
+@media (max-width: 767.98px), (max-device-width: 600px) {
+  #tabPetugas > .app-card {
+    padding: 14px;
+    margin-bottom: 12px;
+    border-radius: 15px;
+  }
+  #tabPetugas #pinLockCard {
+    padding: 15px;
+  }
+  #tabPetugas .attendance-method-grid {
+    --bs-gutter-x: 0;
+    --bs-gutter-y: 12px;
+  }
+  #tabPetugas .attendance-method-grid > [class*="col-"] {
+    width: 100%;
+  }
+  #tabPetugas .attendance-method-panel {
+    padding: 14px;
+  }
+  #tabPetugas .attendance-manual-panel .row > [class*="col-"] {
+    width: 100%;
+  }
+  #tabPetugas .attendance-manual-panel .row > [class*="col-"] .form-control,
+  #tabPetugas .attendance-manual-panel .row > [class*="col-"] .form-select {
+    width: 100%;
+  }
+  #tabPetugas #bulkParticipantList {
+    max-height: 42vh !important;
+    min-height: 100px !important;
+  }
+  #tabPetugas .attendance-method-panel .btn {
+    min-height: 48px;
+    white-space: normal;
+  }
+}
+
+/* Tablet layout: QR panel and manual attendance panel remain balanced. */
+@media (min-width: 768px) and (max-width: 1100px) {
+  #tabPetugas .attendance-method-grid > .col-lg-5,
+  #tabPetugas .attendance-method-grid > .col-lg-7 {
+    width: 100%;
+  }
+}
