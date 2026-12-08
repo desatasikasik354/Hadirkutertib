@@ -1944,6 +1944,10 @@ function renderTodayActivityStats(ev, loading = false) {
   }
 }
 function selectTodayActivity(ev, card) {
+  if (!ev) return;
+  const grid = $('todayStatsGrid');
+  const status = $('todayStatsStatus');
+  if (!grid || !status) return;
   todayActivitySelectionId = todayActivityId(ev);
   const refreshRequest = ++todayActivityRefreshRequest;
   document.querySelectorAll('.today-activity-button').forEach(x => x.classList.toggle('is-selected', x.dataset.activityId === todayActivitySelectionId));
@@ -1958,10 +1962,10 @@ function selectTodayActivity(ev, card) {
       ['stat-absent', result.totalTanpaKeterangan]
     ];
     values.forEach(([cls, value]) => { const el = grid.querySelector('.' + cls + ' strong'); if (el) el.textContent = Number(value || 0).toLocaleString('id-ID'); });
-    $('todayStatsStatus').textContent = 'Data khusus kegiatan ini • ' + (result.periodeLabel || today) + '. Status mengikuti rekap absensi tersimpan.';
+    status.textContent = 'Data khusus kegiatan ini • ' + (result.periodeLabel || today) + '. Status mengikuti rekap absensi tersimpan.';
   }).withFailureHandler(error => {
     if (refreshRequest !== todayActivityRefreshRequest || todayActivitySelectionId !== todayActivityId(ev)) return;
-    $('todayStatsStatus').textContent = (error && error.message) || 'Ringkasan belum dapat dimuat.';
+    status.textContent = (error && error.message) || 'Ringkasan belum dapat dimuat.';
     grid.querySelectorAll('strong').forEach(x => x.textContent = '—');
   }).getEventDashboard({
     tingkatKegiatan: ev.tingkatKegiatan || '',
