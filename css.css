@@ -2877,3 +2877,300 @@ body[data-hk-dedicated-page] .main-container > .notification-toolbar {
     white-space: normal;
   }
 }
+
+
+/* PHASE 3E ICON CORRECTION
+   Replace the decorative blank square with a real Bootstrap Icon element. */
+#tabIzin #izinFormContent > .section-heading::before {
+  content: none !important;
+  display: none !important;
+}
+#tabIzin #izinFormContent > .section-heading > i.bi {
+  display: inline-grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  flex: 0 0 38px;
+  border-radius: 11px;
+  color: #087348;
+  background: #e7f5eb;
+  box-shadow: inset 0 0 0 1px #cfe5d6;
+  font-size: 19px;
+}
+
+
+/* Phase 3E refinement: open hand supporting a banknote */
+#tabIzin #izinFormContent .form-section-title .donation-combo-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 34px;
+  width: 34px;
+  height: 34px;
+  padding: 3px;
+  border-radius: 10px;
+  background: #e7f5eb;
+  color: #087348;
+}
+#tabIzin #izinFormContent .form-section-title .donation-combo-icon svg {
+  display: block;
+  width: 29px;
+  height: 29px;
+}
+
+
+
+/* ==========================================================
+   PHASE 3F — JADWAL AMRIN JAMI'
+   Redesign visual khusus halaman jadwal dan modal jadwal.
+   Tidak mengubah ID, markup, handler, atau alur JavaScript.
+   ========================================================== */
+#tabJadwal .app-card{
+  background:linear-gradient(145deg,#fffef9 0%,#f8fbf5 100%);
+  border:1px solid #d9e6d9;
+  border-radius:20px;
+  box-shadow:0 10px 28px rgba(4,47,36,.075);
+}
+#tabJadwal .section-heading{
+  display:flex;
+  align-items:center;
+  gap:10px;
+  padding-bottom:13px;
+  margin-bottom:18px;
+  border-bottom:1px solid #e4ecdf;
+  font-size:clamp(18px,2vw,22px);
+}
+#tabJadwal .section-heading i{
+  display:inline-grid;
+  place-items:center;
+  width:42px;
+  height:42px;
+  flex:0 0 42px;
+  border-radius:13px;
+  color:#fff;
+  background:linear-gradient(145deg,#0b9b59,#045b3b);
+  box-shadow:0 4px 10px rgba(4,91,59,.2);
+  font-size:21px;
+}
+#tabJadwal > .app-card > .form-label{
+  display:flex;
+  align-items:center;
+  gap:8px;
+  margin-bottom:8px;
+  color:#174c38;
+}
+#tabJadwal #amrinRegionSelect{
+  min-height:50px;
+  border:1px solid #cbdccf;
+  background-color:#fff;
+  box-shadow:0 2px 7px rgba(4,47,36,.035);
+}
+#tabJadwal .alert-info{
+  border:1px solid #c9e3d2;
+  border-left:4px solid #168454;
+  border-radius:12px;
+  background:#eff8f1;
+  color:#315d47;
+  padding:12px 14px;
+  line-height:1.55;
+}
+#tabJadwal #amrinCalendarCard{
+  padding:clamp(12px,2vw,20px);
+  border:1px solid #dce8dc;
+  border-radius:17px;
+  background:#fff;
+  box-shadow:0 5px 18px rgba(4,47,36,.055);
+}
+#tabJadwal #amrinActiveRegionTitle{
+  display:flex;
+  align-items:center;
+  gap:8px;
+  min-width:0;
+  font-size:clamp(15px,1.8vw,19px);
+  line-height:1.35;
+}
+#tabJadwal #amrinActiveRegionTitle::before{
+  content:"";
+  width:8px;
+  height:8px;
+  flex:0 0 8px;
+  border-radius:50%;
+  background:#16a05c;
+  box-shadow:0 0 0 4px #e4f5e9;
+}
+#tabJadwal #calendarMonthYear{
+  flex:1;
+  text-align:center;
+  color:#174c38;
+  font-size:clamp(14px,1.7vw,18px);
+  letter-spacing:.2px;
+}
+#tabJadwal #amrinCalendarCard .btn-outline-secondary{
+  width:38px;
+  height:38px;
+  min-height:38px;
+  padding:0;
+  display:inline-grid;
+  place-items:center;
+  color:#087b49;
+  border-color:#c8ddce;
+  border-radius:11px;
+  background:#f6faf5;
+}
+#tabJadwal #amrinCalendarCard .btn-outline-secondary:hover{
+  color:#fff;
+  border-color:#087b49;
+  background:#087b49;
+}
+#tabJadwal .calendar-grid{
+  gap:clamp(3px,.65vw,7px);
+}
+#tabJadwal .calendar-day-header{
+  padding:9px 3px;
+  border:1px solid #0a6843;
+  border-radius:9px;
+  background:linear-gradient(145deg,#0b8050,#064b35);
+  color:#fff5c8;
+  font-size:12px;
+  letter-spacing:.2px;
+}
+#tabJadwal .calendar-day{
+  min-height:clamp(76px,8vw,104px);
+  padding:7px 6px;
+  border:1px solid #e0e9e1;
+  border-radius:11px;
+  background:linear-gradient(145deg,#fff,#f8fbf7);
+  text-align:left;
+  transition:border-color .16s ease,background .16s ease,box-shadow .16s ease,transform .16s ease;
+}
+#tabJadwal .calendar-day:hover{
+  border-color:#78b994;
+  background:#f0f8f1;
+  box-shadow:0 4px 12px rgba(4,91,59,.09);
+  transform:translateY(-1px);
+}
+#tabJadwal .calendar-day .day-num{
+  display:inline-grid;
+  place-items:center;
+  min-width:25px;
+  min-height:25px;
+  padding:0 5px;
+  border-radius:8px;
+  color:#315b46;
+  font-size:12px;
+  font-weight:800;
+}
+#tabJadwal .calendar-event-badge{
+  margin-top:5px;
+  padding:4px 6px;
+  border:1px solid rgba(255,255,255,.16);
+  border-radius:6px;
+  background:linear-gradient(110deg,#087b49,#0b9860);
+  color:#fff;
+  font-size:10px;
+  line-height:1.25;
+  white-space:normal;
+  overflow-wrap:anywhere;
+  text-align:left;
+}
+#amrinScheduleModal .modal-content{
+  border:1px solid #d6e5d8;
+  border-radius:20px;
+  box-shadow:0 18px 55px rgba(0,35,22,.22);
+}
+#amrinScheduleModal .modal-header{
+  padding:16px 20px;
+  background:linear-gradient(110deg,#03452f,#087b49)!important;
+  border-bottom:3px solid #e7b923;
+}
+#amrinScheduleModal .modal-title{
+  display:flex;
+  align-items:center;
+  gap:9px;
+  font-weight:800;
+}
+#amrinScheduleModal .modal-body{
+  padding:clamp(15px,3vw,24px);
+  background:#fffefb;
+}
+#amrinScheduleModal hr{
+  border-color:#e3ebdf;
+  opacity:1;
+}
+#amrinScheduleModal #amrinExistingEvents{
+  display:grid;
+  gap:9px;
+}
+#amrinScheduleModal #amrinFormHeading{
+  color:#124b36;
+  line-height:1.4;
+}
+#amrinScheduleModal .form-label{
+  color:#244e3b;
+}
+#amrinScheduleModal .form-label-icon{
+  display:flex;
+  align-items:center;
+  gap:7px;
+  margin-bottom:6px;
+}
+#amrinScheduleModal .form-label-icon-mark{
+  color:#0a8751;
+  font-size:15px;
+}
+#amrinScheduleModal .form-control,
+#amrinScheduleModal .form-select{
+  border-color:#d4e1d5;
+  background-color:#fff;
+}
+#amrinScheduleModal .form-control:focus,
+#amrinScheduleModal .form-select:focus{
+  border-color:#4aab78;
+  box-shadow:0 0 0 .2rem rgba(10,135,81,.12);
+}
+#amrinScheduleModal .form-text{
+  color:#718078;
+  font-size:12px;
+  line-height:1.5;
+}
+#amrinScheduleModal .amrin-batch-row{
+  padding:14px!important;
+  margin-bottom:12px;
+  border:1px solid #d8e7d8!important;
+  border-radius:14px;
+  background:linear-gradient(145deg,#fbfdf9,#f2f8f1);
+}
+#amrinScheduleModal .modal-footer{
+  padding:13px 18px;
+  border-top:1px solid #e5ece2;
+  background:#fbfcf8;
+}
+#amrinScheduleModal .modal-footer .btn-main{
+  min-width:145px;
+}
+@media(max-width:767.98px){
+  #tabJadwal .section-heading{gap:9px;margin-bottom:15px;padding-bottom:11px;}
+  #tabJadwal .section-heading i{width:38px;height:38px;flex-basis:38px;font-size:19px;}
+  #tabJadwal #amrinCalendarCard{padding:10px;border-radius:14px;}
+  #tabJadwal #amrinCalendarCard > .d-flex{gap:7px!important;flex-wrap:wrap;}
+  #tabJadwal #amrinActiveRegionTitle{flex:1 1 100%;margin-bottom:3px!important;}
+  #tabJadwal #calendarMonthYear{order:0;}
+  #tabJadwal .calendar-day-header{padding:7px 1px;font-size:10px;border-radius:6px;}
+  #tabJadwal .calendar-day{min-height:66px;padding:3px 2px;border-radius:7px;}
+  #tabJadwal .calendar-day .day-num{min-width:21px;min-height:21px;font-size:10px;}
+  #tabJadwal .calendar-event-badge{margin-top:3px;padding:2px 3px;font-size:8px;line-height:1.2;border-radius:4px;}
+  #amrinScheduleModal .modal-dialog{margin:8px auto;max-width:calc(100vw - 16px);}
+  #amrinScheduleModal .modal-content{border-radius:16px;}
+  #amrinScheduleModal .modal-header{padding:13px 15px;}
+  #amrinScheduleModal .modal-body{padding:14px;}
+  #amrinScheduleModal .modal-footer{gap:7px;padding:11px 13px;}
+  #amrinScheduleModal .modal-footer .btn{flex:1 1 auto;}
+}
+@media(max-width:390px){
+  #tabJadwal .calendar-day{min-height:58px;padding:2px 1px;}
+  #tabJadwal .calendar-event-badge{font-size:7px;padding:2px 1px;}
+  #tabJadwal .calendar-day-header{font-size:9px;}
+}
+@media(prefers-reduced-motion:reduce){
+  #tabJadwal .calendar-day{transition:none;}
+}
