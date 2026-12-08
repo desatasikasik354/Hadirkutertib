@@ -1929,6 +1929,7 @@ function applyAttendanceSchedule(ev) {
  if(!$('eventHint').textContent) $('eventHint').textContent='Jadwal dipilih dari Beranda.';
 }
 let todayActivitySelectionId = '';
+let todayActivityRefreshRequest = 0;
 function todayActivityId(ev) {
   return [ev.tanggal, ev.wilayah, ev.tingkatKegiatan, ev.jenisKegiatan, ev.namaAcara, ev.waktuMulai].map(x => String(x || '').trim()).join('|');
 }
@@ -1944,12 +1945,13 @@ function renderTodayActivityStats(ev, loading = false) {
 }
 function selectTodayActivity(ev, card) {
   todayActivitySelectionId = todayActivityId(ev);
+  const refreshRequest = ++todayActivityRefreshRequest;
   document.querySelectorAll('.today-activity-button').forEach(x => x.classList.toggle('is-selected', x.dataset.activityId === todayActivitySelectionId));
   renderTodayActivityStats(ev, true);
   const today = getTodayJakartaDate();
   gas.run.withSuccessHandler(result => {
     // Abaikan respons terlambat dari kartu yang sudah tidak dipilih.
-    if (todayActivitySelectionId !== todayActivityId(ev)) return;
+    if (refreshRequest !== todayActivityRefreshRequest || todayActivitySelectionId !== todayActivityId(ev)) return;
     const values = [
       ['stat-total', result.totalPeserta], ['stat-present', result.totalHadir],
       ['stat-permission', result.totalIzin], ['stat-sick', result.totalSakit],
@@ -1958,7 +1960,7 @@ function selectTodayActivity(ev, card) {
     values.forEach(([cls, value]) => { const el = grid.querySelector('.' + cls + ' strong'); if (el) el.textContent = Number(value || 0).toLocaleString('id-ID'); });
     $('todayStatsStatus').textContent = 'Data khusus kegiatan ini • ' + (result.periodeLabel || today) + '. Status mengikuti rekap absensi tersimpan.';
   }).withFailureHandler(error => {
-    if (todayActivitySelectionId !== todayActivityId(ev)) return;
+    if (refreshRequest !== todayActivityRefreshRequest || todayActivitySelectionId !== todayActivityId(ev)) return;
     $('todayStatsStatus').textContent = (error && error.message) || 'Ringkasan belum dapat dimuat.';
     grid.querySelectorAll('strong').forEach(x => x.textContent = '—');
   }).getEventDashboard({
@@ -2009,8 +2011,12 @@ function loadTodayActivities() {
       const card = document.createElement('button'); card.type='button'; card.className='today-activity-item today-activity-button';
       card.dataset.activityId = todayActivityId(ev);
       card.addEventListener('click', () => {
-        // Perbarui ringkasan untuk kegiatan yang dipilih, lalu arahkan ke Absensi.
+        // Klik satu kali: pilih kegiatan dan refresh ringkasan realtime pada kartu.
         selectTodayActivity(ev, card);
+      });
+      card.addEventListener('dblclick', event => {
+        // Klik dua kali: lanjut ke Absensi sesuai aturan akses petugas yang sudah ada.
+        event.preventDefault();
         handleTodayActivityClick(ev);
       });
       const time = document.createElement('div'); time.className='today-activity-time';
