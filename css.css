@@ -2419,3 +2419,211 @@ body[data-hk-dedicated-page] .main-container > .notification-toolbar {
     white-space: normal;
   }
 }
+
+
+/* ==========================================================================
+   HADIRKUTERTIB 3.0 — PHASE 3D
+   Officer Management visual refinement (CSS-only).
+   Existing IDs, inline handlers, role checks and Apps Script calls unchanged.
+   ========================================================================== */
+
+#tabAdminManagement {
+  --hk-officer-ink: #173d2c;
+  --hk-officer-muted: #64776c;
+  --hk-officer-border: #dce9e1;
+  color: var(--hk-officer-ink);
+}
+
+#tabAdminManagement #adminAccountsCard {
+  width: 100%;
+  padding: clamp(17px, 2.2vw, 26px);
+  border: 1px solid var(--hk-officer-border);
+  border-top: 3px solid #d8b64b;
+  border-radius: 19px;
+  background: #fff;
+  box-shadow: 0 7px 24px rgba(7,63,43,.055);
+}
+#tabAdminManagement > #adminAccountsCard > .section-heading {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: #07583a;
+  font-size: clamp(1.1rem, 2vw, 1.35rem);
+  font-weight: 850;
+}
+#tabAdminManagement > #adminAccountsCard > .section-heading > i {
+  display: inline-grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  flex: 0 0 38px;
+  border-radius: 11px;
+  color: #087348;
+  background: #e7f5eb;
+}
+#tabAdminManagement > #adminAccountsCard > p {
+  max-width: 850px;
+  color: var(--hk-officer-muted) !important;
+  line-height: 1.65;
+}
+#tabAdminManagement #adminAccountsCard > .app-card {
+  margin-top: 18px;
+  padding: clamp(15px, 2vw, 22px);
+  border: 1px solid var(--hk-officer-border);
+  border-radius: 15px;
+  background: linear-gradient(155deg, #ffffff 0%, #f8fcf9 100%);
+  box-shadow: none;
+}
+#tabAdminManagement .form-section-title {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin-bottom: 8px;
+  color: #07583a;
+  font-size: 1rem;
+  font-weight: 850;
+}
+#tabAdminManagement .form-section-title i {
+  display: inline-grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 9px;
+  color: #087348;
+  background: #e7f5eb;
+}
+#tabAdminManagement #adminAccountsCard .small.text-muted {
+  color: var(--hk-officer-muted) !important;
+  line-height: 1.6;
+}
+#tabAdminManagement .form-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  margin-bottom: 7px;
+  color: #315b47;
+  font-size: .86rem;
+  font-weight: 750;
+}
+#tabAdminManagement .field-bullet::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  flex: 0 0 6px;
+  border-radius: 50%;
+  background: #15935d;
+}
+#tabAdminManagement .form-control,
+#tabAdminManagement .form-select {
+  min-height: 47px;
+  padding: 10px 13px;
+  border: 1px solid #cbded2;
+  border-radius: 10px;
+  color: #203c2e;
+  background-color: #fff;
+}
+#tabAdminManagement .form-control:focus,
+#tabAdminManagement .form-select:focus {
+  border-color: #11945a;
+  box-shadow: 0 0 0 .2rem rgba(17,148,90,.14);
+}
+#tabAdminManagement .form-control::placeholder {
+  color: #91a096;
+}
+#tabAdminManagement #adminAccountsCard button[onclick="saveOfficerAccount()"] {
+  min-height: 49px;
+  margin-top: 13px !important;
+  border: 0;
+  border-radius: 11px;
+  background: linear-gradient(110deg, #078653, #07583a);
+  color: #fff;
+  font-weight: 850;
+  letter-spacing: .015em;
+  box-shadow: 0 5px 14px rgba(8,115,72,.12);
+}
+#tabAdminManagement #accountMessage {
+  line-height: 1.55;
+}
+#tabAdminManagement #accountList {
+  display: grid;
+  gap: 10px;
+  margin-top: 18px !important;
+  color: var(--hk-officer-muted);
+}
+#tabAdminManagement #accountList > div {
+  align-items: center;
+  min-width: 0;
+  padding: 13px 14px !important;
+  border: 1px solid var(--hk-officer-border) !important;
+  border-radius: 12px !important;
+  background: #fff;
+  box-shadow: 0 2px 8px rgba(7,63,43,.035);
+}
+#tabAdminManagement #accountList > div > div:first-child {
+  min-width: 0;
+  color: #294536;
+  font-size: .92rem;
+  font-weight: 650;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+#tabAdminManagement #accountList > div > div:last-child {
+  flex: 0 0 auto;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+#tabAdminManagement #accountList .btn {
+  min-height: 36px;
+  padding: 6px 11px;
+  border-radius: 9px;
+  font-size: .82rem;
+  font-weight: 750;
+}
+#tabAdminManagement #accountList .btn-outline-primary {
+  border-color: #9dcbb0;
+  color: #087348;
+}
+#tabAdminManagement #accountList .btn-outline-danger {
+  border-color: #e5b9b9;
+}
+#tabAdminManagement #accountList .btn-outline-success {
+  border-color: #a8d4b8;
+  color: #087348;
+}
+
+/* Small screens: stack form fields and account action buttons cleanly. */
+@media (max-width: 575.98px), (max-device-width: 600px) {
+  #tabAdminManagement #adminAccountsCard {
+    padding: 14px;
+    border-radius: 16px;
+  }
+  #tabAdminManagement #adminAccountsCard > .app-card {
+    padding: 14px;
+  }
+  #tabAdminManagement #adminAccountsCard .row.g-2 > [class*="col-"] {
+    width: 100%;
+  }
+  #tabAdminManagement .form-control,
+  #tabAdminManagement .form-select {
+    width: 100%;
+    min-height: 49px;
+    font-size: 16px;
+  }
+  #tabAdminManagement #accountList > div {
+    align-items: stretch !important;
+    flex-direction: column;
+    gap: 10px !important;
+  }
+  #tabAdminManagement #accountList > div > div:last-child {
+    display: grid !important;
+    grid-template-columns: 1fr 1fr;
+    width: 100%;
+  }
+  #tabAdminManagement #accountList .btn {
+    min-height: 42px;
+    white-space: normal;
+  }
+  #tabAdminManagement #adminAccountsCard button[onclick="saveOfficerAccount()"] {
+    min-height: 51px;
+  }
+}
