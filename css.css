@@ -4097,3 +4097,29 @@ body {
 .today-stats-status{font-size:.75rem;color:#718077;margin-top:11px}
 @media(max-width:900px){.today-stats-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:575px){.today-activities-list{max-height:390px}.today-activity-item{grid-template-columns:66px minmax(0,1fr) 16px;gap:8px;padding:9px;min-height:72px}.today-activity-tag{display:none}.today-activity-arrow{grid-column:3;grid-row:1}.today-activity-meta{font-size:.68rem;gap:4px 8px}.today-activity-time{min-height:50px;font-size:.78rem}.today-activity-name{font-size:.86rem}.today-activity-stats{padding:12px}.today-stats-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.today-stat-card{min-height:100px;padding:11px}.today-stat-card>i{font-size:1.65rem}.today-stat-card strong{font-size:1.35rem}.today-stat-card span{font-size:.7rem}.today-stats-heading{flex-direction:column}.today-stats-date{align-self:flex-start}}
+
+/* Phase 3L: Jadwal kegiatan satu kolom, satu kegiatan per baris, scroll vertikal */
+#todayActivitiesList.today-activities-list{
+  display:flex !important;
+  flex-direction:column !important;
+  flex-wrap:nowrap !important;
+  align-items:stretch !important;
+  width:100%;
+  max-height:430px;
+  min-height:0;
+  overflow-y:auto !important;
+  overflow-x:hidden !important;
+  overscroll-behavior-y:contain;
+  -webkit-overflow-scrolling:touch;
+  touch-action:pan-y;
+}
+#todayActivitiesList .today-activity-button{
+  display:grid !important;
+  flex:0 0 auto !important;
+  width:100% !important;
+  max-width:100%;
+  box-sizing:border-box;
+}
+@media(max-width:575px){
+  #todayActivitiesList.today-activities-list{max-height:390px;}
+}

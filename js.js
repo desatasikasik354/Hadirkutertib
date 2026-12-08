@@ -1928,12 +1928,6 @@ function applyAttendanceSchedule(ev) {
  name.value=ev.namaAcara||''; renderEventSelection();
  if(!$('eventHint').textContent) $('eventHint').textContent='Jadwal dipilih dari Beranda.';
 }
-function handleTodayActivityClick(ev) {
- if(expired()){openStaffAccess(ev);return;}
- const btn=document.querySelector('#mainTabs button[data-bs-target="#tabPetugas"]');
- if(btn&&window.bootstrap)bootstrap.Tab.getOrCreateInstance(btn).show();
- applyAttendanceSchedule(ev);
-}
 let todayActivitySelectionId = '';
 function todayActivityId(ev) {
   return [ev.tanggal, ev.wilayah, ev.tingkatKegiatan, ev.jenisKegiatan, ev.namaAcara, ev.waktuMulai].map(x => String(x || '').trim()).join('|');
@@ -1975,10 +1969,17 @@ function selectTodayActivity(ev, card) {
   });
 }
 function handleTodayActivityClick(ev) {
- if(expired()){openStaffAccess(ev);return;}
- const btn=document.querySelector('#mainTabs button[data-bs-target="#tabPetugas"]');
- if(btn&&window.bootstrap)bootstrap.Tab.getOrCreateInstance(btn).show();
- applyAttendanceSchedule(ev);
+  if (!ev) return;
+  // Jika belum login, simpan jadwal agar diterapkan setelah autentikasi berhasil.
+  if (expired()) {
+    openStaffAccess(ev);
+    return;
+  }
+  const btn = document.querySelector('#mainTabs button[data-bs-target="#tabPetugas"]');
+  if (btn && window.bootstrap) bootstrap.Tab.getOrCreateInstance(btn).show();
+  applyAttendanceSchedule(ev);
+  const badge = $('activeEventBadge');
+  if (badge) badge.textContent = (ev.namaAcara || 'Pilih acara') + ' — ' + (localStorage.getItem(KEY.DISPLAY) || 'Petugas');
 }
 function loadTodayActivities() {
   const list = $('todayActivitiesList');
@@ -2006,7 +2007,12 @@ function loadTodayActivities() {
     status.textContent = events.length + ' kegiatan terjadwal hari ini • Pilih kegiatan; daftar dapat digulir ke bawah.';
     events.forEach((ev, index) => {
       const card = document.createElement('button'); card.type='button'; card.className='today-activity-item today-activity-button';
-      card.dataset.activityId = todayActivityId(ev); card.addEventListener('click', () => selectTodayActivity(ev, card));
+      card.dataset.activityId = todayActivityId(ev);
+      card.addEventListener('click', () => {
+        // Perbarui ringkasan untuk kegiatan yang dipilih, lalu arahkan ke Absensi.
+        selectTodayActivity(ev, card);
+        handleTodayActivityClick(ev);
+      });
       const time = document.createElement('div'); time.className='today-activity-time';
       const mainTime=document.createElement('span'); mainTime.textContent=ev.waktuMulai||'—';
       const endTime=document.createElement('small'); endTime.textContent=ev.waktuSelesai?'s/d '+ev.waktuSelesai:'Jam selesai —'; time.append(mainTime,endTime);
