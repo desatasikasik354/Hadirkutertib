@@ -168,7 +168,7 @@
       </select>
     </div>
     <div class="col-6">
-      <label class="form-label small field-bullet">Jenjang pengajian</label>
+      <label class="form-label small field-bullet">Jenjang usia</label>
       <select id="bulkLevelFilter" class="form-select" onchange="renderBulkParticipantList()">
         <option value="">Semua jenjang</option>
       </select>
@@ -272,12 +272,26 @@
       <div class="alert alert-info small"><i class="bi bi-calendar-check"></i> Kegiatan aktif: <b id="makeupActiveEventLabel">Belum dipilih</b>. Pastikan acara dan tanggal sesuai sebelum menyimpan.</div>
       <div class="border rounded-3 p-3 mt-3" id="makeupAttendanceBox">
   <h6 class="fw-bold"><i class="bi bi-clock-history"></i> Absensi Susulan</h6>
+  <p class="small text-muted mb-2">Pilih konteks kegiatan secara mandiri seperti pada form Absensi.</p>
+  <label class="form-label fw-semibold"><i class="bi bi-diagram-3 form-label-icon-mark" aria-hidden="true"></i> Tingkat Kegiatan</label>
+  <select id="makeupEventLevel" class="form-select mb-2" onchange="updateMakeupEventKinds()"><option value="">Pilih tingkat kegiatan</option><option>Kelompok</option><option>Desa</option></select>
+  <div id="makeupEventKindWrap" class="hidden">
+    <label class="form-label fw-semibold"><i class="bi bi-list-check form-label-icon-mark" aria-hidden="true"></i> Jenis Kegiatan</label>
+    <select id="makeupEventKind" class="form-select mb-2" onchange="updateMakeupEventNames()"><option value="">Pilih jenis kegiatan</option></select>
+  </div>
+  <label class="form-label fw-semibold"><i class="bi bi-calendar-event form-label-icon-mark" aria-hidden="true"></i> Acara</label>
+  <select id="makeupEventName" class="form-select mb-3" onchange="updateMakeupEventContext()"><option value="">Pilih nama acara</option></select>
+  <div class="small text-success mb-3" id="makeupEventHint">Pilih tingkat kegiatan dan acara terlebih dahulu.</div>
   <p class="small text-muted mb-2">Gunakan jika petugas lupa mencatat kehadiran. Isi tanggal dan waktu hadir yang sebenarnya, bukan waktu pengisian sekarang. Setiap pencatatan tersimpan dengan nama petugas dan alasan.</p>
   <label class="form-label fw-semibold"><i class="bi bi-people form-label-icon-mark" aria-hidden="true"></i> Jenis Peserta</label>
   <select id="makeupParticipantType" class="form-select mb-2" onchange="updateMakeupParticipantOptions()">
     <option value="jamaah">Jamaah Tetap</option>
     <option value="tamu">Tamu</option>
   </select>
+  <div class="row g-2 mb-2" id="makeupParticipantFilters">
+    <div class="col-6"><label class="form-label small">Filter Kelompok</label><select id="makeupGroupFilter" class="form-select" onchange="renderMakeupParticipantList()"><option value="">Semua kelompok</option></select></div>
+    <div class="col-6"><label class="form-label small">Jenjang Usia</label><select id="makeupAgeFilter" class="form-select" onchange="renderMakeupParticipantList()"><option value="">Semua jenjang usia</option></select></div>
+  </div>
   <label class="form-label fw-semibold"><i class="bi bi-person-check form-label-icon-mark" aria-hidden="true"></i> Cari dan pilih peserta (bisa lebih dari satu)</label>
   <input id="makeupSearch" type="search" class="form-control mb-2" placeholder="Ketik nama atau ID peserta..." autocomplete="off" oninput="renderMakeupParticipantList()">
   <div id="makeupParticipantList" class="makeup-participant-list mb-2" aria-label="Daftar peserta untuk absensi susulan"><div class="small text-muted p-2">Memuat daftar peserta...</div></div>
