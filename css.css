@@ -2167,3 +2167,255 @@ body[data-hk-dedicated-page] .main-container > .notification-toolbar {
     min-width: 0;
   }
 }
+
+
+/* ==========================================================================
+   HADIRKUTERTIB 3.0 — PHASE 3C
+   Absensi Susulan visual refinement (CSS-only).
+   Existing IDs, inline handlers, selection state, validation and API calls
+   are intentionally unchanged.
+   ========================================================================== */
+
+#tabMakeup {
+  --hk-makeup-ink: #173d2c;
+  --hk-makeup-muted: #64776c;
+  --hk-makeup-border: #dce9e1;
+  --hk-makeup-soft: #f3faf5;
+  color: var(--hk-makeup-ink);
+}
+
+#tabMakeup > .app-card {
+  width: 100%;
+  padding: clamp(16px, 2.2vw, 25px);
+  border: 1px solid var(--hk-makeup-border);
+  border-top: 3px solid #d8b64b;
+  border-radius: 19px;
+  background: #fff;
+  box-shadow: 0 7px 24px rgba(7,63,43,.055);
+}
+
+#tabMakeup .section-heading {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  color: #07583a;
+  font-weight: 850;
+  letter-spacing: -.015em;
+}
+#tabMakeup .section-heading > i {
+  display: inline-grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  flex: 0 0 36px;
+  border-radius: 11px;
+  color: #087348;
+  background: #e7f5eb;
+}
+#tabMakeup > .app-card > .d-flex:first-child p {
+  color: var(--hk-makeup-muted) !important;
+  line-height: 1.55;
+}
+#tabMakeup > .app-card > .d-flex:first-child .badge {
+  padding: 8px 11px;
+  border: 1px solid #f0d98e;
+  border-radius: 999px;
+  font-weight: 750;
+}
+
+#tabMakeup .alert {
+  padding: 13px 15px;
+  border-radius: 12px;
+  line-height: 1.55;
+}
+#tabMakeup #makeupSessionLocked {
+  border: 1px solid #f0d98e;
+  background: #fff8df;
+  color: #705a20;
+}
+#tabMakeup #makeupSessionLocked .btn {
+  min-height: 40px;
+  margin-top: 8px;
+  border-radius: 10px;
+  font-weight: 750;
+}
+#tabMakeup #makeupSessionContent > .alert-info {
+  border: 1px solid #c9e5d6;
+  background: #eff8f2;
+  color: #315d46;
+}
+#tabMakeup #makeupActiveEventLabel {
+  color: #07583a;
+}
+
+#tabMakeup #makeupAttendanceBox {
+  padding: clamp(15px, 2vw, 23px) !important;
+  border: 1px solid var(--hk-makeup-border) !important;
+  border-top: 3px solid #0b8050 !important;
+  border-radius: 16px !important;
+  background: linear-gradient(160deg, #ffffff 0%, #f8fcf9 100%);
+}
+#tabMakeup #makeupAttendanceBox h6 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+  color: #07583a;
+  font-size: 1.05rem;
+  font-weight: 850;
+}
+#tabMakeup #makeupAttendanceBox h6 i {
+  display: inline-grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  color: #087348;
+  background: #e7f5eb;
+}
+#tabMakeup #makeupAttendanceBox > p {
+  max-width: 900px;
+  color: var(--hk-makeup-muted) !important;
+  line-height: 1.65;
+}
+
+#tabMakeup .form-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  margin-bottom: 7px;
+  color: #315b47;
+  font-size: .86rem;
+  font-weight: 750;
+}
+#tabMakeup .form-label-icon-mark {
+  color: #138354;
+}
+#tabMakeup .form-control,
+#tabMakeup .form-select {
+  min-height: 46px;
+  border: 1px solid #cbded2;
+  border-radius: 10px;
+  color: #203c2e;
+  background-color: #fff;
+}
+#tabMakeup textarea.form-control {
+  min-height: 88px;
+  resize: vertical;
+  line-height: 1.55;
+}
+#tabMakeup .form-control:focus,
+#tabMakeup .form-select:focus {
+  border-color: #11945a;
+  box-shadow: 0 0 0 .2rem rgba(17,148,90,.14);
+}
+#tabMakeup .form-control::placeholder {
+  color: #91a096;
+}
+
+#tabMakeup .makeup-participant-list {
+  max-height: 310px;
+  min-height: 90px;
+  overflow: auto;
+  border: 1px solid #d5e5da;
+  border-radius: 12px;
+  background: #fff;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+}
+#tabMakeup .makeup-person-option {
+  min-height: 48px;
+  padding: 10px 12px;
+  border-bottom: 1px solid #edf3ef;
+  color: #294536;
+  transition: background-color .15s ease;
+}
+#tabMakeup .makeup-person-option:hover {
+  background: #f0f8f3;
+}
+#tabMakeup .makeup-person-option input {
+  width: 19px;
+  height: 19px;
+  accent-color: #087348;
+}
+#tabMakeup #makeupSelectedCount {
+  color: #087348;
+  font-weight: 800;
+}
+#tabMakeup #makeupAttendanceBox .btn-outline-success,
+#tabMakeup #makeupAttendanceBox .btn-outline-secondary {
+  min-height: 39px;
+  border-radius: 9px;
+  font-weight: 700;
+}
+#tabMakeup #btnSubmitMakeup {
+  min-height: 50px;
+  border: 0;
+  border-radius: 11px;
+  background: linear-gradient(110deg, #078653, #07583a);
+  color: #fff;
+  font-weight: 850;
+  letter-spacing: .015em;
+  box-shadow: 0 5px 14px rgba(8,115,72,.13);
+}
+#tabMakeup #btnSubmitMakeup:hover {
+  filter: brightness(1.04);
+}
+#tabMakeup #btnSubmitMakeup:focus-visible,
+#tabMakeup button:focus-visible {
+  outline: 3px solid rgba(17,148,90,.28);
+  outline-offset: 2px;
+}
+#tabMakeup #makeupMessage {
+  min-height: 0;
+  line-height: 1.5;
+}
+
+/* Android and narrow phones: full-width controls and stacked date/time. */
+@media (max-width: 575.98px), (max-device-width: 600px) {
+  #tabMakeup > .app-card {
+    padding: 14px;
+    border-radius: 16px;
+  }
+  #tabMakeup > .app-card > .d-flex:first-child {
+    align-items: flex-start !important;
+  }
+  #tabMakeup > .app-card > .d-flex:first-child .badge {
+    white-space: normal;
+  }
+  #tabMakeup #makeupAttendanceBox {
+    padding: 14px !important;
+  }
+  #tabMakeup #makeupAttendanceBox > .row.g-2 > [class*="col-"] {
+    width: 100%;
+  }
+  #tabMakeup .form-control,
+  #tabMakeup .form-select {
+    width: 100%;
+    min-height: 48px;
+    font-size: 16px;
+  }
+  #tabMakeup textarea.form-control {
+    min-height: 100px;
+  }
+  #tabMakeup .makeup-participant-list {
+    max-height: 38vh;
+  }
+  #tabMakeup #makeupAttendanceBox > .d-flex.align-items-center.justify-content-between {
+    align-items: stretch !important;
+    flex-direction: column;
+  }
+  #tabMakeup #makeupAttendanceBox > .d-flex.align-items-center.justify-content-between > .d-flex {
+    display: grid !important;
+    grid-template-columns: 1fr 1fr;
+  }
+  #tabMakeup #makeupAttendanceBox > .d-flex.align-items-center.justify-content-between .btn {
+    width: 100%;
+    min-height: 43px;
+    white-space: normal;
+  }
+  #tabMakeup #btnSubmitMakeup {
+    min-height: 52px;
+    white-space: normal;
+  }
+}
