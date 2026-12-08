@@ -30,6 +30,21 @@
 
 </head>
 <body>
+<div class="hk-access-backdrop" id="staffAccessModal" aria-hidden="true">
+ <section class="hk-access-dialog" role="dialog" aria-modal="true" aria-labelledby="pinLockTitle">
+  <button type="button" class="hk-access-close" aria-label="Tutup" onclick="cancelStaffAccess()"><i class="bi bi-x-lg"></i></button>
+  <div class="hk-access-mark"><i class="bi bi-shield-lock-fill"></i></div>
+  <h3 id="pinLockTitle">Akses Petugas</h3>
+  <p id="pinRoleHint" class="small text-muted">Masukkan username dan password untuk membuka menu absensi.</p>
+  <label class="form-label" for="staffUsernameInput">Username</label>
+  <input id="staffUsernameInput" type="text" class="form-control mb-3" placeholder="Masukkan username" autocomplete="username">
+  <label class="form-label" for="staffPinInput">Password</label>
+  <input id="staffPinInput" type="password" class="form-control mb-3" placeholder="Masukkan password" autocomplete="current-password" onkeydown="if(event.key==='Enter')unlockStaffSession()">
+  <button id="btnUnlockPin" class="btn btn-main w-100" onclick="unlockStaffSession()">MASUK KE ABSENSI</button>
+  <div id="pinMessage" class="status-message" role="status"></div>
+  <button type="button" class="btn btn-link w-100 mt-2 text-muted" onclick="cancelStaffAccess()">Kembali</button>
+ </section>
+</div>
 <div id="appToast" class="app-toast alert alert-success shadow" role="status" aria-live="polite">
   <div class="d-flex align-items-start gap-2">
     <i id="appToastIcon" class="bi bi-check-circle-fill mt-1"></i>
@@ -100,42 +115,17 @@
 </section>
 
 <section class="tab-pane fade" id="tabPetugas">
-<div class="app-card" id="eventCard">
-<h5 class="section-heading"><i class="bi bi-calendar-event"></i> Pilih Kegiatan</h5>
-<p class="text-muted small">Pilih kegiatan terlebih dahulu sebelum login petugas atau administrator.</p>
+<div class="app-card hidden" id="staffWorkspaceCard">
+<div class="app-card attendance-event-selector" id="eventCard">
+<h5 class="section-heading"><i class="bi bi-calendar-event"></i> Pilih Kegiatan Absensi</h5>
+<p class="text-muted small">Pilih tingkat, kegiatan, dan acara yang akan dicatat kehadirannya.</p>
 <label class="form-label fw-semibold"><i class="bi bi-diagram-3 form-label-icon-mark" aria-hidden="true"></i> Tingkat Kegiatan</label>
-<select id="eventLevel" class="form-select mb-3" onchange="updateEventKinds()">
-<option value="">Pilih tingkat kegiatan</option>
-<option>Kelompok</option>
-<option>Desa</option>
-</select>
-<div id="eventKindWrap" class="hidden">
-<label class="form-label fw-semibold"><i class="bi bi-list-check form-label-icon-mark" aria-hidden="true"></i> Jenis Kegiatan Desa</label>
-<select id="eventKind" class="form-select mb-3" onchange="updateEventNames()">
-<option value="">Pilih jenis kegiatan</option>
-</select>
-</div>
+<select id="eventLevel" class="form-select mb-3" onchange="updateEventKinds()"><option value="">Pilih tingkat kegiatan</option><option>Kelompok</option><option>Desa</option></select>
+<div id="eventKindWrap" class="hidden"><label class="form-label fw-semibold"><i class="bi bi-list-check form-label-icon-mark" aria-hidden="true"></i> Jenis Kegiatan Desa</label><select id="eventKind" class="form-select mb-3" onchange="updateEventNames()"><option value="">Pilih jenis kegiatan</option></select></div>
 <label class="form-label fw-semibold"><i class="bi bi-calendar-event form-label-icon-mark" aria-hidden="true"></i> Nama Acara</label>
-<select id="eventName" class="form-select" onchange="renderEventSelection()">
-<option value="">Pilih nama acara</option>
-</select>
+<select id="eventName" class="form-select" onchange="renderEventSelection()"><option value="">Pilih nama acara</option></select>
 <div id="eventHint" class="small text-success mt-2"></div>
 </div>
-
-<!-- PANEL LOGIN DIPINDAHKAN: tepat setelah Pilih Kegiatan -->
-<div class="app-card header-login-card" id="headerLoginCard"><div class="app-card" id="pinLockCard">
-<h5 class="section-heading" id="pinLockTitle"><i class="bi bi-shield-lock"></i> Akses Petugas Terkunci</h5>
-<div id="pinRoleHint" class="small text-muted mb-2"></div>
-<label class="form-label field-bullet" id="staffUsernameLabel">Username Petugas</label>
-<input id="staffUsernameInput" type="text" class="form-control mb-2" placeholder="Masukkan username" autocomplete="username">
-<label class="form-label fw-semibold" id="pinInputLabel">PIN Petugas</label>
-<input id="staffPinInput" type="password" class="form-control mb-3" placeholder="Masukkan PIN" onkeydown="if(event.key==='Enter')unlockStaffSession()">
-<button id="btnUnlockPin" class="btn btn-main w-100" onclick="unlockStaffSession()">BUKA AKSES PETUGAS</button>
-<div id="pinMessage" class="status-message"></div>
-</div>
-      </div>
-
-<div class="app-card hidden" id="staffWorkspaceCard">
 <div class="d-flex justify-content-between align-items-center gap-2 flex-wrap">
 <div>
 <h5 class="section-heading">Absensi Petugas</h5>
@@ -310,12 +300,12 @@
 <p class="small text-muted">Menu khusus administrator untuk menambah, memperbarui, dan menonaktifkan akun. Akun lama tidak dihapus agar riwayat tetap dapat ditelusuri.</p>
 <div class="app-card">
 <h6 class="fw-bold form-section-title"><i class="bi bi-person-gear"></i> Form Akun Petugas</h6>
-<p class="small text-muted">Tambah atau ubah akun. Untuk mengganti PIN akun yang sudah ada, isi PIN baru; kosongkan jika PIN tidak diubah. Akun lama dinonaktifkan, bukan dihapus.</p>
+<p class="small text-muted">Tambah atau ubah akun. Akun lama tetap dapat login menggunakan PIN sebelumnya. Untuk beralih ke password, isi password baru saat mengedit akun; kosongkan jika kredensial tidak diubah. Akun lama dinonaktifkan, bukan dihapus.</p>
 <div class="row g-2">
 <div class="col-md-6"><label class="form-label field-bullet">Username</label><input id="accountUsername" class="form-control" maxlength="30" placeholder="contoh: petugasdesa2"></div>
 <div class="col-md-6"><label class="form-label field-bullet">Nama Petugas</label><input id="accountName" class="form-control" placeholder="Nama petugas"></div>
 <div class="col-md-6"><label class="form-label field-bullet">Wilayah Tugas</label><select id="accountScope" class="form-select"><option>Desa Indihiang</option><option>Panyingkiran</option><option>Bungursari</option><option>Cihideung</option><option>Cilembang</option><option>Linggajaya</option><option>Cilamajang</option></select></div>
-<div class="col-md-6"><label class="form-label field-bullet">PIN (4–12 angka)</label><input id="accountPin" type="password" inputmode="numeric" class="form-control" placeholder="PIN baru / wajib untuk akun baru"></div>
+<div class="col-md-6"><label class="form-label field-bullet">Password (minimal 8 karakter)</label><input id="accountPassword" type="password" autocomplete="new-password" class="form-control" placeholder="Password baru / wajib untuk akun baru"></div>
 </div>
 <button class="btn btn-main w-100 mt-2" onclick="saveOfficerAccount()">SIMPAN AKUN</button>
 <div id="accountMessage" class="status-message"></div>

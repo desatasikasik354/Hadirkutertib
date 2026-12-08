@@ -41,6 +41,7 @@ const gas = (() => {
 
 const PAGE_PARAM = new URLSearchParams(window.location.search).get('page'), IS_DEDICATED_PAGE = PAGE_PARAM === 'petugas' || PAGE_PARAM === 'izin', INITIAL_PAGE = PAGE_PARAM === 'izin' ? 'izin' : 'petugas', EXTERNAL_SCANNER_ORIGIN = 'https://desatasikasik354.github.io', EXTERNAL_SCANNER_URL = 'https://desatasikasik354.github.io/scanner-absensi-pengajian/', TIMEOUT = 10 * 60 * 1000;
 const KEY = { TOKEN: 'hadirkutertib_staff_token', LAST: 'hadirkutertib_staff_last_active', ROLE: 'hadirkutertib_staff_role', USER: 'hadirkutertib_staff_user', DISPLAY: 'hadirkutertib_staff_display_name', SCOPE: 'hadirkutertib_staff_scope' };
+let pendingAttendanceSchedule = null, previousAttendanceRoute = 'beranda', staffAccessModalOpen = false;
 let jamaahData = [], tamuData = [], selectedStaff = null, selectedPermission = null, scannerWindowRef = null, events = null, eventContext = null, sessionTimer = null, isProcessingScan = false;
 let bulkEligibleIds = new Set(), bulkAttendanceStatuses = {}, selectedBulkIds = new Set(), isSavingBulkAttendance = false;
 let izinUnlockedSession = '';
@@ -218,29 +219,29 @@ return !!(eventContext && String(eventContext.jenisKegiatan || '').trim().toLowe
 }
 
 function syncPinPromptUI() {
-const piket = isCurrentEventPiket();
-const titleEl = $('pinLockTitle');
-const labelEl = $('pinInputLabel');
-const inputEl = $('staffPinInput');
-const btnEl = $('btnUnlockPin');
-const hintEl = $('pinRoleHint');
-
-if (titleEl) {
-titleEl.innerHTML = piket
-? '<i class="bi bi-shield-lock"></i> Akses Piket Terkunci'
-: '<i class="bi bi-shield-lock"></i> Akses Petugas Terkunci';
+ const titleEl=$('pinLockTitle'), labelEl=$('pinInputLabel'), inputEl=$('staffPinInput'), btnEl=$('btnUnlockPin'), hintEl=$('pinRoleHint');
+ if(titleEl) titleEl.innerHTML='<i class="bi bi-shield-lock-fill"></i> Akses Petugas';
+ if(labelEl) labelEl.textContent='Password';
+ if(inputEl) inputEl.placeholder='Masukkan password';
+ if(btnEl) btnEl.textContent='MASUK KE ABSENSI';
+ if(hintEl) hintEl.textContent='Masukkan username dan password untuk membuka menu absensi.';
 }
-if (labelEl) labelEl.innerHTML = '<i class="bi bi-shield-lock form-label-icon-mark" aria-hidden="true"></i> ' + (piket ? 'PIN Piket' : 'PIN Petugas / Administrator');
-if (inputEl) inputEl.placeholder = piket ? 'Masukkan PIN Piket' : 'Masukkan PIN';
-const userLabel = $('staffUsernameLabel'), userInput = $('staffUsernameInput');
-if (userLabel) userLabel.classList.toggle('hidden', piket);
-if (userInput) { userInput.classList.toggle('hidden', piket); userInput.placeholder = 'Username petugas atau admin'; }
-if (btnEl) btnEl.textContent = piket ? 'BUKA AKSES PIKET' : 'BUKA AKSES PETUGAS';
-if (hintEl) {
-hintEl.textContent = piket
-? 'Kegiatan Piket aktif: gunakan PIN khusus Piket.'
-: 'Masukkan username dan PIN petugas. Administrator menggunakan username admin.';
+function openStaffAccess(pendingSchedule=null) {
+ pendingAttendanceSchedule = pendingSchedule || null;
+ const modal=$('staffAccessModal'); if(!modal)return;
+ staffAccessModalOpen=true; modal.classList.add('show'); modal.setAttribute('aria-hidden','false'); document.body.classList.add('hk-access-open');
+ $('staffUsernameInput').value=''; $('staffPinInput').value=''; msg('pinMessage','',true);
+ setTimeout(()=> $('staffUsernameInput')?.focus(),80);
 }
+function cancelStaffAccess() {
+ const modal=$('staffAccessModal'); if(modal){modal.classList.remove('show');modal.setAttribute('aria-hidden','true');}
+ document.body.classList.remove('hk-access-open'); staffAccessModalOpen=false; pendingAttendanceSchedule=null;
+}
+function openAttendanceMenu() {
+ if(expired()){openStaffAccess();return false;}
+ const btn=document.querySelector('#mainTabs button[data-bs-target="#tabPetugas"]');
+ if(btn&&window.bootstrap) bootstrap.Tab.getOrCreateInstance(btn).show();
+ return true;
 }
 
 function guardMenuAccess(event, role) {
@@ -264,7 +265,7 @@ const user = localStorage.getItem(KEY.USER) || '';
 const displayName = locked ? '' : (localStorage.getItem(KEY.DISPLAY) || (role === 'piket' ? 'Petugas Piket' : (localStorage.getItem(KEY.USER) || (role === 'admin' ? 'Administrator' : 'Petugas'))));
 const loginCard = $('headerLoginCard');
 const sessionCard = $('headerSessionCard');
-if (loginCard) loginCard.classList.toggle('hidden', !locked);
+if (loginCard) loginCard.classList.add('hidden');
 if (sessionCard) sessionCard.hidden = locked;
 const welcomeName = $('headerWelcomeName');
 if (welcomeName) welcomeName.textContent = displayName;
@@ -272,8 +273,9 @@ const attendanceLock = $('lockAttendanceMenu');
 const adminLock = $('lockAdminMenu');
 if (attendanceLock) attendanceLock.classList.toggle('hidden', !locked);
 if (adminLock) adminLock.classList.toggle('hidden', isAdmin);
-$('pinLockCard').classList.toggle('hidden', !locked);
+
 $('staffWorkspaceCard').classList.toggle('hidden', locked);
+const eventCard=$('eventCard'); if(eventCard) eventCard.classList.toggle('hidden',locked);
 const makeupContent = $('makeupSessionContent');
 const makeupLocked = $('makeupSessionLocked');
 if (makeupContent) makeupContent.classList.toggle('hidden', locked);
@@ -298,14 +300,14 @@ syncPinPromptUI();
 function lockStaffSession(reason, backend = true) { const t = token(); [KEY.TOKEN,KEY.LAST,KEY.ROLE,KEY.USER,KEY.DISPLAY,KEY.SCOPE].forEach(k=>{sessionStorage.removeItem(k);localStorage.removeItem(k);}); renderLock(); if (backend && t) gas.run.logoutStaff(t); if (reason) { if (/sesi.*berakhir|berakhir.*sesi|tidak aktif/i.test(reason)) showBanner('Sesi petugas berakhir', reason, 'warning', true); else msg('pinMessage', reason, false); } }
 
 function unlockStaffSession() {
-if (!eventContext) { msg('pinMessage', 'Pilih tingkat kegiatan dan nama acara terlebih dahulu.', false); return; }
-const b = $('btnUnlockPin'), p = $('staffPinInput').value.trim(), piket = isCurrentEventPiket();
+const b = $('btnUnlockPin'), p = $('staffPinInput').value.trim(), piket = false;
 const username = piket ? '' : String($('staffUsernameInput').value || '').trim();
-if (!p || (!piket && !username)) { msg('pinMessage', piket ? 'PIN wajib diisi.' : 'Username dan PIN wajib diisi.', false); return; }
+if (!p || !username) { msg('pinMessage', 'Username dan password wajib diisi.', false); return; }
 const rpcName = piket ? 'verifyPiketPin' : 'verifyStaffCredentials';
 b.disabled = true;
 const done = r => {
  b.disabled = false; $('staffPinInput').value = '';
+ const scheduleToApply = pendingAttendanceSchedule;
  sessionStorage.setItem(KEY.TOKEN, r.token); localStorage.setItem(KEY.TOKEN, r.token);
  sessionStorage.setItem(KEY.LAST, String(Date.now())); localStorage.setItem(KEY.LAST, String(Date.now()));
  sessionStorage.setItem(KEY.ROLE, r.role || 'petugas'); localStorage.setItem(KEY.ROLE, r.role || 'petugas');
@@ -313,8 +315,11 @@ const done = r => {
  const accountDisplayName = r.displayName || (piket ? 'Petugas Piket' : (r.role === 'admin' ? 'Administrator' : (r.username || 'Petugas')));
  sessionStorage.setItem(KEY.DISPLAY, accountDisplayName); localStorage.setItem(KEY.DISPLAY, accountDisplayName);
  sessionStorage.setItem(KEY.SCOPE, r.scope || 'ALL'); localStorage.setItem(KEY.SCOPE, r.scope || 'ALL');
- touch(); renderLock(); $('activeEventBadge').textContent = eventContext.namaAcara + (piket ? ' (PIKET)' : ' — ' + (r.displayName || r.username || 'petugas'));
- msg('staffMessage', piket ? 'Akses Piket Absensi Terbuka.' : 'Akses Absensi Terbuka sebagai ' + (r.role === 'admin' ? 'Administrator' : ((r.displayName || r.username) + ' (' + r.scope + ')')) + '. Sesi berakhir setelah 10 menit tidak aktif.', true);
+ touch(); cancelStaffAccess(); renderLock();
+ if(scheduleToApply) applyAttendanceSchedule(scheduleToApply);
+ const attendanceBtn=document.querySelector('#mainTabs button[data-bs-target="#tabPetugas"]'); if(attendanceBtn&&window.bootstrap) bootstrap.Tab.getOrCreateInstance(attendanceBtn).show();
+ $('activeEventBadge').textContent = (eventContext?.namaAcara || 'Pilih acara') + ' — ' + (r.displayName || r.username || 'petugas');
+ msg('staffMessage', 'Akses Absensi Terbuka sebagai ' + (r.role === 'admin' ? 'Administrator' : ((r.displayName || r.username) + ' (' + r.scope + ')')) + '. Sesi berakhir setelah 10 menit tidak aktif.', true);
  refreshBulkAttendanceData();
  if (r.role === 'admin') loadOfficerAccounts();
 };
@@ -331,9 +336,9 @@ function loadOfficerAccounts() {
   if (!items.length) { el.textContent = 'Belum ada akun petugas. Tambahkan akun pertama.'; return; }
   items.forEach(a => {
    const row = document.createElement('div'); row.className = 'd-flex justify-content-between align-items-center border rounded p-2 mb-2 gap-2';
-   const info = document.createElement('div'); info.textContent = a.name + ' — ' + a.username + ' — ' + a.scope + (a.active ? ' — Aktif' : ' — Nonaktif');
+   const info = document.createElement('div'); info.textContent = a.name + ' — ' + a.username + ' — ' + a.scope + (a.active ? ' — Aktif' : ' — Nonaktif') + (a.hasPassword ? ' — Password aktif' : ' — Masih memakai PIN lama');
    const actions = document.createElement('div'); actions.className = 'd-flex gap-1';
-   const edit = document.createElement('button'); edit.className = 'btn btn-sm btn-outline-primary'; edit.textContent = 'Edit'; edit.onclick = () => { $('accountUsername').value=a.username; $('accountName').value=a.name; $('accountScope').value=a.scope; $('accountPin').value=''; $('accountUsername').focus(); };
+   const edit = document.createElement('button'); edit.className = 'btn btn-sm btn-outline-primary'; edit.textContent = 'Edit'; edit.onclick = () => { $('accountUsername').value=a.username; $('accountName').value=a.name; $('accountScope').value=a.scope; $('accountPassword').value=''; $('accountUsername').focus(); };
    const btn = document.createElement('button'); btn.className = 'btn btn-sm ' + (a.active ? 'btn-outline-danger' : 'btn-outline-success'); btn.textContent = a.active ? 'Nonaktifkan' : 'Aktifkan';
    btn.onclick = () => setOfficerAccountActive(a.username, !a.active); actions.append(edit,btn); row.append(info, actions); el.appendChild(row);
   });
@@ -341,14 +346,14 @@ function loadOfficerAccounts() {
 }
 function saveOfficerAccount() {
  const button = document.querySelector('#adminAccountsCard button[onclick="saveOfficerAccount()"]');
- const p = { token: token(), username: $('accountUsername').value.trim().toLowerCase(), name: $('accountName').value.trim(), scope: $('accountScope').value, pin: $('accountPin').value.trim() };
+ const p = { token: token(), username: $('accountUsername').value.trim().toLowerCase(), name: $('accountName').value.trim(), scope: $('accountScope').value, password: $('accountPassword').value };
  if (!p.username || !p.name) { msg('accountMessage', 'Username dan nama petugas wajib diisi.', false); return; }
  if (!p.token || localStorage.getItem(KEY.ROLE) !== 'admin' || expired()) { msg('accountMessage', 'Sesi administrator berakhir. Silakan login kembali.', false); return; }
  if (button) { button.disabled = true; button.textContent = 'MENYIMPAN...'; }
  gas.run.withSuccessHandler(r => {
    if (button) { button.disabled = false; button.textContent = 'SIMPAN AKUN'; }
    msg('accountMessage', r.message, true);
-   $('accountPin').value = '';
+   $('accountPassword').value = '';
    $('accountUsername').value = ''; $('accountName').value = '';
    loadOfficerAccounts();
  }).withFailureHandler(e => {
@@ -1914,6 +1919,21 @@ function formatTodayJakartaLabel() {
     timeZone: 'Asia/Jakarta', weekday: 'long', day: 'numeric', month: 'long', year: 'numeric'
   }).format(new Date());
 }
+function applyAttendanceSchedule(ev) {
+ if(!ev)return;
+ if(!events){setTimeout(()=>applyAttendanceSchedule(ev),250);return;}
+ const level=$('eventLevel'), kind=$('eventKind'), name=$('eventName');
+ level.value=ev.tingkatKegiatan||''; updateEventKinds();
+ if((ev.tingkatKegiatan||'')==='Desa') { kind.value=ev.jenisKegiatan||''; updateEventNames(); }
+ name.value=ev.namaAcara||''; renderEventSelection();
+ if(!$('eventHint').textContent) $('eventHint').textContent='Jadwal dipilih dari Beranda.';
+}
+function handleTodayActivityClick(ev) {
+ if(expired()){openStaffAccess(ev);return;}
+ const btn=document.querySelector('#mainTabs button[data-bs-target="#tabPetugas"]');
+ if(btn&&window.bootstrap)bootstrap.Tab.getOrCreateInstance(btn).show();
+ applyAttendanceSchedule(ev);
+}
 function loadTodayActivities() {
   const list = $('todayActivitiesList');
   const status = $('todayActivitiesStatus');
@@ -1939,7 +1959,7 @@ function loadTodayActivities() {
     }
     status.textContent = events.length + ' kegiatan terjadwal hari ini • Gulir daftar untuk melihat semua kegiatan.';
     events.forEach(ev => {
-      const card = document.createElement('article'); card.className = 'today-activity-item';
+      const card = document.createElement('button'); card.type='button'; card.className = 'today-activity-item today-activity-button'; card.addEventListener('click',()=>handleTodayActivityClick(ev));
       const time = document.createElement('div'); time.className = 'today-activity-time';
       const mainTime = document.createElement('span'); mainTime.textContent = ev.waktuMulai || 'Waktu belum diatur';
       const endTime = document.createElement('small'); endTime.textContent = ev.waktuSelesai ? 's/d ' + ev.waktuSelesai : 'Jam selesai —';
@@ -1976,6 +1996,11 @@ window.addEventListener('click', () => { if (token() && !expired()) touch(); });
 window.addEventListener('keydown', () => { if (token() && !expired()) touch(); });
 window.addEventListener('pagehide', () => { /* Sesi disimpan per token; tidak logout otomatis saat tab berpindah/ditutup. */ });
 
+document.addEventListener('click', event => {
+ const attendanceNav=event.target.closest('#mainTabs button[data-bs-target="#tabPetugas"]');
+ if(attendanceNav && expired()) { event.preventDefault(); event.stopImmediatePropagation(); openStaffAccess(); }
+}, true);
+document.addEventListener('keydown',event=>{if(event.key==='Escape'&&staffAccessModalOpen)cancelStaffAccess();});
 document.addEventListener('DOMContentLoaded', () => {
 // Mode tautan khusus: hanya tampilkan halaman sesuai parameter ?page=petugas atau ?page=izin.
 if (IS_DEDICATED_PAGE) {
