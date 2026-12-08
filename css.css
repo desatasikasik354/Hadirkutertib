@@ -4002,3 +4002,20 @@ body.hk-access-open {
 @media (prefers-reduced-motion: reduce) {
   .hk-access-dialog { animation: none; }
 }
+
+/* =========================================================
+   PHASE 3I.1 — PAGE SCROLL MUST WORK WHEN TOUCH STARTS ON MENU
+   On desktop/tablet layouts the navigation is part of the page,
+   not an independent vertical scroll area. This lets vertical
+   swipes that begin over the menu continue scrolling the document.
+   The mobile drawer keeps its own scroll when it is opened.
+   ========================================================= */
+@media (min-width: 901px) {
+  .main-container > #mainTabs {
+    max-height: none !important;
+    overflow: visible !important;
+    overflow-y: visible !important;
+    overscroll-behavior: auto !important;
+    touch-action: pan-y !important;
+  }
+}
