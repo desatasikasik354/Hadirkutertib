@@ -289,8 +289,8 @@
     <option value="tamu">Tamu</option>
   </select>
   <div class="row g-2 mb-2" id="makeupParticipantFilters">
-    <div class="col-6"><label class="form-label small">Filter Kelompok</label><select id="makeupGroupFilter" class="form-select" onchange="renderMakeupParticipantList()"><option value="">Semua kelompok</option></select></div>
-    <div class="col-6"><label class="form-label small">Jenjang Usia</label><select id="makeupAgeFilter" class="form-select" onchange="renderMakeupParticipantList()"><option value="">Semua jenjang usia</option></select></div>
+    <div class="col-6"><label class="form-label small"><span class="makeup-filter-dot" aria-hidden="true">●</span> Kelompok</label><select id="makeupGroupFilter" class="form-select" onchange="renderMakeupParticipantList()"><option value="">Semua kelompok</option></select></div>
+    <div class="col-6"><label class="form-label small"><span class="makeup-filter-dot" aria-hidden="true">●</span> Jenjang Usia</label><select id="makeupAgeFilter" class="form-select" onchange="renderMakeupParticipantList()"><option value="">Semua jenjang usia</option></select></div>
   </div>
   <label class="form-label fw-semibold"><i class="bi bi-person-check form-label-icon-mark" aria-hidden="true"></i> Cari dan pilih peserta (bisa lebih dari satu)</label>
   <input id="makeupSearch" type="search" class="form-control mb-2" placeholder="Ketik nama atau ID peserta..." autocomplete="off" oninput="renderMakeupParticipantList()">
