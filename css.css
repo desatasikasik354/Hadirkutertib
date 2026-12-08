@@ -1982,3 +1982,188 @@ body[data-hk-dedicated-page] .main-container > .notification-toolbar {
     width: 100%;
   }
 }
+
+
+/* ==========================================================================
+   HADIRKUTERTIB 3.0 — PHASE 3B
+   Guest Registration visual refinement (CSS-only).
+   All existing form IDs, registerGuest() handler and session validation
+   remain unchanged.
+   ========================================================================== */
+
+#tabGuestRegistration {
+  --hk-guest-ink: #173d2c;
+  --hk-guest-muted: #64776c;
+  --hk-guest-border: #dce9e1;
+  color: var(--hk-guest-ink);
+}
+
+#tabGuestRegistration .guest-registration-card {
+  width: 100%;
+  max-width: 920px;
+  margin: 0 auto;
+  padding: clamp(18px, 2.4vw, 30px);
+  border: 1px solid var(--hk-guest-border);
+  border-top: 3px solid #d8b64b;
+  border-radius: 20px;
+  background: #fff;
+  box-shadow: 0 8px 28px rgba(7,63,43,.06);
+}
+
+#tabGuestRegistration .guest-registration-card > .d-flex:first-child {
+  align-items: center !important;
+  gap: 14px !important;
+  margin-bottom: 20px !important;
+}
+
+#tabGuestRegistration .guest-registration-icon {
+  width: 58px;
+  height: 58px;
+  flex: 0 0 58px;
+  display: grid;
+  place-items: center;
+  border: 1px solid #cfe5d6;
+  border-radius: 16px;
+  background: linear-gradient(145deg, #e9f7ee, #d9efe1);
+  color: #087348;
+  font-size: 27px;
+}
+
+#tabGuestRegistration .section-heading {
+  margin: 0;
+  color: #07583a;
+  font-size: clamp(1.15rem, 2vw, 1.45rem);
+  font-weight: 850;
+  letter-spacing: -.02em;
+}
+
+#tabGuestRegistration .guest-registration-card > .d-flex:first-child p {
+  max-width: 650px;
+  color: var(--hk-guest-muted) !important;
+  line-height: 1.6;
+}
+
+#tabGuestRegistration .alert-info {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 13px 15px;
+  border: 1px solid #c9e5d6;
+  border-radius: 12px;
+  background: #eff8f2;
+  color: #315d46;
+  line-height: 1.55;
+}
+#tabGuestRegistration .alert-info > i {
+  flex: 0 0 auto;
+  margin-top: 1px;
+  color: #087348;
+  font-size: 1rem;
+}
+
+#tabGuestRegistration .row.g-3 {
+  --bs-gutter-x: 16px;
+  --bs-gutter-y: 16px;
+}
+
+#tabGuestRegistration .form-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  margin-bottom: 8px;
+  color: #315b47;
+  font-size: .86rem;
+  font-weight: 750;
+}
+#tabGuestRegistration .form-label::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  flex: 0 0 6px;
+  border-radius: 50%;
+  background: #15935d;
+}
+
+#tabGuestRegistration .form-control,
+#tabGuestRegistration .form-select {
+  min-height: 48px;
+  padding: 11px 13px;
+  border: 1px solid #cbded2;
+  border-radius: 11px;
+  color: #203c2e;
+  background-color: #fff;
+  box-shadow: none;
+}
+#tabGuestRegistration .form-control::placeholder {
+  color: #91a096;
+}
+#tabGuestRegistration .form-control:focus,
+#tabGuestRegistration .form-select:focus {
+  border-color: #11945a;
+  box-shadow: 0 0 0 .2rem rgba(17,148,90,.14);
+}
+
+#tabGuestRegistration .guest-registration-card > .d-flex.flex-wrap {
+  align-items: stretch;
+  gap: 10px !important;
+  padding-top: 4px;
+}
+#tabGuestRegistration .guest-registration-card > .d-flex.flex-wrap .btn {
+  min-height: 48px;
+  padding: 11px 18px;
+  border-radius: 11px;
+  font-weight: 800;
+}
+#tabGuestRegistration .guest-registration-card > .d-flex.flex-wrap .btn-main {
+  min-width: 220px;
+  box-shadow: 0 5px 14px rgba(8,115,72,.12);
+}
+#tabGuestRegistration .guest-registration-card > .d-flex.flex-wrap .btn-outline-secondary {
+  border-color: #cbded2;
+  color: #52685b;
+  background: #fff;
+}
+#tabGuestRegistration #guestMessage {
+  margin-top: 14px;
+  padding: 11px 13px;
+  border-radius: 11px;
+  line-height: 1.5;
+}
+
+/* Phone: single-column fields and full-width primary action. */
+@media (max-width: 575.98px), (max-device-width: 600px) {
+  #tabGuestRegistration .guest-registration-card {
+    width: 100%;
+    max-width: 100%;
+    padding: 16px;
+    border-radius: 16px;
+  }
+  #tabGuestRegistration .guest-registration-card > .d-flex:first-child {
+    align-items: flex-start !important;
+    gap: 11px !important;
+  }
+  #tabGuestRegistration .guest-registration-icon {
+    width: 48px;
+    height: 48px;
+    flex-basis: 48px;
+    border-radius: 13px;
+    font-size: 23px;
+  }
+  #tabGuestRegistration .row.g-3 > [class*="col-"] {
+    width: 100%;
+  }
+  #tabGuestRegistration .form-control,
+  #tabGuestRegistration .form-select {
+    width: 100%;
+    min-height: 48px;
+    font-size: 16px;
+  }
+  #tabGuestRegistration .guest-registration-card > .d-flex.flex-wrap {
+    flex-direction: column;
+  }
+  #tabGuestRegistration .guest-registration-card > .d-flex.flex-wrap .btn,
+  #tabGuestRegistration .guest-registration-card > .d-flex.flex-wrap .btn-main {
+    width: 100%;
+    min-width: 0;
+  }
+}
