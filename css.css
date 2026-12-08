@@ -50,6 +50,7 @@ body{margin:0;background:radial-gradient(ellipse at 15% 70%,#e5f0cf 0,transparen
 .calendar-day .day-num{font-weight:bold;font-size:13px}
 .calendar-event-badge{background:var(--green);color:white;font-size:10px;border-radius:4px;padding:2px 4px;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
 .field-bullet::before{content:"●";display:inline-block;margin-right:.55em;font-size:.72em;font-weight:900;color:#0D5C46;vertical-align:middle}
+.makeup-filter-dot{display:inline-block;margin-right:.45em;font-size:.72em;font-weight:900;color:#16a05d;vertical-align:middle;line-height:1}
 @media(max-width:900px){.menu-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.menu-grid .nav-link{min-height:175px}.header-welcome{display:none}}
 @media(max-width:600px){.islamic-header{padding:16px 12px 21px}.header-inner{gap:12px}.brand-logo{width:68px;height:68px;flex-basis:68px}.brand-title{font-size:clamp(23px,7vw,34px);letter-spacing:.3px}.brand-arabic{font-size:clamp(12px,3.5vw,17px);line-height:1.6}.brand-location{font-size:9px;letter-spacing:.7px}.main-container{margin:16px auto 24px;padding:0 12px}.menu-heading{gap:8px;margin-bottom:12px}.menu-heading h2{padding:8px 20px}.menu-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.menu-grid .nav-link{min-height:155px;padding:13px 8px;border-radius:19px;gap:9px}.menu-icon{font-size:40px}.menu-grid .nav-link span{font-size:14px}.menu-arrow{width:38px;height:30px;font-size:24px}.footer-inner{flex-direction:column;gap:10px}.footer-clock{text-align:center;justify-content:center;font-size:12px}.footer-motto{min-width:210px;padding:7px 22px;font-size:18px}.app-card{padding:15px}}
 
@@ -871,87 +872,3255 @@ body:has(#tabDashboard.active) #mainTabs{display:flex!important;}
 }
 
 
-/* ===== PATCH 2026-12-08: kontras sapaan & navigasi Dashboard ===== */
+/* ==========================================================================
+   HADIRKUTERTIB 3.0 — PHASE 1
+   Emerald Design System + Shared Application Shell
+   Presentation/accessibility layer only. Existing IDs, Bootstrap tab targets,
+   inline handlers, data contracts and backend integrations are preserved.
+   ========================================================================== */
+
+:root {
+  /* Brand palette */
+  --hk-emerald-950: #063b2b;
+  --hk-emerald-900: #075238;
+  --hk-emerald-800: #086744;
+  --hk-emerald-700: #0b8050;
+  --hk-emerald-600: #11945a;
+  --hk-emerald-100: #e5f3eb;
+  --hk-emerald-050: #f3f9f5;
+  --hk-gold-500: #d8b64b;
+  --hk-gold-300: #f0d778;
+  --hk-ivory: #f6f7f1;
+  --hk-white: #ffffff;
+  --hk-ink: #172b23;
+  --hk-muted: #68796f;
+  --hk-line: #dce8e0;
+
+  /* Semantic tokens */
+  --hk-page-bg: var(--hk-ivory);
+  --hk-surface: var(--hk-white);
+  --hk-sidebar-bg: var(--hk-emerald-950);
+  --hk-sidebar-text: #eaf5ee;
+  --hk-sidebar-active: var(--hk-emerald-700);
+  --hk-focus: rgba(17, 148, 90, .22);
+  --hk-radius-sm: 10px;
+  --hk-radius-md: 14px;
+  --hk-radius-lg: 20px;
+  --hk-shadow-sm: 0 3px 12px rgba(7, 63, 43, .055);
+  --hk-shadow-md: 0 10px 28px rgba(7, 63, 43, .085);
+  --hk-content-max: 1760px;
+  --hk-sidebar-width: 248px;
+  --hk-shell-gap: 22px;
+
+  /* Backward-compatible aliases for existing component CSS */
+  --ht-green-950: var(--hk-emerald-950);
+  --ht-green-900: var(--hk-emerald-900);
+  --ht-green-800: var(--hk-emerald-800);
+  --ht-green-700: var(--hk-emerald-700);
+  --ht-green-100: var(--hk-emerald-100);
+  --ht-green-50: var(--hk-emerald-050);
+  --ht-gold: var(--hk-gold-500);
+  --ht-ink: var(--hk-ink);
+  --ht-muted: var(--hk-muted);
+  --ht-line: var(--hk-line);
+  --ht-surface: var(--hk-surface);
+  --ht-shadow: var(--hk-shadow-md);
+}
+
+/* Shared page canvas */
+html {
+  scroll-padding-top: 18px;
+}
+body {
+  color: var(--hk-ink);
+  background:
+    radial-gradient(circle at 88% 4%, rgba(205, 232, 215, .42), transparent 30rem),
+    linear-gradient(180deg, #f7faf7 0%, #eef4ef 100%);
+  font-family: 'Plus Jakarta Sans', Arial, sans-serif;
+}
+
+/* Brand header: emerald surface, gold divider, legible account card. */
+.islamic-header {
+  background: linear-gradient(112deg, #043c2b 0%, #075b3d 55%, #08764b 100%);
+  border-bottom: 3px solid var(--hk-gold-500);
+  box-shadow: 0 8px 26px rgba(4, 55, 37, .16);
+}
+.islamic-header:after {
+  border-top-color: rgba(240, 215, 120, .72);
+}
+.islamic-header .brand-title {
+  color: #fff8df;
+  letter-spacing: .035em;
+}
+.islamic-header .brand-arabic {
+  color: #fff9e9;
+}
+.islamic-header .brand-location {
+  color: #f0d778;
+}
 .islamic-header .header-welcome {
-  background: linear-gradient(135deg, #fff8df 0%, #f5e8b7 100%);
   color: #06452f;
-  border: 1px solid #e6c65d;
-  box-shadow: 0 8px 22px rgba(0, 35, 23, .24);
+  background: linear-gradient(135deg, #fff9e8 0%, #f2e6bd 100%);
+  border: 1px solid #e3c65e;
+  box-shadow: 0 8px 22px rgba(0, 35, 23, .20);
   backdrop-filter: none;
 }
-.islamic-header .header-welcome > i { color: #087348; }
-.islamic-header .header-welcome .welcome-intro {
-  color: #315b47;
+.islamic-header .header-welcome > i {
+  color: #087348;
+}
+.islamic-header .header-welcome-copy .welcome-intro {
+  color: #42624f;
   font-weight: 800;
 }
 .islamic-header .header-welcome-copy strong {
   color: #06452f;
   font-weight: 850;
 }
-.islamic-header .header-welcome .welcome-note { color: #496b58; }
+.islamic-header .header-welcome-copy .welcome-note {
+  color: #536d5c;
+}
 .islamic-header .header-welcome .btn {
   color: #07583a;
-  border-color: #9bbda5;
+  border-color: #a8c5b0;
   background: rgba(255,255,255,.72);
 }
-.islamic-header .header-welcome .btn:hover {
+.islamic-header .header-welcome .btn:hover,
+.islamic-header .header-welcome .btn:focus-visible {
   color: #fff;
   background: #087348;
   border-color: #087348;
 }
 
-/* Dashboard: tampilkan kembali navigasi global sebagai sidebar vertikal. */
+/* Universal application shell. The same #mainTabs list is used on every tab. */
+.main-container {
+  width: min(100%, var(--hk-content-max));
+  display: grid;
+  grid-template-columns: var(--hk-sidebar-width) minmax(0, 1fr);
+  grid-template-areas:
+    "alert alert"
+    "toolbar toolbar"
+    "menu content";
+  align-items: start;
+  column-gap: var(--hk-shell-gap);
+  row-gap: 12px;
+}
+.main-container > #appAlertBanner { grid-area: alert; }
+.main-container > .notification-toolbar { grid-area: toolbar; }
+.main-container > .menu-heading {
+  display: none !important;
+}
+
+/* Single source of truth for the main navigation: Bootstrap tab targets
+   and all existing onclick handlers remain untouched. */
+.main-container > #mainTabs {
+  grid-area: menu;
+  display: flex !important;
+  flex-direction: column;
+  align-self: start;
+  gap: 7px;
+  width: 100%;
+  min-width: 0;
+  max-height: calc(100vh - 28px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 12px;
+  margin: 0;
+  position: sticky;
+  top: 14px;
+  z-index: 5;
+  background: linear-gradient(180deg, var(--hk-emerald-950), #07563a);
+  border: 1px solid rgba(216,182,75,.55);
+  border-radius: var(--hk-radius-lg);
+  box-shadow: 0 12px 28px rgba(4,55,37,.15);
+  scrollbar-width: thin;
+  scrollbar-color: rgba(240,215,120,.45) transparent;
+}
+.main-container > #mainTabs .nav-item {
+  display: block;
+  width: 100%;
+  min-width: 0;
+}
+.main-container > #mainTabs .nav-link {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 12px;
+  width: 100%;
+  min-height: 54px;
+  padding: 10px 12px;
+  color: var(--hk-sidebar-text);
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 12px;
+  box-shadow: none;
+  text-align: left;
+  white-space: normal;
+  font-size: 13px;
+  font-weight: 700;
+  transition: background-color .16s ease, border-color .16s ease, transform .16s ease;
+}
+.main-container > #mainTabs .nav-link:hover {
+  color: #fff;
+  background: rgba(255,255,255,.09);
+  border-color: rgba(255,255,255,.12);
+  transform: translateX(2px);
+}
+.main-container > #mainTabs .nav-link:focus-visible {
+  outline: 3px solid var(--hk-gold-300);
+  outline-offset: 2px;
+}
+.main-container > #mainTabs .nav-link.active {
+  color: #fff;
+  background: linear-gradient(110deg, #11945a, #087246);
+  border: 1px solid rgba(240,215,120,.9);
+  box-shadow: 0 5px 14px rgba(0,0,0,.15);
+}
+.main-container > #mainTabs .menu-icon {
+  flex: 0 0 25px;
+  width: 25px;
+  color: #bce8ce;
+  font-size: 20px;
+  text-align: center;
+}
+.main-container > #mainTabs .nav-link.active .menu-icon {
+  color: #fff;
+}
+.main-container > #mainTabs .nav-link span {
+  display: block;
+  flex: 1 1 auto;
+  min-height: 0;
+  font-size: 12.5px;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+.main-container > #mainTabs .menu-arrow {
+  display: grid;
+  flex: 0 0 22px;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  margin-left: auto;
+  border-radius: 7px;
+  color: #eaf5ee;
+  background: rgba(255,255,255,.10);
+  font-size: 18px;
+  line-height: 1;
+}
+.main-container > #mainTabs .nav-link.active .menu-arrow {
+  color: #06452f;
+  background: var(--hk-gold-300);
+}
+.main-container > .tab-content {
+  grid-area: content;
+  width: 100%;
+  min-width: 0;
+}
+
+/* Keep the Dashboard's own report content, but never render a second sidebar.
+   The application sidebar above remains the sole global navigation. */
+.dash-shell {
+  display: block !important;
+  width: 100%;
+  min-width: 0;
+}
+.dash-sidebar { display: none !important; }
+.dash-main { width: 100%; min-width: 0; }
+body:has(#tabDashboard.active) .main-container {
+  grid-template-columns: var(--hk-sidebar-width) minmax(0, 1fr);
+  grid-template-areas:
+    "alert alert"
+    "toolbar toolbar"
+    "menu content";
+}
+body:has(#tabDashboard.active) .main-container > #mainTabs {
+  display: flex !important;
+}
+body:has(#tabDashboard.active) .main-container > .menu-heading {
+  display: none !important;
+}
+
+/* Shared surfaces and controls */
+.app-card, .dash-panel, .graph-card, .dash-filter-card {
+  background: var(--hk-surface);
+  border-color: var(--hk-line);
+  border-radius: var(--hk-radius-md);
+  box-shadow: var(--hk-shadow-sm);
+}
+.form-control, .form-select {
+  border-color: #cbded2;
+  border-radius: var(--hk-radius-sm);
+}
+.form-control:focus, .form-select:focus {
+  border-color: var(--hk-emerald-600);
+  box-shadow: 0 0 0 .2rem var(--hk-focus);
+}
+.btn-main {
+  background: linear-gradient(120deg, var(--hk-emerald-700), var(--hk-emerald-900));
+  border-color: var(--hk-emerald-700);
+}
+.table thead th {
+  color: #f9f5df;
+  background: var(--hk-emerald-900);
+}
+
+/* Tablet and mobile: retain the same menu items as a compact scrollable rail.
+   No duplicate mobile menu is introduced, so permissions and click handlers
+   remain identical across breakpoints. */
+@media (max-width: 900px) {
+  :root {
+    --hk-shell-gap: 10px;
+  }
+  .main-container {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "alert" "toolbar" "menu" "content";
+    row-gap: 10px;
+  }
+  .main-container > #mainTabs {
+    position: static;
+    display: flex !important;
+    flex-direction: row;
+    width: 100%;
+    max-height: none;
+    overflow-x: auto;
+    overflow-y: hidden;
+    gap: 7px;
+    padding: 8px;
+    border-radius: 14px;
+    scroll-snap-type: x proximity;
+  }
+  .main-container > #mainTabs .nav-item {
+    flex: 0 0 auto;
+    width: auto;
+  }
+  .main-container > #mainTabs .nav-link {
+    min-width: 128px;
+    min-height: 46px;
+    width: auto;
+    padding: 8px 10px;
+    gap: 8px;
+    scroll-snap-align: start;
+  }
+  .main-container > #mainTabs .menu-icon {
+    flex-basis: 21px;
+    width: 21px;
+    font-size: 17px;
+  }
+  .main-container > #mainTabs .nav-link span {
+    font-size: 11px;
+    white-space: nowrap;
+  }
+  .main-container > #mainTabs .menu-arrow {
+    display: none;
+  }
+  body:has(#tabDashboard.active) .main-container {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "alert" "toolbar" "menu" "content";
+  }
+}
+@media (max-width: 575.98px) {
+  .main-container {
+    margin: 12px auto 22px;
+    padding-right: 10px;
+    padding-left: 10px;
+  }
+  .islamic-header .header-inner {
+    flex-wrap: wrap;
+  }
+  .islamic-header .header-auth-area {
+    flex: 1 1 100%;
+    width: 100%;
+    max-width: none;
+    margin: 4px 0 0;
+  }
+  .islamic-header .header-welcome {
+    width: 100%;
+    gap: 9px;
+    padding: 10px 11px;
+  }
+  .main-container > #mainTabs .nav-link {
+    min-width: 116px;
+    min-height: 44px;
+  }
+  .home-welcome-card {
+    gap: 12px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .main-container > #mainTabs .nav-link {
+    transition: none;
+  }
+}
+
+/* Dedicated ?page=petugas / ?page=izin routes retain their existing
+   isolated layout; the shared shell rules do not expose other menu items. */
+body[data-hk-dedicated-page] .main-container {
+  display: block;
+}
+body[data-hk-dedicated-page] .main-container > #mainTabs,
+body[data-hk-dedicated-page] .main-container > .menu-heading,
+body[data-hk-dedicated-page] .main-container > .notification-toolbar {
+  display: none !important;
+}
+
+
+/* ==========================================================================
+   HADIRKUTERTIB 3.0 — PHASE 1 HOTFIX
+   Fix dashboard grid placement and restore the Beranda welcome hero surface.
+   CSS-only correction: no HTML IDs, JavaScript, API, or backend changes.
+   ========================================================================== */
+
+/* Restore the intended emerald hero. The generic .app-card surface must not
+   flatten this special welcome card to white. */
+.app-card.home-welcome-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  min-height: 185px;
+  overflow: hidden;
+  position: relative;
+  color: #fff !important;
+  border: 0;
+  background: linear-gradient(112deg, #063c2b 0%, #08764b 62%, #15935d 100%) !important;
+}
+.app-card.home-welcome-card .home-eyebrow {
+  color: #bcebd0 !important;
+}
+.app-card.home-welcome-card h1,
+.app-card.home-welcome-card h2,
+.app-card.home-welcome-card h3 {
+  color: #fff !important;
+}
+.app-card.home-welcome-card p {
+  color: rgba(255,255,255,.88) !important;
+}
+.app-card.home-welcome-card .home-welcome-mark {
+  color: rgba(255,255,255,.92);
+  border-color: rgba(255,255,255,.28);
+  background: rgba(255,255,255,.10);
+}
+.app-card.home-welcome-card .btn-main {
+  color: #07583a !important;
+  background: #fff !important;
+  border-color: #fff !important;
+}
+
+/* Desktop/tablet landscape: dashboard content occupies the second grid column.
+   This explicitly neutralizes the legacy grid-column: 1 dashboard override. */
 @media (min-width: 901px) {
   body:has(#tabDashboard.active) .main-container {
-    grid-template-columns: 248px minmax(0, 1fr) !important;
-    grid-template-areas: "alert alert" "toolbar toolbar" "menu content" !important;
-    column-gap: 22px;
+    grid-template-columns: var(--hk-sidebar-width, 248px) minmax(0, 1fr) !important;
+    grid-template-areas:
+      "alert alert"
+      "toolbar toolbar"
+      "menu content" !important;
     align-items: start;
-  }
-  body:has(#tabDashboard.active) .main-container > .menu-heading {
-    display: none !important;
   }
   body:has(#tabDashboard.active) .main-container > #mainTabs {
     grid-area: menu !important;
     display: flex !important;
-    flex-direction: column !important;
-    position: sticky;
-    top: 14px;
     width: 100%;
     min-width: 0;
   }
   body:has(#tabDashboard.active) .main-container > .tab-content {
     grid-area: content !important;
-    min-width: 0;
+    display: block;
     width: 100%;
+    min-width: 0;
+    max-width: 100%;
   }
-  body:has(#tabDashboard.active) .dash-main { width: 100%; min-width: 0; }
+  body:has(#tabDashboard.active) #tabDashboard {
+    width: 100%;
+    min-width: 0;
+  }
+  body:has(#tabDashboard.active) #tabDashboard > .dash-main {
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+  }
 }
 
-/* Tablet/ponsel: navigasi tetap horizontal dan bisa digulir. */
+/* Tablet portrait/mobile: menu is a horizontal rail above the content.
+   The content must be on its own row, never beneath a narrow sidebar column. */
 @media (max-width: 900px) {
   body:has(#tabDashboard.active) .main-container {
     grid-template-columns: minmax(0, 1fr) !important;
-    grid-template-areas: "alert" "toolbar" "menu" "content" !important;
-  }
-  body:has(#tabDashboard.active) .main-container > .menu-heading {
-    display: none !important;
+    grid-template-areas:
+      "alert"
+      "toolbar"
+      "menu"
+      "content" !important;
   }
   body:has(#tabDashboard.active) .main-container > #mainTabs {
     grid-area: menu !important;
     display: flex !important;
-    flex-direction: row !important;
-    position: static;
     width: 100%;
+    min-width: 0;
+    position: static;
+    flex-direction: row;
   }
   body:has(#tabDashboard.active) .main-container > .tab-content {
     grid-area: content !important;
+    display: block;
     width: 100%;
+    min-width: 0;
+    max-width: 100%;
+  }
+}
+
+/* Prevent dashboard filter and chart grids from forcing horizontal overflow
+   on intermediate tablet widths. */
+@media (min-width: 901px) and (max-width: 1250px) {
+  body:has(#tabDashboard.active) .dash-filter-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  }
+  body:has(#tabDashboard.active) .dash-filter-submit {
+    grid-column: 1 / -1;
   }
 }
 @media (max-width: 900px) {
-  .islamic-header .header-welcome {
-    background: linear-gradient(135deg, #fff8df 0%, #f5e8b7 100%);
-    color: #06452f;
+  body:has(#tabDashboard.active) .dash-filter-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
   }
+  body:has(#tabDashboard.active) .dash-filter-submit {
+    grid-column: 1 / -1;
+  }
+}
+@media (max-width: 575.98px) {
+  body:has(#tabDashboard.active) .dash-filter-grid {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+}
+
+
+/* ==========================================================================
+   HADIRKUTERTIB 3.0 — PHASE 2
+   Responsive mobile navigation drawer and SPA navigation affordances.
+   ========================================================================== */
+.hk-mobile-menu-toggle,
+.hk-mobile-nav-overlay {
+  display: none;
+}
+
+@media (max-width: 900px) {
+  .main-container {
+    grid-template-areas:
+      "alert"
+      "toolbar"
+      "menu-toggle"
+      "content" !important;
+  }
+
+  .main-container > #hkMobileMenuToggle {
+    grid-area: menu-toggle;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    justify-self: start;
+    min-height: 46px;
+    padding: 9px 16px;
+    color: #fff;
+    background: linear-gradient(110deg, #063b2b, #087348);
+    border: 1px solid rgba(216,182,75,.85);
+    border-radius: 12px;
+    box-shadow: 0 5px 14px rgba(4,55,37,.14);
+    font: inherit;
+    font-size: 13px;
+    font-weight: 800;
+    cursor: pointer;
+  }
+  .hk-mobile-menu-toggle:focus-visible {
+    outline: 3px solid #f0d778;
+    outline-offset: 3px;
+  }
+  .hk-mobile-menu-toggle .hk-mobile-menu-chevron {
+    margin-left: 8px;
+    color: #f0d778;
+    transition: transform .18s ease;
+  }
+  body.hk-mobile-nav-open .hk-mobile-menu-toggle .hk-mobile-menu-chevron {
+    transform: rotate(180deg);
+  }
+
+  .main-container > #hkMobileNavOverlay {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 1040;
+    width: 100%;
+    height: 100%;
+    padding: 0;
+    border: 0;
+    background: rgba(3, 24, 17, .48);
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity .18s ease, visibility .18s ease;
+  }
+  .main-container > #hkMobileNavOverlay[hidden] {
+    display: none !important;
+  }
+  body.hk-mobile-nav-open .main-container > #hkMobileNavOverlay {
+    opacity: 1;
+    visibility: visible;
+  }
+
+  .main-container > #mainTabs {
+    position: fixed !important;
+    z-index: 1045;
+    top: 12px;
+    bottom: 12px;
+    left: 12px;
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: stretch;
+    width: min(310px, calc(100vw - 56px)) !important;
+    max-height: none !important;
+    overflow-x: hidden !important;
+    overflow-y: auto !important;
+    padding: 14px !important;
+    border: 1px solid rgba(216,182,75,.7) !important;
+    border-radius: 18px !important;
+    background: linear-gradient(180deg, #063b2b 0%, #07563a 100%) !important;
+    box-shadow: 12px 0 36px rgba(0,0,0,.22) !important;
+    transform: translateX(calc(-100% - 24px));
+    visibility: hidden;
+    transition: transform .22s ease, visibility .22s ease;
+    overscroll-behavior: contain;
+  }
+  body.hk-mobile-nav-open .main-container > #mainTabs {
+    transform: translateX(0);
+    visibility: visible;
+  }
+  .main-container > #mainTabs .nav-item {
+    flex: 0 0 auto !important;
+    width: 100% !important;
+  }
+  .main-container > #mainTabs .nav-link {
+    display: flex !important;
+    flex-direction: row !important;
+    justify-content: flex-start !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    min-height: 52px !important;
+    padding: 10px 12px !important;
+    white-space: normal !important;
+  }
+  .main-container > #mainTabs .nav-link span {
+    white-space: normal !important;
+  }
+  .main-container > #mainTabs .menu-arrow {
+    display: grid !important;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hk-mobile-menu-toggle .hk-mobile-menu-chevron,
+  .main-container > #hkMobileNavOverlay,
+  .main-container > #mainTabs {
+    transition: none !important;
+  }
+}
+
+
+/* ==========================================================================
+   HADIRKUTERTIB 3.0 — ANDROID DASHBOARD RESPONSIVE HOTFIX
+   Some Android browsers use a desktop-width layout viewport even on phones.
+   max-device-width catches the physical handset width and forces the mobile
+   application shell and full-width dashboard layout without touching data.
+   ========================================================================== */
+@media only screen and (max-device-width: 600px) {
+  /* Use a single-column app shell on physical phone screens, including
+     browsers where "Desktop site" has expanded the CSS layout viewport. */
+  .main-container,
+  body:has(#tabDashboard.active) .main-container {
+    width: 100% !important;
+    max-width: 100% !important;
+    grid-template-columns: minmax(0, 1fr) !important;
+    grid-template-areas:
+      "alert"
+      "toolbar"
+      "menu-toggle"
+      "content" !important;
+    column-gap: 0 !important;
+    row-gap: 10px !important;
+    overflow-x: clip;
+  }
+
+  .main-container > #hkMobileMenuToggle {
+    grid-area: menu-toggle !important;
+    display: inline-flex !important;
+    justify-self: start;
+    align-items: center;
+    min-height: 44px;
+    margin: 0 10px;
+  }
+
+  .main-container > #hkMobileNavOverlay {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 1040;
+    width: 100%;
+    height: 100%;
+    background: rgba(3, 24, 17, .48);
+  }
+  .main-container > #hkMobileNavOverlay[hidden] {
+    display: none !important;
+  }
+
+  /* The existing main navigation becomes a left-side drawer on phones.
+     The same #mainTabs and original buttons/permissions are reused. */
+  .main-container > #mainTabs {
+    position: fixed !important;
+    z-index: 1045 !important;
+    top: 10px !important;
+    bottom: 10px !important;
+    left: 10px !important;
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: stretch !important;
+    width: min(310px, calc(100vw - 48px)) !important;
+    max-height: none !important;
+    margin: 0 !important;
+    padding: 14px !important;
+    overflow-x: hidden !important;
+    overflow-y: auto !important;
+    border: 1px solid rgba(216,182,75,.75) !important;
+    border-radius: 18px !important;
+    background: linear-gradient(180deg, #063b2b 0%, #07563a 100%) !important;
+    box-shadow: 12px 0 36px rgba(0,0,0,.22) !important;
+    transform: translateX(calc(-100% - 20px));
+    visibility: hidden;
+    transition: transform .22s ease, visibility .22s ease;
+  }
+  body.hk-mobile-nav-open .main-container > #mainTabs {
+    transform: translateX(0);
+    visibility: visible;
+  }
+  .main-container > #mainTabs .nav-item {
+    flex: 0 0 auto !important;
+    width: 100% !important;
+  }
+  .main-container > #mainTabs .nav-link {
+    width: 100% !important;
+    min-width: 0 !important;
+    min-height: 50px !important;
+    flex-direction: row !important;
+    justify-content: flex-start !important;
+    white-space: normal !important;
+  }
+  .main-container > #mainTabs .nav-link span {
+    white-space: normal !important;
+  }
+  .main-container > #mainTabs .menu-arrow {
+    display: grid !important;
+  }
+
+  /* Dashboard and all its report sections occupy the full available width. */
+  .main-container > .tab-content,
+  .main-container > .tab-content > #tabDashboard,
+  #tabDashboard,
+  #tabDashboard > .dash-main,
+  #tabDashboard .dash-main {
+    grid-area: content !important;
+    grid-column: 1 / -1 !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+    margin-left: 0 !important;
+    margin-right: 0 !important;
+  }
+
+  #tabDashboard .dash-page-head {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 12px;
+    width: 100%;
+  }
+  #tabDashboard .dash-head-actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    width: 100%;
+  }
+  #tabDashboard .dash-head-actions .dash-date {
+    grid-column: 1 / -1;
+  }
+  #tabDashboard .dash-head-actions .btn {
+    width: 100%;
+    min-width: 0;
+    white-space: normal;
+  }
+
+  #tabDashboard .dash-filter-card,
+  #tabDashboard #eventDashboardResult,
+  #tabDashboard #personalRecapCard,
+  #tabDashboard .app-card {
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+    margin-left: 0 !important;
+    margin-right: 0 !important;
+    box-sizing: border-box;
+  }
+
+  #tabDashboard .dash-filter-grid,
+  #tabDashboard .personal-recap-filters {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) !important;
+    gap: 12px !important;
+    width: 100% !important;
+    min-width: 0 !important;
+  }
+  #tabDashboard .dash-filter-grid > *,
+  #tabDashboard .personal-recap-filters > * {
+    grid-column: 1 / -1 !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+  }
+  #tabDashboard .dash-filter-grid .form-control,
+  #tabDashboard .dash-filter-grid .form-select,
+  #tabDashboard .personal-recap-filters .form-control,
+  #tabDashboard .personal-recap-filters .form-select {
+    display: block;
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+    box-sizing: border-box;
+  }
+  #tabDashboard .dash-filter-submit {
+    grid-column: 1 / -1 !important;
+  }
+  #tabDashboard .dash-filter-submit .btn {
+    width: 100%;
+  }
+  #tabDashboard .recap-person-search {
+    grid-column: 1 / -1 !important;
+  }
+
+  /* Tables remain readable and scroll within their own card, not the page. */
+  #tabDashboard .table-responsive {
+    max-width: 100%;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+  #tabDashboard .dash-chart-grid {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+}
+
+/* Reduced motion remains respected on Android phones. */
+@media only screen and (max-device-width: 600px) and (prefers-reduced-motion: reduce) {
+  .main-container > #mainTabs,
+  .main-container > #hkMobileNavOverlay {
+    transition: none !important;
+  }
+}
+
+
+/* ==========================================================================
+   HADIRKUTERTIB 3.0 — PHASE 3A
+   Attendance page visual redesign (CSS-only).
+   Existing IDs, forms, event handlers, PIN/session rules and API contracts
+   are intentionally unchanged.
+   ========================================================================== */
+
+/* Scope all refinements to the Attendance tab only. */
+#tabPetugas {
+  --hk-attendance-border: #dce9e1;
+  --hk-attendance-surface: #ffffff;
+  --hk-attendance-soft: #f4faf6;
+  --hk-attendance-ink: #173d2c;
+  --hk-attendance-muted: #64776c;
+  color: var(--hk-attendance-ink);
+}
+
+#tabPetugas > .app-card {
+  padding: clamp(16px, 2vw, 24px);
+  margin-bottom: 16px;
+  border: 1px solid var(--hk-attendance-border);
+  border-radius: 18px;
+  background: var(--hk-attendance-surface);
+  box-shadow: 0 6px 22px rgba(7,63,43,.055);
+}
+
+#tabPetugas .section-heading {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  color: #07583a;
+  font-weight: 850;
+  letter-spacing: -.015em;
+}
+#tabPetugas .section-heading > i {
+  display: inline-grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  flex: 0 0 34px;
+  border-radius: 10px;
+  color: #087348;
+  background: #e8f5ed;
+}
+
+/* Event selection */
+#tabPetugas #eventCard {
+  position: relative;
+  overflow: visible;
+  border-top: 3px solid #d8b64b;
+}
+#tabPetugas #eventCard > p {
+  margin-bottom: 18px;
+  color: var(--hk-attendance-muted);
+}
+#tabPetugas #eventCard .form-label {
+  margin-bottom: 7px;
+  color: #315b47;
+  font-size: .83rem;
+  font-weight: 750;
+}
+#tabPetugas #eventHint {
+  min-height: 1.2em;
+  font-weight: 650;
+}
+
+/* Staff PIN panel: visually distinguish secure access without altering lock logic. */
+#tabPetugas .header-login-card {
+  padding: 14px;
+  background: linear-gradient(135deg, #f4faf6, #ffffff);
+  border-style: dashed;
+  border-color: #bdd8c6;
+}
+#tabPetugas #pinLockCard {
+  max-width: 680px;
+  margin: 0 auto;
+  padding: clamp(16px, 2vw, 22px);
+  border: 1px solid #dce9e1;
+  border-radius: 15px;
+  background: #fff;
+  box-shadow: 0 3px 14px rgba(7,63,43,.045);
+}
+#tabPetugas #pinLockTitle {
+  margin-bottom: 8px;
+}
+#tabPetugas #pinRoleHint {
+  color: var(--hk-attendance-muted);
+}
+#tabPetugas #staffUsernameInput,
+#tabPetugas #staffPinInput {
+  min-height: 46px;
+  letter-spacing: .015em;
+}
+
+/* Active attendance workspace */
+#tabPetugas #staffWorkspaceCard {
+  border-top: 3px solid #0b8050;
+}
+#tabPetugas #activeEventBadge {
+  display: inline-flex;
+  align-items: center;
+  min-height: 26px;
+  padding: 5px 10px;
+  border-radius: 999px;
+  white-space: normal;
+}
+#tabPetugas .attendance-method-grid {
+  margin-top: 14px;
+}
+#tabPetugas .attendance-method-panel {
+  height: 100%;
+  padding: clamp(14px, 1.8vw, 20px);
+  border: 1px solid var(--hk-attendance-border);
+  border-radius: 16px;
+  background: linear-gradient(150deg, #fbfefc 0%, #f3f9f5 100%);
+}
+#tabPetugas .attendance-method-title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: #07583a;
+  font-size: .98rem;
+  font-weight: 850;
+}
+#tabPetugas .attendance-method-title > i {
+  display: inline-grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  flex: 0 0 38px;
+  border-radius: 11px;
+  color: #087348;
+  background: #e3f2e9;
+  font-size: 20px;
+}
+#tabPetugas .attendance-manual-panel h6 {
+  color: #07583a;
+  font-size: .98rem;
+}
+#tabPetugas .attendance-manual-panel h6 > i {
+  color: #0b8050;
+  margin-right: 5px;
+}
+
+/* Form controls and labels */
+#tabPetugas .form-label {
+  color: #315b47;
+  font-weight: 700;
+}
+#tabPetugas .form-control,
+#tabPetugas .form-select {
+  min-height: 44px;
+  border-color: #cbded2;
+  border-radius: 10px;
+  color: #203c2e;
+  background-color: #fff;
+}
+#tabPetugas .form-control:focus,
+#tabPetugas .form-select:focus {
+  border-color: #11945a;
+  box-shadow: 0 0 0 .2rem rgba(17,148,90,.15);
+}
+#tabPetugas .form-text {
+  color: #6a7e72;
+  line-height: 1.5;
+}
+#tabPetugas .btn-main {
+  min-height: 44px;
+  border-radius: 11px;
+  font-weight: 800;
+}
+#tabPetugas .btn-outline-danger,
+#tabPetugas .btn-outline-success {
+  border-radius: 10px;
+  font-weight: 700;
+}
+
+/* Participant list and live attendance counters */
+#tabPetugas #bulkParticipantList {
+  border-color: #d5e5da !important;
+  border-radius: 12px !important;
+  background: #fff;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+}
+#tabPetugas #bulkParticipantList > * {
+  border-color: #edf3ef;
+}
+#tabPetugas #bulkParticipantList input[type="checkbox"] {
+  accent-color: #087348;
+}
+#tabPetugas #bulkSelectedCount,
+#tabPetugas #bulkPresentCount,
+#tabPetugas #bulkNotPresentCount {
+  font-variant-numeric: tabular-nums;
+}
+#tabPetugas #bulkSelectedCount,
+#tabPetugas #bulkPresentCount,
+#tabPetugas #bulkNotPresentCount {
+  color: #07583a;
+}
+#tabPetugas #bulkPresentCount {
+  color: #0b8050;
+}
+#tabPetugas #bulkParticipantList + .row > div > .border {
+  min-height: 72px;
+  border-color: #dce9e1 !important;
+  background: #fff;
+  border-radius: 12px !important;
+}
+
+/* Search suggestions remain above surrounding controls. */
+#tabPetugas #staffSearchDropdown {
+  border-color: #cbded2 !important;
+  border-radius: 0 0 12px 12px !important;
+}
+
+/* Phone layout: one column, full-width fields, touch-friendly controls. */
+@media (max-width: 767.98px), (max-device-width: 600px) {
+  #tabPetugas > .app-card {
+    padding: 14px;
+    margin-bottom: 12px;
+    border-radius: 15px;
+  }
+  #tabPetugas #pinLockCard {
+    padding: 15px;
+  }
+  #tabPetugas .attendance-method-grid {
+    --bs-gutter-x: 0;
+    --bs-gutter-y: 12px;
+  }
+  #tabPetugas .attendance-method-grid > [class*="col-"] {
+    width: 100%;
+  }
+  #tabPetugas .attendance-method-panel {
+    padding: 14px;
+  }
+  #tabPetugas .attendance-manual-panel .row > [class*="col-"] {
+    width: 100%;
+  }
+  #tabPetugas .attendance-manual-panel .row > [class*="col-"] .form-control,
+  #tabPetugas .attendance-manual-panel .row > [class*="col-"] .form-select {
+    width: 100%;
+  }
+  #tabPetugas #bulkParticipantList {
+    max-height: 42vh !important;
+    min-height: 100px !important;
+  }
+  #tabPetugas .attendance-method-panel .btn {
+    min-height: 48px;
+    white-space: normal;
+  }
+}
+
+/* Tablet layout: QR panel and manual attendance panel remain balanced. */
+@media (min-width: 768px) and (max-width: 1100px) {
+  #tabPetugas .attendance-method-grid > .col-lg-5,
+  #tabPetugas .attendance-method-grid > .col-lg-7 {
+    width: 100%;
+  }
+}
+
+
+/* ==========================================================================
+   HADIRKUTERTIB 3.0 — PHASE 3B
+   Guest Registration visual refinement (CSS-only).
+   All existing form IDs, registerGuest() handler and session validation
+   remain unchanged.
+   ========================================================================== */
+
+#tabGuestRegistration {
+  --hk-guest-ink: #173d2c;
+  --hk-guest-muted: #64776c;
+  --hk-guest-border: #dce9e1;
+  color: var(--hk-guest-ink);
+}
+
+#tabGuestRegistration .guest-registration-card {
+  width: 100%;
+  max-width: 920px;
+  margin: 0 auto;
+  padding: clamp(18px, 2.4vw, 30px);
+  border: 1px solid var(--hk-guest-border);
+  border-top: 3px solid #d8b64b;
+  border-radius: 20px;
+  background: #fff;
+  box-shadow: 0 8px 28px rgba(7,63,43,.06);
+}
+
+#tabGuestRegistration .guest-registration-card > .d-flex:first-child {
+  align-items: center !important;
+  gap: 14px !important;
+  margin-bottom: 20px !important;
+}
+
+#tabGuestRegistration .guest-registration-icon {
+  width: 58px;
+  height: 58px;
+  flex: 0 0 58px;
+  display: grid;
+  place-items: center;
+  border: 1px solid #cfe5d6;
+  border-radius: 16px;
+  background: linear-gradient(145deg, #e9f7ee, #d9efe1);
+  color: #087348;
+  font-size: 27px;
+}
+
+#tabGuestRegistration .section-heading {
+  margin: 0;
+  color: #07583a;
+  font-size: clamp(1.15rem, 2vw, 1.45rem);
+  font-weight: 850;
+  letter-spacing: -.02em;
+}
+
+#tabGuestRegistration .guest-registration-card > .d-flex:first-child p {
+  max-width: 650px;
+  color: var(--hk-guest-muted) !important;
+  line-height: 1.6;
+}
+
+#tabGuestRegistration .alert-info {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 13px 15px;
+  border: 1px solid #c9e5d6;
+  border-radius: 12px;
+  background: #eff8f2;
+  color: #315d46;
+  line-height: 1.55;
+}
+#tabGuestRegistration .alert-info > i {
+  flex: 0 0 auto;
+  margin-top: 1px;
+  color: #087348;
+  font-size: 1rem;
+}
+
+#tabGuestRegistration .row.g-3 {
+  --bs-gutter-x: 16px;
+  --bs-gutter-y: 16px;
+}
+
+#tabGuestRegistration .form-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  margin-bottom: 8px;
+  color: #315b47;
+  font-size: .86rem;
+  font-weight: 750;
+}
+#tabGuestRegistration .form-label::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  flex: 0 0 6px;
+  border-radius: 50%;
+  background: #15935d;
+}
+
+#tabGuestRegistration .form-control,
+#tabGuestRegistration .form-select {
+  min-height: 48px;
+  padding: 11px 13px;
+  border: 1px solid #cbded2;
+  border-radius: 11px;
+  color: #203c2e;
+  background-color: #fff;
+  box-shadow: none;
+}
+#tabGuestRegistration .form-control::placeholder {
+  color: #91a096;
+}
+#tabGuestRegistration .form-control:focus,
+#tabGuestRegistration .form-select:focus {
+  border-color: #11945a;
+  box-shadow: 0 0 0 .2rem rgba(17,148,90,.14);
+}
+
+#tabGuestRegistration .guest-registration-card > .d-flex.flex-wrap {
+  align-items: stretch;
+  gap: 10px !important;
+  padding-top: 4px;
+}
+#tabGuestRegistration .guest-registration-card > .d-flex.flex-wrap .btn {
+  min-height: 48px;
+  padding: 11px 18px;
+  border-radius: 11px;
+  font-weight: 800;
+}
+#tabGuestRegistration .guest-registration-card > .d-flex.flex-wrap .btn-main {
+  min-width: 220px;
+  box-shadow: 0 5px 14px rgba(8,115,72,.12);
+}
+#tabGuestRegistration .guest-registration-card > .d-flex.flex-wrap .btn-outline-secondary {
+  border-color: #cbded2;
+  color: #52685b;
+  background: #fff;
+}
+#tabGuestRegistration #guestMessage {
+  margin-top: 14px;
+  padding: 11px 13px;
+  border-radius: 11px;
+  line-height: 1.5;
+}
+
+/* Phone: single-column fields and full-width primary action. */
+@media (max-width: 575.98px), (max-device-width: 600px) {
+  #tabGuestRegistration .guest-registration-card {
+    width: 100%;
+    max-width: 100%;
+    padding: 16px;
+    border-radius: 16px;
+  }
+  #tabGuestRegistration .guest-registration-card > .d-flex:first-child {
+    align-items: flex-start !important;
+    gap: 11px !important;
+  }
+  #tabGuestRegistration .guest-registration-icon {
+    width: 48px;
+    height: 48px;
+    flex-basis: 48px;
+    border-radius: 13px;
+    font-size: 23px;
+  }
+  #tabGuestRegistration .row.g-3 > [class*="col-"] {
+    width: 100%;
+  }
+  #tabGuestRegistration .form-control,
+  #tabGuestRegistration .form-select {
+    width: 100%;
+    min-height: 48px;
+    font-size: 16px;
+  }
+  #tabGuestRegistration .guest-registration-card > .d-flex.flex-wrap {
+    flex-direction: column;
+  }
+  #tabGuestRegistration .guest-registration-card > .d-flex.flex-wrap .btn,
+  #tabGuestRegistration .guest-registration-card > .d-flex.flex-wrap .btn-main {
+    width: 100%;
+    min-width: 0;
+  }
+}
+
+
+/* ==========================================================================
+   HADIRKUTERTIB 3.0 — PHASE 3C
+   Absensi Susulan visual refinement (CSS-only).
+   Existing IDs, inline handlers, selection state, validation and API calls
+   are intentionally unchanged.
+   ========================================================================== */
+
+#tabMakeup {
+  --hk-makeup-ink: #173d2c;
+  --hk-makeup-muted: #64776c;
+  --hk-makeup-border: #dce9e1;
+  --hk-makeup-soft: #f3faf5;
+  color: var(--hk-makeup-ink);
+}
+
+#tabMakeup > .app-card {
+  width: 100%;
+  padding: clamp(16px, 2.2vw, 25px);
+  border: 1px solid var(--hk-makeup-border);
+  border-top: 3px solid #d8b64b;
+  border-radius: 19px;
+  background: #fff;
+  box-shadow: 0 7px 24px rgba(7,63,43,.055);
+}
+
+#tabMakeup .section-heading {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  color: #07583a;
+  font-weight: 850;
+  letter-spacing: -.015em;
+}
+#tabMakeup .section-heading > i {
+  display: inline-grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  flex: 0 0 36px;
+  border-radius: 11px;
+  color: #087348;
+  background: #e7f5eb;
+}
+#tabMakeup > .app-card > .d-flex:first-child p {
+  color: var(--hk-makeup-muted) !important;
+  line-height: 1.55;
+}
+#tabMakeup > .app-card > .d-flex:first-child .badge {
+  padding: 8px 11px;
+  border: 1px solid #f0d98e;
+  border-radius: 999px;
+  font-weight: 750;
+}
+
+#tabMakeup .alert {
+  padding: 13px 15px;
+  border-radius: 12px;
+  line-height: 1.55;
+}
+#tabMakeup #makeupSessionLocked {
+  border: 1px solid #f0d98e;
+  background: #fff8df;
+  color: #705a20;
+}
+#tabMakeup #makeupSessionLocked .btn {
+  min-height: 40px;
+  margin-top: 8px;
+  border-radius: 10px;
+  font-weight: 750;
+}
+#tabMakeup #makeupSessionContent > .alert-info {
+  border: 1px solid #c9e5d6;
+  background: #eff8f2;
+  color: #315d46;
+}
+#tabMakeup #makeupActiveEventLabel {
+  color: #07583a;
+}
+
+#tabMakeup #makeupAttendanceBox {
+  padding: clamp(15px, 2vw, 23px) !important;
+  border: 1px solid var(--hk-makeup-border) !important;
+  border-top: 3px solid #0b8050 !important;
+  border-radius: 16px !important;
+  background: linear-gradient(160deg, #ffffff 0%, #f8fcf9 100%);
+}
+#tabMakeup #makeupAttendanceBox h6 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+  color: #07583a;
+  font-size: 1.05rem;
+  font-weight: 850;
+}
+#tabMakeup #makeupAttendanceBox h6 i {
+  display: inline-grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  color: #087348;
+  background: #e7f5eb;
+}
+#tabMakeup #makeupAttendanceBox > p {
+  max-width: 900px;
+  color: var(--hk-makeup-muted) !important;
+  line-height: 1.65;
+}
+
+#tabMakeup .form-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  margin-bottom: 7px;
+  color: #315b47;
+  font-size: .86rem;
+  font-weight: 750;
+}
+#tabMakeup .form-label-icon-mark {
+  color: #138354;
+}
+#tabMakeup .form-control,
+#tabMakeup .form-select {
+  min-height: 46px;
+  border: 1px solid #cbded2;
+  border-radius: 10px;
+  color: #203c2e;
+  background-color: #fff;
+}
+#tabMakeup textarea.form-control {
+  min-height: 88px;
+  resize: vertical;
+  line-height: 1.55;
+}
+#tabMakeup .form-control:focus,
+#tabMakeup .form-select:focus {
+  border-color: #11945a;
+  box-shadow: 0 0 0 .2rem rgba(17,148,90,.14);
+}
+#tabMakeup .form-control::placeholder {
+  color: #91a096;
+}
+
+#tabMakeup .makeup-participant-list {
+  max-height: 310px;
+  min-height: 90px;
+  overflow: auto;
+  border: 1px solid #d5e5da;
+  border-radius: 12px;
+  background: #fff;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+}
+#tabMakeup .makeup-person-option {
+  min-height: 48px;
+  padding: 10px 12px;
+  border-bottom: 1px solid #edf3ef;
+  color: #294536;
+  transition: background-color .15s ease;
+}
+#tabMakeup .makeup-person-option:hover {
+  background: #f0f8f3;
+}
+#tabMakeup .makeup-person-option input {
+  width: 19px;
+  height: 19px;
+  accent-color: #087348;
+}
+#tabMakeup #makeupSelectedCount {
+  color: #087348;
+  font-weight: 800;
+}
+#tabMakeup #makeupAttendanceBox .btn-outline-success,
+#tabMakeup #makeupAttendanceBox .btn-outline-secondary {
+  min-height: 39px;
+  border-radius: 9px;
+  font-weight: 700;
+}
+#tabMakeup #btnSubmitMakeup {
+  min-height: 50px;
+  border: 0;
+  border-radius: 11px;
+  background: linear-gradient(110deg, #078653, #07583a);
+  color: #fff;
+  font-weight: 850;
+  letter-spacing: .015em;
+  box-shadow: 0 5px 14px rgba(8,115,72,.13);
+}
+#tabMakeup #btnSubmitMakeup:hover {
+  filter: brightness(1.04);
+}
+#tabMakeup #btnSubmitMakeup:focus-visible,
+#tabMakeup button:focus-visible {
+  outline: 3px solid rgba(17,148,90,.28);
+  outline-offset: 2px;
+}
+#tabMakeup #makeupMessage {
+  min-height: 0;
+  line-height: 1.5;
+}
+
+/* Android and narrow phones: full-width controls and stacked date/time. */
+@media (max-width: 575.98px), (max-device-width: 600px) {
+  #tabMakeup > .app-card {
+    padding: 14px;
+    border-radius: 16px;
+  }
+  #tabMakeup > .app-card > .d-flex:first-child {
+    align-items: flex-start !important;
+  }
+  #tabMakeup > .app-card > .d-flex:first-child .badge {
+    white-space: normal;
+  }
+  #tabMakeup #makeupAttendanceBox {
+    padding: 14px !important;
+  }
+  #tabMakeup #makeupAttendanceBox > .row.g-2 > [class*="col-"] {
+    width: 100%;
+  }
+  #tabMakeup .form-control,
+  #tabMakeup .form-select {
+    width: 100%;
+    min-height: 48px;
+    font-size: 16px;
+  }
+  #tabMakeup textarea.form-control {
+    min-height: 100px;
+  }
+  #tabMakeup .makeup-participant-list {
+    max-height: 38vh;
+  }
+  #tabMakeup #makeupAttendanceBox > .d-flex.align-items-center.justify-content-between {
+    align-items: stretch !important;
+    flex-direction: column;
+  }
+  #tabMakeup #makeupAttendanceBox > .d-flex.align-items-center.justify-content-between > .d-flex {
+    display: grid !important;
+    grid-template-columns: 1fr 1fr;
+  }
+  #tabMakeup #makeupAttendanceBox > .d-flex.align-items-center.justify-content-between .btn {
+    width: 100%;
+    min-height: 43px;
+    white-space: normal;
+  }
+  #tabMakeup #btnSubmitMakeup {
+    min-height: 52px;
+    white-space: normal;
+  }
+}
+
+
+/* ==========================================================================
+   HADIRKUTERTIB 3.0 — PHASE 3D
+   Officer Management visual refinement (CSS-only).
+   Existing IDs, inline handlers, role checks and Apps Script calls unchanged.
+   ========================================================================== */
+
+#tabAdminManagement {
+  --hk-officer-ink: #173d2c;
+  --hk-officer-muted: #64776c;
+  --hk-officer-border: #dce9e1;
+  color: var(--hk-officer-ink);
+}
+
+#tabAdminManagement #adminAccountsCard {
+  width: 100%;
+  padding: clamp(17px, 2.2vw, 26px);
+  border: 1px solid var(--hk-officer-border);
+  border-top: 3px solid #d8b64b;
+  border-radius: 19px;
+  background: #fff;
+  box-shadow: 0 7px 24px rgba(7,63,43,.055);
+}
+#tabAdminManagement > #adminAccountsCard > .section-heading {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: #07583a;
+  font-size: clamp(1.1rem, 2vw, 1.35rem);
+  font-weight: 850;
+}
+#tabAdminManagement > #adminAccountsCard > .section-heading > i {
+  display: inline-grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  flex: 0 0 38px;
+  border-radius: 11px;
+  color: #087348;
+  background: #e7f5eb;
+}
+#tabAdminManagement > #adminAccountsCard > p {
+  max-width: 850px;
+  color: var(--hk-officer-muted) !important;
+  line-height: 1.65;
+}
+#tabAdminManagement #adminAccountsCard > .app-card {
+  margin-top: 18px;
+  padding: clamp(15px, 2vw, 22px);
+  border: 1px solid var(--hk-officer-border);
+  border-radius: 15px;
+  background: linear-gradient(155deg, #ffffff 0%, #f8fcf9 100%);
+  box-shadow: none;
+}
+#tabAdminManagement .form-section-title {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin-bottom: 8px;
+  color: #07583a;
+  font-size: 1rem;
+  font-weight: 850;
+}
+#tabAdminManagement .form-section-title i {
+  display: inline-grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 9px;
+  color: #087348;
+  background: #e7f5eb;
+}
+#tabAdminManagement #adminAccountsCard .small.text-muted {
+  color: var(--hk-officer-muted) !important;
+  line-height: 1.6;
+}
+#tabAdminManagement .form-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  margin-bottom: 7px;
+  color: #315b47;
+  font-size: .86rem;
+  font-weight: 750;
+}
+#tabAdminManagement .field-bullet::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  flex: 0 0 6px;
+  border-radius: 50%;
+  background: #15935d;
+}
+#tabAdminManagement .form-control,
+#tabAdminManagement .form-select {
+  min-height: 47px;
+  padding: 10px 13px;
+  border: 1px solid #cbded2;
+  border-radius: 10px;
+  color: #203c2e;
+  background-color: #fff;
+}
+#tabAdminManagement .form-control:focus,
+#tabAdminManagement .form-select:focus {
+  border-color: #11945a;
+  box-shadow: 0 0 0 .2rem rgba(17,148,90,.14);
+}
+#tabAdminManagement .form-control::placeholder {
+  color: #91a096;
+}
+#tabAdminManagement #adminAccountsCard button[onclick="saveOfficerAccount()"] {
+  min-height: 49px;
+  margin-top: 13px !important;
+  border: 0;
+  border-radius: 11px;
+  background: linear-gradient(110deg, #078653, #07583a);
+  color: #fff;
+  font-weight: 850;
+  letter-spacing: .015em;
+  box-shadow: 0 5px 14px rgba(8,115,72,.12);
+}
+#tabAdminManagement #accountMessage {
+  line-height: 1.55;
+}
+#tabAdminManagement #accountList {
+  display: grid;
+  gap: 10px;
+  margin-top: 18px !important;
+  color: var(--hk-officer-muted);
+}
+#tabAdminManagement #accountList > div {
+  align-items: center;
+  min-width: 0;
+  padding: 13px 14px !important;
+  border: 1px solid var(--hk-officer-border) !important;
+  border-radius: 12px !important;
+  background: #fff;
+  box-shadow: 0 2px 8px rgba(7,63,43,.035);
+}
+#tabAdminManagement #accountList > div > div:first-child {
+  min-width: 0;
+  color: #294536;
+  font-size: .92rem;
+  font-weight: 650;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+#tabAdminManagement #accountList > div > div:last-child {
+  flex: 0 0 auto;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+#tabAdminManagement #accountList .btn {
+  min-height: 36px;
+  padding: 6px 11px;
+  border-radius: 9px;
+  font-size: .82rem;
+  font-weight: 750;
+}
+#tabAdminManagement #accountList .btn-outline-primary {
+  border-color: #9dcbb0;
+  color: #087348;
+}
+#tabAdminManagement #accountList .btn-outline-danger {
+  border-color: #e5b9b9;
+}
+#tabAdminManagement #accountList .btn-outline-success {
+  border-color: #a8d4b8;
+  color: #087348;
+}
+
+/* Small screens: stack form fields and account action buttons cleanly. */
+@media (max-width: 575.98px), (max-device-width: 600px) {
+  #tabAdminManagement #adminAccountsCard {
+    padding: 14px;
+    border-radius: 16px;
+  }
+  #tabAdminManagement #adminAccountsCard > .app-card {
+    padding: 14px;
+  }
+  #tabAdminManagement #adminAccountsCard .row.g-2 > [class*="col-"] {
+    width: 100%;
+  }
+  #tabAdminManagement .form-control,
+  #tabAdminManagement .form-select {
+    width: 100%;
+    min-height: 49px;
+    font-size: 16px;
+  }
+  #tabAdminManagement #accountList > div {
+    align-items: stretch !important;
+    flex-direction: column;
+    gap: 10px !important;
+  }
+  #tabAdminManagement #accountList > div > div:last-child {
+    display: grid !important;
+    grid-template-columns: 1fr 1fr;
+    width: 100%;
+  }
+  #tabAdminManagement #accountList .btn {
+    min-height: 42px;
+    white-space: normal;
+  }
+  #tabAdminManagement #adminAccountsCard button[onclick="saveOfficerAccount()"] {
+    min-height: 51px;
+  }
+}
+
+
+/* ==========================================================================
+   HADIRKUTERTIB 3.0 — PHASE 3E
+   Izin / Sakit visual refinement (CSS-only).
+   Existing IDs, inline handlers, PIN/session validation and API calls remain.
+   ========================================================================== */
+
+#tabIzin {
+  --hk-izin-ink: #173d2c;
+  --hk-izin-muted: #64776c;
+  --hk-izin-border: #dce9e1;
+  color: var(--hk-izin-ink);
+}
+
+#tabIzin > .app-card {
+  width: 100%;
+  padding: clamp(16px, 2.2vw, 26px);
+  border: 1px solid var(--hk-izin-border);
+  border-top: 3px solid #d8b64b;
+  border-radius: 19px;
+  background: #fff;
+  box-shadow: 0 7px 24px rgba(7,63,43,.055);
+}
+
+/* PIN-protected state */
+#tabIzin #izinLockBox {
+  padding: clamp(17px, 2vw, 24px) !important;
+  border: 1px solid #f0d98e !important;
+  border-radius: 15px !important;
+  background: #fff9e7 !important;
+}
+#tabIzin #izinLockBox h6 {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  color: #765d20 !important;
+  font-weight: 850;
+}
+#tabIzin #izinLockBox h6 i {
+  display: inline-grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  color: #856817;
+  background: #f8edc8;
+}
+#tabIzin #izinLockBox p {
+  color: #786b49 !important;
+  line-height: 1.6;
+}
+#tabIzin #izinLockBox .btn {
+  min-height: 48px;
+  border: 0;
+  border-radius: 11px;
+  background: linear-gradient(110deg, #078653, #07583a);
+  color: #fff;
+  font-weight: 850;
+}
+
+/* Main form hierarchy */
+#tabIzin #izinFormContent > .section-heading {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 14px;
+  color: #07583a;
+  font-size: clamp(1.15rem, 2vw, 1.4rem);
+  font-weight: 850;
+}
+#tabIzin #izinFormContent > .section-heading::before {
+  content: "";
+  width: 38px;
+  height: 38px;
+  flex: 0 0 38px;
+  border-radius: 11px;
+  background: #e7f5eb;
+  box-shadow: inset 0 0 0 1px #cfe5d6;
+}
+#tabIzin #izinFormContent > .alert-info {
+  padding: 13px 15px;
+  border: 1px solid #c9e5d6;
+  border-radius: 12px;
+  background: #eff8f2;
+  color: #315d46;
+  line-height: 1.6;
+}
+#tabIzin #izinFormContent > hr {
+  margin: 21px 0;
+  border-color: #e3eee7;
+  opacity: 1;
+}
+
+/* Labels and controls */
+#tabIzin .form-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  margin-bottom: 7px;
+  color: #315b47;
+  font-size: .86rem;
+  font-weight: 750;
+}
+#tabIzin .form-label.field-bullet::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  flex: 0 0 6px;
+  border-radius: 50%;
+  background: #15935d;
+}
+#tabIzin .form-label-icon-mark {
+  color: #138354;
+}
+#tabIzin .form-control,
+#tabIzin .form-select {
+  min-height: 47px;
+  padding: 10px 13px;
+  border: 1px solid #cbded2;
+  border-radius: 10px;
+  color: #203c2e;
+  background-color: #fff;
+  box-shadow: none;
+}
+#tabIzin textarea.form-control {
+  min-height: 100px;
+  resize: vertical;
+  line-height: 1.6;
+}
+#tabIzin .form-control::placeholder {
+  color: #91a096;
+}
+#tabIzin .form-control:focus,
+#tabIzin .form-select:focus {
+  border-color: #11945a;
+  box-shadow: 0 0 0 .2rem rgba(17,148,90,.14);
+}
+#tabIzin input[readonly] {
+  background: #f4f8f5;
+  color: #496454;
+}
+
+/* Participant autocomplete */
+#tabIzin #izinSearch {
+  border-bottom-left-radius: 10px;
+  border-bottom-right-radius: 10px;
+}
+#tabIzin #izinSearchDropdown {
+  border: 1px solid #cbded2 !important;
+  border-radius: 0 0 11px 11px !important;
+  box-shadow: 0 10px 24px rgba(7,63,43,.13) !important;
+  max-height: 260px !important;
+}
+#tabIzin #izinSearchDropdown > * {
+  padding: 10px 13px;
+  border-bottom: 1px solid #edf3ef;
+  color: #294536;
+  cursor: pointer;
+}
+#tabIzin #izinSearchDropdown > *:hover {
+  background: #eff8f2;
+}
+
+/* Participant identity block */
+#tabIzin .row.g-2.mt-2.mb-3 {
+  margin-top: 10px !important;
+  padding: 14px;
+  border: 1px solid #e0ece4;
+  border-radius: 13px;
+  background: #f8fcf9;
+}
+#tabIzin #izinFormContent .form-section-title {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin: 20px 0 12px;
+  color: #07583a;
+  font-weight: 850;
+}
+#tabIzin #izinFormContent .form-section-title i {
+  display: inline-grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  background: #e7f5eb;
+  color: #087348;
+}
+
+/* Optional shodaqoh information */
+#tabIzin #izinShodaqoh + .form-label,
+#tabIzin #izinFormContent .small.text-muted {
+  color: var(--hk-izin-muted) !important;
+  line-height: 1.6;
+}
+#tabIzin #izinFormContent .small.text-muted {
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: #f4f8f5;
+}
+
+/* Main submit action and status */
+#tabIzin #izinFormContent > button[onclick="submitPermission()"] {
+  min-height: 51px;
+  border: 0;
+  border-radius: 11px;
+  background: linear-gradient(110deg, #078653, #07583a);
+  color: #fff;
+  font-weight: 850;
+  letter-spacing: .015em;
+  box-shadow: 0 5px 14px rgba(8,115,72,.13);
+}
+#tabIzin #izinMessage,
+#tabIzin #izinLockMessage {
+  line-height: 1.55;
+}
+
+/* Phone layout */
+@media (max-width: 575.98px), (max-device-width: 600px) {
+  #tabIzin > .app-card {
+    padding: 14px;
+    border-radius: 16px;
+  }
+  #tabIzin #izinLockBox {
+    padding: 14px !important;
+  }
+  #tabIzin #izinFormContent > .section-heading {
+    align-items: flex-start;
+  }
+  #tabIzin #izinFormContent .row.g-2 > [class*="col-"] {
+    width: 100%;
+  }
+  #tabIzin .form-control,
+  #tabIzin .form-select {
+    width: 100%;
+    min-height: 49px;
+    font-size: 16px;
+  }
+  #tabIzin textarea.form-control {
+    min-height: 108px;
+  }
+  #tabIzin .row.g-2.mt-2.mb-3 {
+    padding: 12px;
+  }
+  #tabIzin #izinFormContent > button[onclick="submitPermission()"] {
+    min-height: 53px;
+    white-space: normal;
+  }
+}
+
+
+/* PHASE 3E ICON CORRECTION
+   Replace the decorative blank square with a real Bootstrap Icon element. */
+#tabIzin #izinFormContent > .section-heading::before {
+  content: none !important;
+  display: none !important;
+}
+#tabIzin #izinFormContent > .section-heading > i.bi {
+  display: inline-grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  flex: 0 0 38px;
+  border-radius: 11px;
+  color: #087348;
+  background: #e7f5eb;
+  box-shadow: inset 0 0 0 1px #cfe5d6;
+  font-size: 19px;
+}
+
+
+/* Phase 3E refinement: open hand supporting a banknote */
+#tabIzin #izinFormContent .form-section-title .donation-combo-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 34px;
+  width: 34px;
+  height: 34px;
+  padding: 3px;
+  border-radius: 10px;
+  background: #e7f5eb;
+  color: #087348;
+}
+#tabIzin #izinFormContent .form-section-title .donation-combo-icon svg {
+  display: block;
+  width: 29px;
+  height: 29px;
+}
+
+
+
+/* ==========================================================
+   PHASE 3F — JADWAL AMRIN JAMI'
+   Redesign visual khusus halaman jadwal dan modal jadwal.
+   Tidak mengubah ID, markup, handler, atau alur JavaScript.
+   ========================================================== */
+#tabJadwal .app-card{
+  background:linear-gradient(145deg,#fffef9 0%,#f8fbf5 100%);
+  border:1px solid #d9e6d9;
+  border-radius:20px;
+  box-shadow:0 10px 28px rgba(4,47,36,.075);
+}
+#tabJadwal .section-heading{
+  display:flex;
+  align-items:center;
+  gap:10px;
+  padding-bottom:13px;
+  margin-bottom:18px;
+  border-bottom:1px solid #e4ecdf;
+  font-size:clamp(18px,2vw,22px);
+}
+#tabJadwal .section-heading i{
+  display:inline-grid;
+  place-items:center;
+  width:42px;
+  height:42px;
+  flex:0 0 42px;
+  border-radius:13px;
+  color:#fff;
+  background:linear-gradient(145deg,#0b9b59,#045b3b);
+  box-shadow:0 4px 10px rgba(4,91,59,.2);
+  font-size:21px;
+}
+#tabJadwal > .app-card > .form-label{
+  display:flex;
+  align-items:center;
+  gap:8px;
+  margin-bottom:8px;
+  color:#174c38;
+}
+#tabJadwal #amrinRegionSelect{
+  min-height:50px;
+  border:1px solid #cbdccf;
+  background-color:#fff;
+  box-shadow:0 2px 7px rgba(4,47,36,.035);
+}
+#tabJadwal .alert-info{
+  border:1px solid #c9e3d2;
+  border-left:4px solid #168454;
+  border-radius:12px;
+  background:#eff8f1;
+  color:#315d47;
+  padding:12px 14px;
+  line-height:1.55;
+}
+#tabJadwal #amrinCalendarCard{
+  padding:clamp(12px,2vw,20px);
+  border:1px solid #dce8dc;
+  border-radius:17px;
+  background:#fff;
+  box-shadow:0 5px 18px rgba(4,47,36,.055);
+}
+#tabJadwal #amrinActiveRegionTitle{
+  display:flex;
+  align-items:center;
+  gap:8px;
+  min-width:0;
+  font-size:clamp(15px,1.8vw,19px);
+  line-height:1.35;
+}
+#tabJadwal #amrinActiveRegionTitle::before{
+  content:"";
+  width:8px;
+  height:8px;
+  flex:0 0 8px;
+  border-radius:50%;
+  background:#16a05c;
+  box-shadow:0 0 0 4px #e4f5e9;
+}
+#tabJadwal #calendarMonthYear{
+  flex:1;
+  text-align:center;
+  color:#174c38;
+  font-size:clamp(14px,1.7vw,18px);
+  letter-spacing:.2px;
+}
+#tabJadwal #amrinCalendarCard .btn-outline-secondary{
+  width:38px;
+  height:38px;
+  min-height:38px;
+  padding:0;
+  display:inline-grid;
+  place-items:center;
+  color:#087b49;
+  border-color:#c8ddce;
+  border-radius:11px;
+  background:#f6faf5;
+}
+#tabJadwal #amrinCalendarCard .btn-outline-secondary:hover{
+  color:#fff;
+  border-color:#087b49;
+  background:#087b49;
+}
+#tabJadwal .calendar-grid{
+  gap:clamp(3px,.65vw,7px);
+}
+#tabJadwal .calendar-day-header{
+  padding:9px 3px;
+  border:1px solid #0a6843;
+  border-radius:9px;
+  background:linear-gradient(145deg,#0b8050,#064b35);
+  color:#fff5c8;
+  font-size:12px;
+  letter-spacing:.2px;
+}
+#tabJadwal .calendar-day{
+  min-height:clamp(76px,8vw,104px);
+  padding:7px 6px;
+  border:1px solid #e0e9e1;
+  border-radius:11px;
+  background:linear-gradient(145deg,#fff,#f8fbf7);
+  text-align:left;
+  transition:border-color .16s ease,background .16s ease,box-shadow .16s ease,transform .16s ease;
+}
+#tabJadwal .calendar-day:hover{
+  border-color:#78b994;
+  background:#f0f8f1;
+  box-shadow:0 4px 12px rgba(4,91,59,.09);
+  transform:translateY(-1px);
+}
+#tabJadwal .calendar-day .day-num{
+  display:inline-grid;
+  place-items:center;
+  min-width:25px;
+  min-height:25px;
+  padding:0 5px;
+  border-radius:8px;
+  color:#315b46;
+  font-size:12px;
+  font-weight:800;
+}
+#tabJadwal .calendar-event-badge{
+  margin-top:5px;
+  padding:4px 6px;
+  border:1px solid rgba(255,255,255,.16);
+  border-radius:6px;
+  background:linear-gradient(110deg,#087b49,#0b9860);
+  color:#fff;
+  font-size:10px;
+  line-height:1.25;
+  white-space:normal;
+  overflow-wrap:anywhere;
+  text-align:left;
+}
+#amrinScheduleModal .modal-content{
+  border:1px solid #d6e5d8;
+  border-radius:20px;
+  box-shadow:0 18px 55px rgba(0,35,22,.22);
+}
+#amrinScheduleModal .modal-header{
+  padding:16px 20px;
+  background:linear-gradient(110deg,#03452f,#087b49)!important;
+  border-bottom:3px solid #e7b923;
+}
+#amrinScheduleModal .modal-title{
+  display:flex;
+  align-items:center;
+  gap:9px;
+  font-weight:800;
+}
+#amrinScheduleModal .modal-body{
+  padding:clamp(15px,3vw,24px);
+  background:#fffefb;
+}
+#amrinScheduleModal hr{
+  border-color:#e3ebdf;
+  opacity:1;
+}
+#amrinScheduleModal #amrinExistingEvents{
+  display:grid;
+  gap:9px;
+}
+#amrinScheduleModal #amrinFormHeading{
+  color:#124b36;
+  line-height:1.4;
+}
+#amrinScheduleModal .form-label{
+  color:#244e3b;
+}
+#amrinScheduleModal .form-label-icon{
+  display:flex;
+  align-items:center;
+  gap:7px;
+  margin-bottom:6px;
+}
+#amrinScheduleModal .form-label-icon-mark{
+  color:#0a8751;
+  font-size:15px;
+}
+#amrinScheduleModal .form-control,
+#amrinScheduleModal .form-select{
+  border-color:#d4e1d5;
+  background-color:#fff;
+}
+#amrinScheduleModal .form-control:focus,
+#amrinScheduleModal .form-select:focus{
+  border-color:#4aab78;
+  box-shadow:0 0 0 .2rem rgba(10,135,81,.12);
+}
+#amrinScheduleModal .form-text{
+  color:#718078;
+  font-size:12px;
+  line-height:1.5;
+}
+#amrinScheduleModal .amrin-batch-row{
+  padding:14px!important;
+  margin-bottom:12px;
+  border:1px solid #d8e7d8!important;
+  border-radius:14px;
+  background:linear-gradient(145deg,#fbfdf9,#f2f8f1);
+}
+#amrinScheduleModal .modal-footer{
+  padding:13px 18px;
+  border-top:1px solid #e5ece2;
+  background:#fbfcf8;
+}
+#amrinScheduleModal .modal-footer .btn-main{
+  min-width:145px;
+}
+@media(max-width:767.98px){
+  #tabJadwal .section-heading{gap:9px;margin-bottom:15px;padding-bottom:11px;}
+  #tabJadwal .section-heading i{width:38px;height:38px;flex-basis:38px;font-size:19px;}
+  #tabJadwal #amrinCalendarCard{padding:10px;border-radius:14px;}
+  #tabJadwal #amrinCalendarCard > .d-flex{gap:7px!important;flex-wrap:wrap;}
+  #tabJadwal #amrinActiveRegionTitle{flex:1 1 100%;margin-bottom:3px!important;}
+  #tabJadwal #calendarMonthYear{order:0;}
+  #tabJadwal .calendar-day-header{padding:7px 1px;font-size:10px;border-radius:6px;}
+  #tabJadwal .calendar-day{min-height:66px;padding:3px 2px;border-radius:7px;}
+  #tabJadwal .calendar-day .day-num{min-width:21px;min-height:21px;font-size:10px;}
+  #tabJadwal .calendar-event-badge{margin-top:3px;padding:2px 3px;font-size:8px;line-height:1.2;border-radius:4px;}
+  #amrinScheduleModal .modal-dialog{margin:8px auto;max-width:calc(100vw - 16px);}
+  #amrinScheduleModal .modal-content{border-radius:16px;}
+  #amrinScheduleModal .modal-header{padding:13px 15px;}
+  #amrinScheduleModal .modal-body{padding:14px;}
+  #amrinScheduleModal .modal-footer{gap:7px;padding:11px 13px;}
+  #amrinScheduleModal .modal-footer .btn{flex:1 1 auto;}
+}
+@media(max-width:390px){
+  #tabJadwal .calendar-day{min-height:58px;padding:2px 1px;}
+  #tabJadwal .calendar-event-badge{font-size:7px;padding:2px 1px;}
+  #tabJadwal .calendar-day-header{font-size:9px;}
+}
+@media(prefers-reduced-motion:reduce){
+  #tabJadwal .calendar-day{transition:none;}
+}
+
+
+
+/* ==========================================================
+   PHASE 3G — DASHBOARD & REKAP
+   Penyegaran visual CSS-only; struktur, ID, dan fungsi tetap.
+   ========================================================== */
+#tabDashboard{
+  color:#173d2d;
+}
+#tabDashboard .dash-main{
+  padding:clamp(4px,1vw,12px);
+}
+#tabDashboard .dash-page-head{
+  align-items:center;
+  gap:18px;
+  padding:10px 4px 18px;
+  margin-bottom:16px;
+  border-bottom:1px solid #d9e7da;
+}
+#tabDashboard .dash-eyebrow{
+  color:#16804d;
+  font-size:10px;
+  font-weight:850;
+  letter-spacing:1.6px;
+}
+#tabDashboard .dash-page-head h2{
+  display:flex;
+  align-items:center;
+  gap:9px;
+  color:#10452f;
+  font-weight:900;
+  letter-spacing:-.65px;
+}
+#tabDashboard .dash-page-head h2 i{
+  display:inline-grid;
+  place-items:center;
+  width:42px;
+  height:42px;
+  flex:0 0 42px;
+  margin:0;
+  border-radius:13px;
+  background:linear-gradient(145deg,#0b9b59,#045b3b);
+  color:#fff;
+  font-size:21px;
+  box-shadow:0 4px 12px rgba(4,91,59,.18);
+}
+#tabDashboard .dash-page-head p{
+  margin-top:7px;
+  color:#66796d;
+}
+#tabDashboard .dash-head-actions{
+  gap:8px;
+}
+#tabDashboard .dash-date{
+  padding:7px 10px;
+  border:1px solid #dce8dc;
+  border-radius:9px;
+  background:#f7faf5;
+  color:#45634f;
+}
+#tabDashboard .dash-head-actions .btn{
+  min-height:39px;
+  border-radius:10px;
+  font-weight:700;
+}
+#tabDashboard .dash-filter-card,
+#tabDashboard #personalRecapCard,
+#tabDashboard #customExportCard{
+  border:1px solid #d9e6d9;
+  border-radius:17px;
+  background:linear-gradient(145deg,#fffefb,#f8fbf6);
+  box-shadow:0 7px 22px rgba(4,47,36,.055);
+}
+#tabDashboard .dash-filter-card{
+  padding:clamp(13px,2vw,19px);
+  margin-bottom:15px;
+}
+#tabDashboard .dash-filter-grid{
+  gap:13px;
+}
+#tabDashboard .dash-filter-grid .form-label,
+#tabDashboard .personal-recap-filters .form-label{
+  color:#315640;
+  font-size:12px;
+  font-weight:750;
+}
+#tabDashboard .dash-filter-grid .form-control,
+#tabDashboard .dash-filter-grid .form-select,
+#tabDashboard .personal-recap-filters .form-control,
+#tabDashboard .personal-recap-filters .form-select{
+  min-height:44px;
+  border:1px solid #d2e0d4;
+  border-radius:10px;
+  background-color:#fff;
+}
+#tabDashboard .dash-filter-grid .form-control:focus,
+#tabDashboard .dash-filter-grid .form-select:focus,
+#tabDashboard .personal-recap-filters .form-control:focus,
+#tabDashboard .personal-recap-filters .form-select:focus{
+  border-color:#58ad7b;
+  box-shadow:0 0 0 .2rem rgba(10,135,81,.12);
+}
+#tabDashboard .dash-filter-submit .btn,
+#tabDashboard .personal-recap-submit .btn{
+  min-height:44px;
+  border-radius:10px;
+  font-weight:800;
+  box-shadow:0 3px 8px rgba(4,91,59,.12);
+}
+#tabDashboard .dash-empty-state{
+  min-height:205px;
+  border:1px dashed #bdd4c2;
+  border-radius:16px;
+  background:linear-gradient(145deg,#fff,#f5faf4);
+}
+#tabDashboard .dash-empty-state i{
+  display:grid;
+  place-items:center;
+  width:58px;
+  height:58px;
+  border-radius:17px;
+  background:#e8f5eb;
+  color:#0b8050;
+  font-size:30px;
+}
+#tabDashboard .dash-kpi-grid{
+  gap:12px;
+  margin:14px 0 16px;
+}
+#tabDashboard .dash-kpi{
+  min-height:108px;
+  padding:clamp(11px,1.5vw,16px);
+  border:1px solid #dce8dc;
+  border-radius:15px;
+  background:linear-gradient(145deg,#fff,#f8fbf7);
+  box-shadow:0 5px 16px rgba(4,47,36,.055);
+  transition:transform .16s ease,box-shadow .16s ease;
+}
+#tabDashboard .dash-kpi:hover{
+  transform:translateY(-2px);
+  box-shadow:0 9px 20px rgba(4,47,36,.09);
+}
+#tabDashboard .dash-kpi-icon{
+  width:48px;
+  height:48px;
+  flex-basis:48px;
+  border:1px solid rgba(11,128,80,.1);
+  font-size:22px;
+}
+#tabDashboard .dash-kpi-value{
+  color:#104b34;
+  font-weight:900;
+  letter-spacing:-.5px;
+}
+#tabDashboard .dash-kpi-label{
+  color:#315640;
+  font-weight:750;
+}
+#tabDashboard .dash-panel{
+  border:1px solid #d9e6d9;
+  border-radius:15px;
+  box-shadow:0 6px 18px rgba(4,47,36,.055);
+}
+#tabDashboard .dash-panel-head{
+  min-height:48px;
+  padding:12px 15px;
+  background:linear-gradient(110deg,#064b35,#0b8050);
+  color:#fff;
+  font-weight:800;
+}
+#tabDashboard .dash-panel-head i{
+  font-size:17px;
+}
+#tabDashboard .dash-panel-body{
+  padding:14px;
+}
+#tabDashboard .dash-table-wrap{
+  max-width:100%;
+  overflow-x:auto;
+  border:1px solid #e2ebe2;
+  border-radius:10px;
+}
+#tabDashboard .dash-table{
+  margin:0;
+  background:#fff;
+}
+#tabDashboard .dash-table thead th{
+  position:sticky;
+  top:0;
+  z-index:1;
+  padding:10px 9px;
+  background:#edf6ee;
+  color:#24543a;
+  border-bottom:1px solid #d6e5d7;
+  font-size:11px;
+  font-weight:850;
+  white-space:nowrap;
+}
+#tabDashboard .dash-table tbody td{
+  padding:9px;
+  border-color:#edf1ec;
+  color:#405c4a;
+  font-size:12px;
+  vertical-align:middle;
+}
+#tabDashboard .dash-table tbody tr:nth-child(even){
+  background:#fafcf9;
+}
+#tabDashboard .dash-table tbody tr:hover{
+  background:#eff8f0;
+}
+#tabDashboard .dash-chart-panel{
+  margin-top:14px;
+}
+#tabDashboard .dash-chart-grid{
+  gap:14px;
+}
+#tabDashboard .dash-chart-grid > div,
+#tabDashboard .dash-session-chart{
+  padding:13px;
+  border:1px solid #e1eae0;
+  border-radius:12px;
+  background:#fbfdf9;
+}
+#tabDashboard .dash-chart-grid h6,
+#tabDashboard .dash-session-chart h6{
+  color:#24543a;
+  font-weight:850;
+}
+#tabDashboard #personalRecapCard{
+  padding:clamp(14px,2vw,20px);
+  margin-top:16px;
+}
+#tabDashboard #personalRecapCard .section-heading{
+  display:flex;
+  align-items:center;
+  gap:10px;
+  padding-bottom:12px;
+  margin-bottom:13px;
+  border-bottom:1px solid #e3ece1;
+  color:#174b35;
+  font-weight:850;
+}
+#tabDashboard #personalRecapCard .section-heading i{
+  display:inline-grid;
+  place-items:center;
+  width:38px;
+  height:38px;
+  flex:0 0 38px;
+  border-radius:11px;
+  background:#e7f5e9;
+  color:#0b8050;
+  font-size:19px;
+}
+#tabDashboard .personal-recap-filters{
+  gap:12px;
+}
+#tabDashboard .recap-person-search{
+  min-width:0;
+}
+#tabDashboard #recapSearchDropdown{
+  border:1px solid #d5e4d7;
+  border-radius:0 0 10px 10px;
+  overflow:hidden;
+  background:#fff;
+}
+#tabDashboard #recapSearchDropdown .list-group-item{
+  padding:9px 11px;
+  border-color:#edf1ec;
+  color:#315640;
+  font-size:13px;
+}
+#tabDashboard #recapSearchDropdown .list-group-item:hover{
+  background:#eff8f0;
+}
+#tabDashboard .selected-recap-people .badge{
+  padding:7px 9px;
+  border-radius:8px;
+  background:#e8f5eb!important;
+  color:#17613d!important;
+  font-weight:750;
+}
+#tabDashboard .personal-recap-submit{
+  border-top:1px solid #e5ede3;
+}
+#tabDashboard #personalRecapResult .table-responsive{
+  border:1px solid #e1eae0;
+  border-radius:10px;
+}
+#tabDashboard #customExportCard{
+  padding:15px 17px;
+  margin-top:14px;
+}
+#tabDashboard #customExportCard h6{
+  display:flex;
+  align-items:center;
+  gap:8px;
+  color:#174b35;
+  font-weight:850;
+}
+#tabDashboard #customExportCard h6 i{
+  color:#0b8050;
+  font-size:19px;
+}
+#tabDashboard #customExportCard .btn{
+  min-height:34px;
+  border-radius:9px;
+  font-weight:750;
+}
+#tabDashboard .status-message{
+  border-radius:11px;
+}
+@media(max-width:900px){
+  #tabDashboard .dash-kpi-grid{
+    grid-template-columns:repeat(2,minmax(0,1fr));
+  }
+  #tabDashboard .dash-main-grid{
+    grid-template-columns:1fr;
+  }
+  #tabDashboard .dash-lower-grid{
+    grid-template-columns:repeat(2,minmax(0,1fr));
+  }
+}
+@media(max-width:650px){
+  #tabDashboard .dash-main{
+    padding:2px 0;
+  }
+  #tabDashboard .dash-page-head{
+    align-items:flex-start;
+    padding:7px 2px 13px;
+    gap:12px;
+  }
+  #tabDashboard .dash-page-head h2{
+    font-size:clamp(21px,6vw,27px);
+  }
+  #tabDashboard .dash-page-head h2 i{
+    width:37px;
+    height:37px;
+    flex-basis:37px;
+    border-radius:11px;
+    font-size:18px;
+  }
+  #tabDashboard .dash-head-actions{
+    width:100%;
+    justify-content:flex-start;
+  }
+  #tabDashboard .dash-head-actions .btn{
+    flex:1 1 130px;
+    font-size:12px;
+  }
+  #tabDashboard .dash-filter-card{
+    padding:12px;
+  }
+  #tabDashboard .dash-filter-grid{
+    grid-template-columns:1fr;
+    gap:10px;
+  }
+  #tabDashboard .dash-filter-submit{
+    grid-column:auto;
+  }
+  #tabDashboard .dash-kpi-grid{
+    grid-template-columns:repeat(2,minmax(0,1fr));
+    gap:8px;
+  }
+  #tabDashboard .dash-kpi{
+    min-height:88px;
+    padding:9px;
+    gap:8px;
+    border-radius:12px;
+  }
+  #tabDashboard .dash-kpi-icon{
+    width:37px;
+    height:37px;
+    flex-basis:37px;
+    font-size:17px;
+  }
+  #tabDashboard .dash-kpi-value{
+    font-size:clamp(17px,4.8vw,23px);
+  }
+  #tabDashboard .dash-kpi-label{
+    font-size:11px;
+  }
+  #tabDashboard .dash-kpi-note{
+    font-size:9px;
+    line-height:1.35;
+  }
+  #tabDashboard .dash-panel-head{
+    align-items:flex-start;
+    flex-wrap:wrap;
+    padding:11px 12px;
+    font-size:12px;
+  }
+  #tabDashboard .dash-panel-body{
+    padding:10px;
+  }
+  #tabDashboard .dash-lower-grid{
+    grid-template-columns:1fr;
+  }
+  #tabDashboard .dash-lower-grid .dash-panel:last-child{
+    grid-column:auto;
+  }
+  #tabDashboard #personalRecapCard{
+    padding:12px;
+  }
+  #tabDashboard .personal-recap-filters{
+    grid-template-columns:1fr;
+  }
+  #tabDashboard .personal-recap-filters .recap-person-search{
+    grid-column:auto;
+  }
+  #tabDashboard .personal-recap-submit{
+    justify-content:stretch;
+  }
+  #tabDashboard .personal-recap-submit .btn{
+    width:100%;
+    min-width:0;
+  }
+  #tabDashboard #customExportCard{
+    padding:12px;
+  }
+  #tabDashboard #customExportCard > .d-flex{
+    align-items:stretch!important;
+  }
+}
+@media(prefers-reduced-motion:reduce){
+  #tabDashboard .dash-kpi{transition:none;}
+}
+
+
+
+/* ==========================================================
+   PHASE 3H — GRAFIK KEHADIRAN
+   Redesign visual CSS-only. Data, chart config, and handlers
+   tetap menggunakan JavaScript yang sudah ada.
+   ========================================================== */
+#tabGrafik{
+  color:#173d2d;
+}
+#tabGrafik .graph-page-shell{
+  padding:clamp(13px,2.2vw,24px);
+  border:1px solid #d9e6d9;
+  border-radius:20px;
+  background:linear-gradient(145deg,#fffefb 0%,#f4f9f3 100%);
+  box-shadow:0 8px 24px rgba(4,47,36,.055);
+}
+#tabGrafik .graph-page-head{
+  align-items:center;
+  gap:16px;
+  padding:8px 3px 17px;
+  margin-bottom:15px;
+  border-bottom:1px solid #dce8dc;
+}
+#tabGrafik .graph-page-head h2{
+  display:flex;
+  align-items:center;
+  gap:10px;
+  color:#10452f;
+  font-weight:900;
+  letter-spacing:-.6px;
+}
+#tabGrafik .graph-page-head h2 i{
+  display:inline-grid;
+  place-items:center;
+  width:43px;
+  height:43px;
+  flex:0 0 43px;
+  margin:0;
+  border-radius:13px;
+  background:linear-gradient(145deg,#0b9b59,#045b3b);
+  color:#fff;
+  font-size:21px;
+  box-shadow:0 4px 12px rgba(4,91,59,.18);
+}
+#tabGrafik .graph-page-head p{
+  margin-top:7px;
+  color:#66796d;
+  line-height:1.5;
+}
+#tabGrafik .graph-page-head .btn{
+  min-height:40px;
+  border-radius:10px;
+  font-weight:750;
+}
+#tabGrafik .graph-filter-card{
+  padding:clamp(13px,2vw,19px);
+  border:1px solid #d9e6d9;
+  border-radius:16px;
+  background:linear-gradient(145deg,#fffefb,#f8fbf6);
+  box-shadow:0 6px 18px rgba(4,47,36,.05);
+}
+#tabGrafik .graph-filter-grid{
+  grid-template-columns:repeat(4,minmax(0,1fr));
+  gap:13px;
+}
+#tabGrafik .graph-filter-grid > div{
+  min-width:0;
+}
+#tabGrafik .graph-filter-grid .form-label{
+  display:flex;
+  align-items:center;
+  gap:7px;
+  margin-bottom:7px;
+  color:#315640;
+  font-size:12px;
+  font-weight:800;
+}
+#tabGrafik .graph-filter-grid .form-label::before{
+  content:"";
+  width:6px;
+  height:6px;
+  flex:0 0 6px;
+  border-radius:50%;
+  background:#15935a;
+  box-shadow:0 0 0 3px #e5f3e8;
+}
+#tabGrafik .graph-filter-grid .form-control,
+#tabGrafik .graph-filter-grid .form-select{
+  min-height:44px;
+  border:1px solid #d2e0d4;
+  border-radius:10px;
+  background-color:#fff;
+}
+#tabGrafik .graph-filter-grid .form-control:focus,
+#tabGrafik .graph-filter-grid .form-select:focus{
+  border-color:#58ad7b;
+  box-shadow:0 0 0 .2rem rgba(10,135,81,.12);
+}
+#tabGrafik .graph-filter-submit{
+  grid-column:4;
+}
+#tabGrafik .graph-filter-submit .btn{
+  min-height:44px;
+  border-radius:10px;
+  font-weight:850;
+  box-shadow:0 3px 8px rgba(4,91,59,.12);
+}
+#tabGrafik #graphMessage{
+  border-radius:11px;
+}
+#tabGrafik .graph-chart-card{
+  margin-top:16px;
+  padding:clamp(13px,2vw,20px);
+  border:1px solid #d9e6d9;
+  border-radius:17px;
+  background:#fff;
+  box-shadow:0 7px 22px rgba(4,47,36,.055);
+}
+#tabGrafik .graph-chart-heading{
+  align-items:center;
+  padding-bottom:13px;
+  border-bottom:1px solid #e5ede3;
+}
+#tabGrafik #graphChartTitle{
+  display:flex;
+  align-items:center;
+  gap:9px;
+  color:#174b35;
+  font-weight:850;
+}
+#tabGrafik #graphChartTitle::before{
+  content:"";
+  width:7px;
+  height:24px;
+  flex:0 0 7px;
+  border-radius:8px;
+  background:linear-gradient(180deg,#0b9b59,#e0b52a);
+}
+#tabGrafik #graphChartSubtitle{
+  margin-left:16px;
+  color:#718078;
+  line-height:1.5;
+}
+#tabGrafik #graphChartTypeLabel{
+  padding:7px 10px;
+  border:1px solid #d8e8da;
+  border-radius:9px;
+  background:#eff7ef!important;
+  color:#17613d!important;
+  font-size:11px;
+  font-weight:800;
+}
+#tabGrafik .graph-canvas-wrap{
+  height:min(62vh,520px);
+  min-height:300px;
+  margin-top:16px;
+  padding:8px;
+  border:1px solid #e5ede3;
+  border-radius:14px;
+  background:linear-gradient(145deg,#fff,#fcfefb);
+}
+#tabGrafik .graph-canvas-wrap canvas{
+  max-width:100%;
+}
+#tabGrafik .graph-empty-state{
+  border:1px dashed #bdd4c2;
+  border-radius:12px;
+  background:linear-gradient(145deg,#fff,#f5faf4);
+}
+#tabGrafik .graph-empty-state i{
+  display:grid;
+  place-items:center;
+  width:58px;
+  height:58px;
+  border-radius:17px;
+  background:#e8f5eb;
+  color:#0b8050;
+  font-size:29px;
+}
+#tabGrafik .graph-empty-state strong{
+  color:#174b35;
+  font-size:15px;
+  font-weight:850;
+}
+#tabGrafik .graph-empty-state span{
+  max-width:340px;
+  padding:0 12px;
+  color:#718078;
+  font-size:12px;
+  line-height:1.5;
+}
+#tabGrafik .graph-data-summary{
+  margin-top:13px;
+  padding:12px 14px;
+  border:1px solid #dce9dc;
+  border-radius:11px;
+  background:#f3f9f2;
+  color:#45634f;
+  line-height:1.55;
+}
+@media(max-width:900px){
+  #tabGrafik .graph-page-shell{
+    padding:14px;
+  }
+  #tabGrafik .graph-filter-grid{
+    grid-template-columns:repeat(2,minmax(0,1fr));
+  }
+  #tabGrafik .graph-filter-submit{
+    grid-column:auto;
+  }
+}
+@media(max-width:600px){
+  #tabGrafik .graph-page-shell{
+    padding:11px;
+    border-radius:15px;
+  }
+  #tabGrafik .graph-page-head{
+    align-items:flex-start;
+    flex-direction:column;
+    gap:11px;
+    padding:5px 2px 13px;
+  }
+  #tabGrafik .graph-page-head h2{
+    font-size:clamp(21px,6vw,27px);
+  }
+  #tabGrafik .graph-page-head h2 i{
+    width:37px;
+    height:37px;
+    flex-basis:37px;
+    border-radius:11px;
+    font-size:18px;
+  }
+  #tabGrafik .graph-page-head .btn{
+    width:100%;
+  }
+  #tabGrafik .graph-filter-card{
+    padding:12px;
+  }
+  #tabGrafik .graph-filter-grid{
+    grid-template-columns:1fr;
+    gap:10px;
+  }
+  #tabGrafik .graph-filter-submit{
+    grid-column:auto;
+  }
+  #tabGrafik .graph-chart-card{
+    padding:12px;
+    border-radius:14px;
+  }
+  #tabGrafik .graph-chart-heading{
+    align-items:flex-start;
+    flex-direction:column;
+    gap:8px;
+  }
+  #tabGrafik #graphChartSubtitle{
+    margin-left:16px;
+  }
+  #tabGrafik .graph-canvas-wrap{
+    height:350px;
+    min-height:280px;
+    padding:4px;
+  }
+  #tabGrafik .graph-data-summary{
+    padding:10px;
+    font-size:11px;
+  }
+}
+@media(prefers-reduced-motion:reduce){
+  #tabGrafik *{
+    scroll-behavior:auto!important;
+    transition:none!important;
+  }
+}
+
+/* =========================================================
+   FIX PHASE 3I — MODAL AKSES PETUGAS
+   Modal hanya tampil saat .show ditambahkan oleh JavaScript.
+   Setelah login/cancel, modal kembali tersembunyi sepenuhnya.
+   ========================================================= */
+.hk-access-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 3000;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  overflow-y: auto;
+  background: rgba(4, 28, 21, 0.48);
+  -webkit-backdrop-filter: blur(9px);
+  backdrop-filter: blur(9px);
+}
+.hk-access-backdrop.show {
+  display: flex;
+}
+body.hk-access-open {
+  overflow: hidden;
+}
+.hk-access-dialog {
+  position: relative;
+  width: min(100%, 460px);
+  max-height: calc(100dvh - 40px);
+  overflow-y: auto;
+  margin: auto;
+  padding: 30px 30px 24px;
+  border: 1px solid rgba(16, 120, 83, 0.18);
+  border-top: 4px solid #0f8a5b;
+  border-radius: 22px;
+  background: #fff;
+  color: #183b30;
+  box-shadow: 0 24px 80px rgba(0, 25, 17, 0.28);
+  animation: hkAccessDialogIn 180ms ease-out;
+}
+.hk-access-mark {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 54px;
+  height: 54px;
+  margin: 0 auto 14px;
+  border-radius: 17px;
+  background: #e8f5ee;
+  color: #08764e;
+  font-size: 25px;
+}
+.hk-access-dialog h3 {
+  margin: 0 34px 8px;
+  color: #064e3b;
+  font-size: 1.45rem;
+  font-weight: 800;
+  text-align: center;
+}
+.hk-access-dialog > p {
+  margin: 0 0 22px;
+  text-align: center;
+  line-height: 1.55;
+}
+.hk-access-dialog .form-label {
+  margin-bottom: 7px;
+  color: #36584b;
+  font-size: .9rem;
+  font-weight: 700;
+}
+.hk-access-dialog .form-control {
+  min-height: 48px;
+  border: 1px solid #d8e4de;
+  border-radius: 11px;
+  background: #fff;
+  box-shadow: none;
+}
+.hk-access-dialog .form-control:focus {
+  border-color: #159568;
+  box-shadow: 0 0 0 3px rgba(21, 149, 104, .13);
+}
+.hk-access-dialog #btnUnlockPin {
+  min-height: 49px;
+  margin-top: 4px;
+  border-radius: 11px;
+  font-weight: 800;
+}
+.hk-access-close {
+  position: absolute;
+  top: 13px;
+  right: 13px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border: 1px solid #e1eae5;
+  border-radius: 50%;
+  background: #f7faf8;
+  color: #527065;
+}
+.hk-access-close:hover {
+  background: #eaf5ef;
+  color: #075b40;
+}
+.hk-access-dialog .status-message {
+  margin-top: 10px;
+}
+@keyframes hkAccessDialogIn {
+  from { opacity: 0; transform: translateY(10px) scale(.985); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+@media (max-width: 575.98px) {
+  .hk-access-backdrop { padding: 14px; }
+  .hk-access-dialog {
+    width: 100%;
+    max-height: calc(100dvh - 28px);
+    padding: 25px 20px 19px;
+    border-radius: 18px;
+  }
+  .hk-access-dialog h3 { font-size: 1.25rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hk-access-dialog { animation: none; }
+}
+
+/* =========================================================
+   PHASE 3I.1 — PAGE SCROLL MUST WORK WHEN TOUCH STARTS ON MENU
+   On desktop/tablet layouts the navigation is part of the page,
+   not an independent vertical scroll area. This lets vertical
+   swipes that begin over the menu continue scrolling the document.
+   The mobile drawer keeps its own scroll when it is opened.
+   ========================================================= */
+@media (min-width: 901px) {
+  .main-container > #mainTabs {
+    max-height: none !important;
+    overflow: visible !important;
+    overflow-y: visible !important;
+    overscroll-behavior: auto !important;
+    touch-action: pan-y !important;
+  }
+}
+
+
+/* =========================================================
+   PHASE 3I.2 — FINAL PAGE SCROLL HANDLING
+   Ensure vertical gestures that begin on navigation/menu reach
+   the document. Keep the mobile drawer independently scrollable
+   only while it is explicitly open.
+   ========================================================= */
+html, body {
+  min-height: 100%;
+  height: auto;
+  overscroll-behavior-y: auto;
+}
+body {
+  overflow-y: auto !important;
+  -webkit-overflow-scrolling: touch;
+}
+/* Desktop/tablet sidebar is sticky but must not become a scroll box. */
+@media (min-width: 901px) {
+  .main-container > #mainTabs {
+    max-height: none !important;
+    height: auto !important;
+    overflow: visible !important;
+    overflow-x: visible !important;
+    overflow-y: visible !important;
+    overscroll-behavior: auto !important;
+    touch-action: pan-x pan-y pinch-zoom !important;
+  }
+  .main-container > #mainTabs,
+  .main-container > #mainTabs * {
+    overscroll-behavior-y: auto !important;
+  }
+}
+/* Closed mobile navigation: vertical swipes scroll the page. */
+@media (max-width: 900px) {
+  body:not(.hk-mobile-nav-open) .main-container > #mainTabs {
+    overflow-y: visible !important;
+    overscroll-behavior-y: auto !important;
+    touch-action: pan-x pan-y pinch-zoom !important;
+  }
+  body:not(.hk-mobile-nav-open) .main-container > #mainTabs .nav-link {
+    touch-action: pan-x pan-y pinch-zoom !important;
+  }
+  /* When the drawer is open, preserve scrolling inside the drawer. */
+  body.hk-mobile-nav-open .main-container > #mainTabs {
+    overflow-x: hidden !important;
+    overflow-y: auto !important;
+    overscroll-behavior: contain !important;
+    touch-action: pan-y pinch-zoom !important;
+    -webkit-overflow-scrolling: touch;
+  }
+}
+
+
+/* Beranda: daftar jadwal satu baris per kegiatan + ringkasan dinamis */
+.today-activities-list{display:flex;flex-direction:column;gap:9px;max-height:430px;overflow-y:auto;overflow-x:hidden;padding:3px 7px 3px 2px;overscroll-behavior:contain;scrollbar-width:thin}
+.today-activity-item{grid-template-columns:92px minmax(0,1fr) auto 18px;min-height:78px;gap:12px;padding:11px 13px;text-align:left;width:100%;cursor:pointer;transition:border-color .18s,background .18s,box-shadow .18s}
+.today-activity-button{color:inherit;font:inherit}
+.today-activity-button:hover,.today-activity-button.is-selected{border-color:#168453;background:linear-gradient(105deg,#eaf7ef,#fff);box-shadow:0 3px 12px rgba(16,95,58,.10)}
+.today-activity-button.is-selected{outline:2px solid rgba(22,132,83,.16)}
+.today-activity-arrow{color:#168453;font-size:1.05rem;justify-self:end}
+.today-activity-stats{margin-top:18px;padding:17px;border:1px solid #dce9e1;border-radius:17px;background:linear-gradient(145deg,#f8fcf9,#fff)}
+.today-stats-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:14px}
+.today-stats-heading h5{font-weight:850;color:#153d2c;margin:3px 0}
+.today-stats-date{font-size:.72rem;font-weight:750;color:#087348;background:#e7f5ec;border-radius:999px;padding:6px 10px;white-space:nowrap}
+.today-stats-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}
+.today-stat-card{min-width:0;min-height:116px;display:flex;flex-direction:column;align-items:flex-start;justify-content:space-between;gap:8px;padding:13px;border-radius:14px;border:1px solid transparent;background:#fff;box-shadow:0 2px 9px rgba(20,55,38,.055)}
+.today-stat-card>i{font-size:1.9rem;line-height:1}
+.today-stat-card strong{display:block;font-size:1.55rem;line-height:1.1;font-weight:900;color:#173e2d;font-variant-numeric:tabular-nums}
+.today-stat-card span{display:block;font-size:.75rem;line-height:1.25;font-weight:700;color:#5d7065;margin-top:4px}
+.stat-total{background:#edf4ff;border-color:#d9e7ff}.stat-total>i{color:#3974c6}
+.stat-present{background:#eaf8ef;border-color:#d5efdf}.stat-present>i{color:#168453}
+.stat-permission{background:#fff8e8;border-color:#f5e8c4}.stat-permission>i{color:#bd8617}
+.stat-sick{background:#fff0f0;border-color:#f5dada}.stat-sick>i{color:#d05b62}
+.stat-absent{background:#f3efff;border-color:#e5dcff}.stat-absent>i{color:#7655bd}
+.today-stats-status{font-size:.75rem;color:#718077;margin-top:11px}
+@media(max-width:900px){.today-stats-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:575px){.today-activities-list{max-height:390px}.today-activity-item{grid-template-columns:66px minmax(0,1fr) 16px;gap:8px;padding:9px;min-height:72px}.today-activity-tag{display:none}.today-activity-arrow{grid-column:3;grid-row:1}.today-activity-meta{font-size:.68rem;gap:4px 8px}.today-activity-time{min-height:50px;font-size:.78rem}.today-activity-name{font-size:.86rem}.today-activity-stats{padding:12px}.today-stats-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.today-stat-card{min-height:100px;padding:11px}.today-stat-card>i{font-size:1.65rem}.today-stat-card strong{font-size:1.35rem}.today-stat-card span{font-size:.7rem}.today-stats-heading{flex-direction:column}.today-stats-date{align-self:flex-start}}
+
+/* Phase 3L: Jadwal kegiatan satu kolom, satu kegiatan per baris, scroll vertikal */
+#todayActivitiesList.today-activities-list{
+  display:flex !important;
+  flex-direction:column !important;
+  flex-wrap:nowrap !important;
+  align-items:stretch !important;
+  width:100%;
+  max-height:430px;
+  min-height:0;
+  overflow-y:auto !important;
+  overflow-x:hidden !important;
+  overscroll-behavior-y:contain;
+  -webkit-overflow-scrolling:touch;
+  touch-action:pan-y;
+}
+#todayActivitiesList .today-activity-button{
+  display:grid !important;
+  flex:0 0 auto !important;
+  width:100% !important;
+  max-width:100%;
+  box-sizing:border-box;
+}
+@media(max-width:575px){
+  #todayActivitiesList.today-activities-list{max-height:390px;}
 }

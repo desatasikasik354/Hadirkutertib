@@ -41,10 +41,11 @@ const gas = (() => {
 
 const PAGE_PARAM = new URLSearchParams(window.location.search).get('page'), IS_DEDICATED_PAGE = PAGE_PARAM === 'petugas' || PAGE_PARAM === 'izin', INITIAL_PAGE = PAGE_PARAM === 'izin' ? 'izin' : 'petugas', EXTERNAL_SCANNER_ORIGIN = 'https://desatasikasik354.github.io', EXTERNAL_SCANNER_URL = 'https://desatasikasik354.github.io/scanner-absensi-pengajian/', TIMEOUT = 10 * 60 * 1000;
 const KEY = { TOKEN: 'hadirkutertib_staff_token', LAST: 'hadirkutertib_staff_last_active', ROLE: 'hadirkutertib_staff_role', USER: 'hadirkutertib_staff_user', DISPLAY: 'hadirkutertib_staff_display_name', SCOPE: 'hadirkutertib_staff_scope' };
+let pendingAttendanceSchedule = null, previousAttendanceRoute = 'beranda', staffAccessModalOpen = false;
 let jamaahData = [], tamuData = [], selectedStaff = null, selectedPermission = null, scannerWindowRef = null, events = null, eventContext = null, sessionTimer = null, isProcessingScan = false;
 let bulkEligibleIds = new Set(), bulkAttendanceStatuses = {}, selectedBulkIds = new Set(), isSavingBulkAttendance = false;
 let izinUnlockedSession = '';
-let makeupSelectedIds = new Set();
+let makeupSelectedIds = new Set(), makeupEventContext = null;
 let exportCurrentHeaders = [];
 let exportCurrentTable = null;
 let izinAccessType = INITIAL_PAGE === 'izin' ? 'link' : 'menu';
@@ -218,29 +219,29 @@ return !!(eventContext && String(eventContext.jenisKegiatan || '').trim().toLowe
 }
 
 function syncPinPromptUI() {
-const piket = isCurrentEventPiket();
-const titleEl = $('pinLockTitle');
-const labelEl = $('pinInputLabel');
-const inputEl = $('staffPinInput');
-const btnEl = $('btnUnlockPin');
-const hintEl = $('pinRoleHint');
-
-if (titleEl) {
-titleEl.innerHTML = piket
-? '<i class="bi bi-shield-lock"></i> Akses Piket Terkunci'
-: '<i class="bi bi-shield-lock"></i> Akses Petugas Terkunci';
+ const titleEl=$('pinLockTitle'), labelEl=$('pinInputLabel'), inputEl=$('staffPinInput'), btnEl=$('btnUnlockPin'), hintEl=$('pinRoleHint');
+ if(titleEl) titleEl.innerHTML='<i class="bi bi-shield-lock-fill"></i> Akses Petugas';
+ if(labelEl) labelEl.textContent='Password';
+ if(inputEl) inputEl.placeholder='Masukkan password';
+ if(btnEl) btnEl.textContent='MASUK KE ABSENSI';
+ if(hintEl) hintEl.textContent='Masukkan username dan password untuk membuka menu absensi.';
 }
-if (labelEl) labelEl.innerHTML = '<i class="bi bi-shield-lock form-label-icon-mark" aria-hidden="true"></i> ' + (piket ? 'PIN Piket' : 'PIN Petugas / Administrator');
-if (inputEl) inputEl.placeholder = piket ? 'Masukkan PIN Piket' : 'Masukkan PIN';
-const userLabel = $('staffUsernameLabel'), userInput = $('staffUsernameInput');
-if (userLabel) userLabel.classList.toggle('hidden', piket);
-if (userInput) { userInput.classList.toggle('hidden', piket); userInput.placeholder = 'Username petugas atau admin'; }
-if (btnEl) btnEl.textContent = piket ? 'BUKA AKSES PIKET' : 'BUKA AKSES PETUGAS';
-if (hintEl) {
-hintEl.textContent = piket
-? 'Kegiatan Piket aktif: gunakan PIN khusus Piket.'
-: 'Masukkan username dan PIN petugas. Administrator menggunakan username admin.';
+function openStaffAccess(pendingSchedule=null) {
+ pendingAttendanceSchedule = pendingSchedule || null;
+ const modal=$('staffAccessModal'); if(!modal)return;
+ staffAccessModalOpen=true; modal.classList.add('show'); modal.setAttribute('aria-hidden','false'); document.body.classList.add('hk-access-open');
+ $('staffUsernameInput').value=''; $('staffPinInput').value=''; msg('pinMessage','',true);
+ setTimeout(()=> $('staffUsernameInput')?.focus(),80);
 }
+function cancelStaffAccess() {
+ const modal=$('staffAccessModal'); if(modal){modal.classList.remove('show');modal.setAttribute('aria-hidden','true');}
+ document.body.classList.remove('hk-access-open'); staffAccessModalOpen=false; pendingAttendanceSchedule=null;
+}
+function openAttendanceMenu() {
+ if(expired()){openStaffAccess();return false;}
+ const btn=document.querySelector('#mainTabs button[data-bs-target="#tabPetugas"]');
+ if(btn&&window.bootstrap) bootstrap.Tab.getOrCreateInstance(btn).show();
+ return true;
 }
 
 function guardMenuAccess(event, role) {
@@ -264,7 +265,7 @@ const user = localStorage.getItem(KEY.USER) || '';
 const displayName = locked ? '' : (localStorage.getItem(KEY.DISPLAY) || (role === 'piket' ? 'Petugas Piket' : (localStorage.getItem(KEY.USER) || (role === 'admin' ? 'Administrator' : 'Petugas'))));
 const loginCard = $('headerLoginCard');
 const sessionCard = $('headerSessionCard');
-if (loginCard) loginCard.classList.toggle('hidden', !locked);
+if (loginCard) loginCard.classList.add('hidden');
 if (sessionCard) sessionCard.hidden = locked;
 const welcomeName = $('headerWelcomeName');
 if (welcomeName) welcomeName.textContent = displayName;
@@ -272,14 +273,15 @@ const attendanceLock = $('lockAttendanceMenu');
 const adminLock = $('lockAdminMenu');
 if (attendanceLock) attendanceLock.classList.toggle('hidden', !locked);
 if (adminLock) adminLock.classList.toggle('hidden', isAdmin);
-$('pinLockCard').classList.toggle('hidden', !locked);
+
 $('staffWorkspaceCard').classList.toggle('hidden', locked);
+const eventCard=$('eventCard'); if(eventCard) eventCard.classList.toggle('hidden',locked);
 const makeupContent = $('makeupSessionContent');
 const makeupLocked = $('makeupSessionLocked');
 if (makeupContent) makeupContent.classList.toggle('hidden', locked);
 if (makeupLocked) makeupLocked.classList.toggle('hidden', !locked);
 const makeupEventLabel = $('makeupActiveEventLabel');
-if (makeupEventLabel) makeupEventLabel.textContent = eventContext ? (eventContext.namaAcara + ' — ' + (eventContext.tingkatKegiatan || '') + (eventContext.jenisKegiatan ? ' / ' + eventContext.jenisKegiatan : '')) : 'Belum dipilih';
+if (makeupEventLabel) makeupEventLabel.textContent = makeupEventContext ? (makeupEventContext.namaAcara + ' — ' + makeupEventContext.tingkatKegiatan + (makeupEventContext.jenisKegiatan ? ' / ' + makeupEventContext.jenisKegiatan : '')) : 'Belum dipilih';
 
 const adminTab = $('navAdminManagement');
 const adminCard = $('adminAccountsCard');
@@ -298,14 +300,14 @@ syncPinPromptUI();
 function lockStaffSession(reason, backend = true) { const t = token(); [KEY.TOKEN,KEY.LAST,KEY.ROLE,KEY.USER,KEY.DISPLAY,KEY.SCOPE].forEach(k=>{sessionStorage.removeItem(k);localStorage.removeItem(k);}); renderLock(); if (backend && t) gas.run.logoutStaff(t); if (reason) { if (/sesi.*berakhir|berakhir.*sesi|tidak aktif/i.test(reason)) showBanner('Sesi petugas berakhir', reason, 'warning', true); else msg('pinMessage', reason, false); } }
 
 function unlockStaffSession() {
-if (!eventContext) { msg('pinMessage', 'Pilih tingkat kegiatan dan nama acara terlebih dahulu.', false); return; }
-const b = $('btnUnlockPin'), p = $('staffPinInput').value.trim(), piket = isCurrentEventPiket();
+const b = $('btnUnlockPin'), p = $('staffPinInput').value.trim(), piket = false;
 const username = piket ? '' : String($('staffUsernameInput').value || '').trim();
-if (!p || (!piket && !username)) { msg('pinMessage', piket ? 'PIN wajib diisi.' : 'Username dan PIN wajib diisi.', false); return; }
+if (!p || !username) { msg('pinMessage', 'Username dan password wajib diisi.', false); return; }
 const rpcName = piket ? 'verifyPiketPin' : 'verifyStaffCredentials';
 b.disabled = true;
 const done = r => {
  b.disabled = false; $('staffPinInput').value = '';
+ const scheduleToApply = pendingAttendanceSchedule;
  sessionStorage.setItem(KEY.TOKEN, r.token); localStorage.setItem(KEY.TOKEN, r.token);
  sessionStorage.setItem(KEY.LAST, String(Date.now())); localStorage.setItem(KEY.LAST, String(Date.now()));
  sessionStorage.setItem(KEY.ROLE, r.role || 'petugas'); localStorage.setItem(KEY.ROLE, r.role || 'petugas');
@@ -313,8 +315,11 @@ const done = r => {
  const accountDisplayName = r.displayName || (piket ? 'Petugas Piket' : (r.role === 'admin' ? 'Administrator' : (r.username || 'Petugas')));
  sessionStorage.setItem(KEY.DISPLAY, accountDisplayName); localStorage.setItem(KEY.DISPLAY, accountDisplayName);
  sessionStorage.setItem(KEY.SCOPE, r.scope || 'ALL'); localStorage.setItem(KEY.SCOPE, r.scope || 'ALL');
- touch(); renderLock(); $('activeEventBadge').textContent = eventContext.namaAcara + (piket ? ' (PIKET)' : ' — ' + (r.displayName || r.username || 'petugas'));
- msg('staffMessage', piket ? 'Akses Piket Absensi Terbuka.' : 'Akses Absensi Terbuka sebagai ' + (r.role === 'admin' ? 'Administrator' : ((r.displayName || r.username) + ' (' + r.scope + ')')) + '. Sesi berakhir setelah 10 menit tidak aktif.', true);
+ touch(); cancelStaffAccess(); renderLock();
+ if(scheduleToApply) applyAttendanceSchedule(scheduleToApply);
+ const attendanceBtn=document.querySelector('#mainTabs button[data-bs-target="#tabPetugas"]'); if(attendanceBtn&&window.bootstrap) bootstrap.Tab.getOrCreateInstance(attendanceBtn).show();
+ $('activeEventBadge').textContent = (eventContext?.namaAcara || 'Pilih acara') + ' — ' + (r.displayName || r.username || 'petugas');
+ msg('staffMessage', 'Akses Absensi Terbuka sebagai ' + (r.role === 'admin' ? 'Administrator' : ((r.displayName || r.username) + ' (' + r.scope + ')')) + '. Sesi berakhir setelah 10 menit tidak aktif.', true);
  refreshBulkAttendanceData();
  if (r.role === 'admin') loadOfficerAccounts();
 };
@@ -331,9 +336,9 @@ function loadOfficerAccounts() {
   if (!items.length) { el.textContent = 'Belum ada akun petugas. Tambahkan akun pertama.'; return; }
   items.forEach(a => {
    const row = document.createElement('div'); row.className = 'd-flex justify-content-between align-items-center border rounded p-2 mb-2 gap-2';
-   const info = document.createElement('div'); info.textContent = a.name + ' — ' + a.username + ' — ' + a.scope + (a.active ? ' — Aktif' : ' — Nonaktif');
+   const info = document.createElement('div'); info.textContent = a.name + ' — ' + a.username + ' — ' + a.scope + (a.active ? ' — Aktif' : ' — Nonaktif') + (a.hasPassword ? ' — Password aktif' : ' — Masih memakai PIN lama');
    const actions = document.createElement('div'); actions.className = 'd-flex gap-1';
-   const edit = document.createElement('button'); edit.className = 'btn btn-sm btn-outline-primary'; edit.textContent = 'Edit'; edit.onclick = () => { $('accountUsername').value=a.username; $('accountName').value=a.name; $('accountScope').value=a.scope; $('accountPin').value=''; $('accountUsername').focus(); };
+   const edit = document.createElement('button'); edit.className = 'btn btn-sm btn-outline-primary'; edit.textContent = 'Edit'; edit.onclick = () => { $('accountUsername').value=a.username; $('accountName').value=a.name; $('accountScope').value=a.scope; $('accountPassword').value=''; $('accountUsername').focus(); };
    const btn = document.createElement('button'); btn.className = 'btn btn-sm ' + (a.active ? 'btn-outline-danger' : 'btn-outline-success'); btn.textContent = a.active ? 'Nonaktifkan' : 'Aktifkan';
    btn.onclick = () => setOfficerAccountActive(a.username, !a.active); actions.append(edit,btn); row.append(info, actions); el.appendChild(row);
   });
@@ -341,14 +346,14 @@ function loadOfficerAccounts() {
 }
 function saveOfficerAccount() {
  const button = document.querySelector('#adminAccountsCard button[onclick="saveOfficerAccount()"]');
- const p = { token: token(), username: $('accountUsername').value.trim().toLowerCase(), name: $('accountName').value.trim(), scope: $('accountScope').value, pin: $('accountPin').value.trim() };
+ const p = { token: token(), username: $('accountUsername').value.trim().toLowerCase(), name: $('accountName').value.trim(), scope: $('accountScope').value, password: $('accountPassword').value };
  if (!p.username || !p.name) { msg('accountMessage', 'Username dan nama petugas wajib diisi.', false); return; }
  if (!p.token || localStorage.getItem(KEY.ROLE) !== 'admin' || expired()) { msg('accountMessage', 'Sesi administrator berakhir. Silakan login kembali.', false); return; }
  if (button) { button.disabled = true; button.textContent = 'MENYIMPAN...'; }
  gas.run.withSuccessHandler(r => {
    if (button) { button.disabled = false; button.textContent = 'SIMPAN AKUN'; }
    msg('accountMessage', r.message, true);
-   $('accountPin').value = '';
+   $('accountPassword').value = '';
    $('accountUsername').value = ''; $('accountName').value = '';
    loadOfficerAccounts();
  }).withFailureHandler(e => {
@@ -360,7 +365,7 @@ function setOfficerAccountActive(username, active) {
  gas.run.withSuccessHandler(r => { msg('accountMessage', r.message, true); loadOfficerAccounts(); }).withFailureHandler(e => msg('accountMessage', e.message, false)).setStaffAccountActive({ token: token(), username, active });
 }
 
-function loadEvents() { gas.run.withSuccessHandler(x => { events = x; updateEventKinds(); updateIzinKinds(); updateDashEvents(); updateGraphEvents(); updatePersonalRecapFilterOptions(); if ($('tabGrafik')?.classList.contains('active')) loadGraphPage(); }).withFailureHandler(e => msg('pinMessage', e.message, false)).getEventOptions(); }
+function loadEvents() { gas.run.withSuccessHandler(x => { events = x; updateEventKinds(); updateMakeupEventKinds(); updateIzinKinds(); updateDashEvents(); updateGraphEvents(); updatePersonalRecapFilterOptions(); if ($('tabGrafik')?.classList.contains('active')) loadGraphPage(); }).withFailureHandler(e => msg('pinMessage', e.message, false)).getEventOptions(); }
 
 function updateEventKinds() { if (!events) return; const level = $('eventLevel').value, wrap = $('eventKindWrap'), kind = $('eventKind'), name = $('eventName'); wrap.classList.toggle('hidden', level !== 'Desa'); kind.innerHTML = '<option value="">Pilih jenis kegiatan</option>'; name.innerHTML = '<option value="">Pilih nama acara</option>'; if (level === 'Kelompok') { Object.keys(events.kelompok.reduce((a, x) => (a[x] = 1, a), {})).forEach(x => name.add(new Option(x, x))); } else if (level === 'Desa') { events.desa.forEach(x => kind.add(new Option(x, x))); } eventContext = null; renderLock(); }
 function updateEventNames() { if (!events) return; const k = $('eventKind').value, n = $('eventName'); n.innerHTML = '<option value="">Pilih nama acara</option>'; Object.keys((events.desaAcara || {})[k] || {}).forEach(x => n.add(new Option(x, x))); eventContext = null; }
@@ -918,9 +923,68 @@ function submitManualAttendance() {
   send(false);
 }
 
+function updateMakeupEventKinds() {
+  if (!events || !$('makeupEventLevel')) return;
+  const level = $('makeupEventLevel').value;
+  const wrap = $('makeupEventKindWrap'), kind = $('makeupEventKind'), name = $('makeupEventName');
+  wrap.classList.toggle('hidden', level !== 'Desa');
+  kind.innerHTML = '<option value="">Pilih jenis kegiatan</option>';
+  name.innerHTML = '<option value="">Pilih nama acara</option>';
+  if (level === 'Kelompok') {
+    Array.from(new Set(events.kelompok || [])).forEach(x => name.add(new Option(x, x)));
+  } else if (level === 'Desa') {
+    (events.desa || []).forEach(x => kind.add(new Option(x, x)));
+  }
+  makeupEventContext = null;
+  makeupSelectedIds.clear();
+  $('makeupEventHint').textContent = 'Pilih acara untuk melanjutkan absensi susulan.';
+  renderMakeupParticipantList();
+  renderLock();
+}
+
+function updateMakeupEventNames() {
+  if (!events) return;
+  const kind = $('makeupEventKind').value, name = $('makeupEventName');
+  name.innerHTML = '<option value="">Pilih nama acara</option>';
+  Object.keys((events.desaAcara || {})[kind] || {}).forEach(x => name.add(new Option(x, x)));
+  makeupEventContext = null;
+  makeupSelectedIds.clear();
+  $('makeupEventHint').textContent = 'Pilih nama acara.';
+  renderMakeupParticipantList();
+}
+
+function updateMakeupEventContext() {
+  const level = $('makeupEventLevel')?.value || '';
+  const kind = level === 'Kelompok' ? 'Pengajian' : ($('makeupEventKind')?.value || '');
+  const name = $('makeupEventName')?.value || '';
+  makeupEventContext = level && name ? { tingkatKegiatan: level, jenisKegiatan: kind, namaAcara: name } : null;
+  makeupSelectedIds.clear();
+  $('makeupEventHint').textContent = makeupEventContext
+    ? `Acara terpilih: ${name}. Pastikan konteks kegiatan sudah benar.`
+    : 'Pilih tingkat kegiatan, jenis kegiatan (untuk Desa), dan acara.';
+  updateMakeupParticipantOptions();
+  renderLock();
+}
+
+function populateMakeupParticipantFilters() {
+  const group = $('makeupGroupFilter'), age = $('makeupAgeFilter');
+  if (!group || !age) return;
+  const oldGroup = group.value, oldAge = age.value;
+  group.innerHTML = '<option value="">Semua kelompok</option>';
+  age.innerHTML = '<option value="">Semua jenjang usia</option>';
+  const data = jamaahData || [];
+  [...new Set(data.map(p => p.kelompok || 'Belum Dikelompokkan'))].sort((a,b)=>a.localeCompare(b,'id')).forEach(v=>group.add(new Option(v,v)));
+  [...new Set(data.map(p => p.jenjang || 'Belum Ditentukan'))].sort((a,b)=>a.localeCompare(b,'id')).forEach(v=>age.add(new Option(v,v)));
+  if ([...group.options].some(o=>o.value===oldGroup)) group.value=oldGroup;
+  if ([...age.options].some(o=>o.value===oldAge)) age.value=oldAge;
+}
+
 function updateMakeupParticipantOptions() {
   makeupSelectedIds = new Set();
   if ($('makeupSearch')) $('makeupSearch').value = '';
+  const jamaah = $('makeupParticipantType')?.value !== 'tamu';
+  $('makeupParticipantFilters')?.classList.toggle('hidden', !jamaah);
+  if (jamaah) populateMakeupParticipantFilters();
   renderMakeupParticipantList();
 }
 
@@ -930,13 +994,20 @@ function renderMakeupParticipantList() {
   const type = $('makeupParticipantType') ? $('makeupParticipantType').value : 'jamaah';
   const data = type === 'tamu' ? tamuData : jamaahData;
   const query = String($('makeupSearch')?.value || '').trim().toLocaleLowerCase('id-ID');
-  const matches = data.filter(person => !query ||
-    String(person.nama || '').toLocaleLowerCase('id-ID').includes(query) ||
-    String(person.id || '').toLocaleLowerCase('id-ID').includes(query) ||
-    String(person.kelompok || person.asalDesa || '').toLocaleLowerCase('id-ID').includes(query)
+  const group = type === 'jamaah' ? ($('makeupGroupFilter')?.value || '') : '';
+  const age = type === 'jamaah' ? ($('makeupAgeFilter')?.value || '') : '';
+  const matches = data.filter(person =>
+    (!group || (person.kelompok || 'Belum Dikelompokkan') === group) &&
+    (!age || (person.jenjang || 'Belum Ditentukan') === age) &&
+    (!query || String(person.nama || '').toLocaleLowerCase('id-ID').includes(query) ||
+      String(person.id || '').toLocaleLowerCase('id-ID').includes(query) ||
+      String(person.kelompok || person.asalDesa || '').toLocaleLowerCase('id-ID').includes(query))
   ).slice(0, 100);
   list.innerHTML = '';
-  if (!matches.length) {
+  if (!makeupEventContext) {
+    const empty = document.createElement('div'); empty.className = 'small text-muted p-2';
+    empty.textContent = 'Pilih tingkat kegiatan dan acara terlebih dahulu.'; list.appendChild(empty);
+  } else if (!matches.length) {
     const empty = document.createElement('div'); empty.className = 'small text-muted p-2';
     empty.textContent = query ? 'Peserta tidak ditemukan.' : 'Belum ada data peserta.'; list.appendChild(empty);
   } else {
@@ -949,13 +1020,12 @@ function renderMakeupParticipantList() {
         updateMakeupSelectedCount();
       });
       const text = document.createElement('span');
-      text.textContent = `${person.nama} — ${person.kelompok || person.asalDesa || '-'} (${person.id})`;
+      text.textContent = `${person.nama} — ${person.kelompok || person.asalDesa || '-'}${person.jenjang ? ' • ' + person.jenjang : ''} (${person.id})`;
       label.append(checkbox, text); list.appendChild(label);
     });
   }
   updateMakeupSelectedCount();
 }
-
 function updateMakeupSelectedCount() {
   const count = $('makeupSelectedCount');
   if (count) count.textContent = `${makeupSelectedIds.size} peserta dipilih`;
@@ -976,7 +1046,7 @@ function clearMakeupSelection() {
 
 function submitMakeupAttendance() {
   if (expired()) { lockStaffSession('Sesi berakhir.'); return; }
-  if (!eventContext) { msg('makeupMessage', 'Pilih acara terlebih dahulu pada bagian Pilih Kegiatan.', false); return; }
+  if (!makeupEventContext) { msg('makeupMessage', 'Pilih Tingkat Kegiatan, Jenis Kegiatan (untuk Desa), dan Acara pada form Absensi Susulan.', false); return; }
   const ids = Array.from(makeupSelectedIds);
   const tanggalHadir = $('makeupDate').value;
   const waktuHadir = $('makeupTime').value;
@@ -1015,7 +1085,7 @@ function submitMakeupAttendance() {
       next(); return;
     }
     const payload = { token: token(), id, tipePeserta: personType, tanggalHadir, waktuHadir, alasan,
-      kelompok: person.kelompok || '', ...eventContext };
+      kelompok: person.kelompok || '', ...makeupEventContext };
     gas.run.withSuccessHandler(result => {
       summary.success.push(result.nama || person.nama);
       msg('makeupMessage', `Memproses absensi susulan ${index} dari ${ids.length} peserta...`, true);
@@ -1914,6 +1984,74 @@ function formatTodayJakartaLabel() {
     timeZone: 'Asia/Jakarta', weekday: 'long', day: 'numeric', month: 'long', year: 'numeric'
   }).format(new Date());
 }
+function applyAttendanceSchedule(ev) {
+ if(!ev)return;
+ if(!events){setTimeout(()=>applyAttendanceSchedule(ev),250);return;}
+ const level=$('eventLevel'), kind=$('eventKind'), name=$('eventName');
+ level.value=ev.tingkatKegiatan||''; updateEventKinds();
+ if((ev.tingkatKegiatan||'')==='Desa') { kind.value=ev.jenisKegiatan||''; updateEventNames(); }
+ name.value=ev.namaAcara||''; renderEventSelection();
+ if(!$('eventHint').textContent) $('eventHint').textContent='Jadwal dipilih dari Beranda.';
+}
+let todayActivitySelectionId = '';
+let todayActivityRefreshRequest = 0;
+function todayActivityId(ev) {
+  return [ev.tanggal, ev.wilayah, ev.tingkatKegiatan, ev.jenisKegiatan, ev.namaAcara, ev.waktuMulai].map(x => String(x || '').trim()).join('|');
+}
+function renderTodayActivityStats(ev, loading = false) {
+  const title = $('todayStatsEventTitle'), meta = $('todayStatsEventMeta'), status = $('todayStatsStatus'), grid = $('todayStatsGrid');
+  if (!title || !meta || !status || !grid) return;
+  title.textContent = ev ? (ev.namaAcara || 'Nama acara') : 'Pilih kegiatan';
+  meta.textContent = ev ? [ev.tingkatKegiatan, ev.jenisKegiatan, ev.wilayah, ev.waktuMulai].filter(Boolean).join(' • ') : 'Ringkasan akan mengikuti kegiatan yang dipilih.';
+  if (loading) {
+    status.textContent = 'Mengambil ringkasan kehadiran kegiatan...';
+    grid.querySelectorAll('strong').forEach(x => x.textContent = '…');
+  }
+}
+function selectTodayActivity(ev, card) {
+  if (!ev) return;
+  const grid = $('todayStatsGrid');
+  const status = $('todayStatsStatus');
+  if (!grid || !status) return;
+  todayActivitySelectionId = todayActivityId(ev);
+  const refreshRequest = ++todayActivityRefreshRequest;
+  document.querySelectorAll('.today-activity-button').forEach(x => x.classList.toggle('is-selected', x.dataset.activityId === todayActivitySelectionId));
+  renderTodayActivityStats(ev, true);
+  const today = getTodayJakartaDate();
+  gas.run.withSuccessHandler(result => {
+    // Abaikan respons terlambat dari kartu yang sudah tidak dipilih.
+    if (refreshRequest !== todayActivityRefreshRequest || todayActivitySelectionId !== todayActivityId(ev)) return;
+    const values = [
+      ['stat-total', result.totalPeserta], ['stat-present', result.totalHadir],
+      ['stat-permission', result.totalIzin], ['stat-sick', result.totalSakit],
+      ['stat-absent', result.totalTanpaKeterangan]
+    ];
+    values.forEach(([cls, value]) => { const el = grid.querySelector('.' + cls + ' strong'); if (el) el.textContent = Number(value || 0).toLocaleString('id-ID'); });
+    status.textContent = 'Data khusus kegiatan ini • ' + (result.periodeLabel || today) + '. Status mengikuti rekap absensi tersimpan.';
+  }).withFailureHandler(error => {
+    if (refreshRequest !== todayActivityRefreshRequest || todayActivitySelectionId !== todayActivityId(ev)) return;
+    status.textContent = (error && error.message) || 'Ringkasan belum dapat dimuat.';
+    grid.querySelectorAll('strong').forEach(x => x.textContent = '—');
+  }).getEventDashboard({
+    tingkatKegiatan: ev.tingkatKegiatan || '',
+    jenisKegiatan: ev.jenisKegiatan || '',
+    namaAcara: ev.namaAcara || '',
+    modeTanggal: 'tanggal', nilaiTanggal: today
+  });
+}
+function handleTodayActivityClick(ev) {
+  if (!ev) return;
+  // Jika belum login, simpan jadwal agar diterapkan setelah autentikasi berhasil.
+  if (expired()) {
+    openStaffAccess(ev);
+    return;
+  }
+  const btn = document.querySelector('#mainTabs button[data-bs-target="#tabPetugas"]');
+  if (btn && window.bootstrap) bootstrap.Tab.getOrCreateInstance(btn).show();
+  applyAttendanceSchedule(ev);
+  const badge = $('activeEventBadge');
+  if (badge) badge.textContent = (ev.namaAcara || 'Pilih acara') + ' — ' + (localStorage.getItem(KEY.DISPLAY) || 'Petugas');
+}
 function loadTodayActivities() {
   const list = $('todayActivitiesList');
   const status = $('todayActivitiesStatus');
@@ -1926,48 +2064,50 @@ function loadTodayActivities() {
     const today = getTodayJakartaDate();
     const events = (Array.isArray(rows) ? rows : [])
       .filter(ev => String(ev.tanggal || '').slice(0,10) === today)
-      .sort((a,b) => String(a.waktuMulai || '99:99').localeCompare(String(b.waktuMulai || '99:99')) ||
-                     String(a.namaAcara || '').localeCompare(String(b.namaAcara || ''), 'id'));
+      .sort((a,b) => String(a.waktuMulai || '99:99').localeCompare(String(b.waktuMulai || '99:99')) || String(a.namaAcara || '').localeCompare(String(b.namaAcara || ''), 'id'));
     list.innerHTML = '';
     if (!events.length) {
       status.textContent = 'Tidak ada kegiatan yang terjadwal hari ini.';
-      const empty = document.createElement('div');
-      empty.className = 'today-activity-empty';
+      const empty = document.createElement('div'); empty.className = 'today-activity-empty';
       const icon = document.createElement('i'); icon.className = 'bi bi-calendar2-check';
       const label = document.createElement('span'); label.textContent = 'Belum ada agenda untuk hari ini.';
-      empty.append(icon, label); list.appendChild(empty); return;
+      empty.append(icon, label); list.appendChild(empty);
+      todayActivitySelectionId = ''; renderTodayActivityStats(null); $('todayStatsStatus').textContent = 'Belum ada jadwal untuk dihitung.';
+      return;
     }
-    status.textContent = events.length + ' kegiatan terjadwal hari ini • Gulir daftar untuk melihat semua kegiatan.';
-    events.forEach(ev => {
-      const card = document.createElement('article'); card.className = 'today-activity-item';
-      const time = document.createElement('div'); time.className = 'today-activity-time';
-      const mainTime = document.createElement('span'); mainTime.textContent = ev.waktuMulai || 'Waktu belum diatur';
-      const endTime = document.createElement('small'); endTime.textContent = ev.waktuSelesai ? 's/d ' + ev.waktuSelesai : 'Jam selesai —';
-      time.append(mainTime, endTime);
-      const detail = document.createElement('div'); detail.className = 'today-activity-detail';
-      const name = document.createElement('div'); name.className = 'today-activity-name'; name.textContent = ev.namaAcara || 'Nama acara belum diisi';
-      const meta = document.createElement('div'); meta.className = 'today-activity-meta';
-      const fields = [
-        ['bi-geo-alt', ev.wilayah || 'Wilayah belum diisi'],
-        ['bi-diagram-3', (ev.tingkatKegiatan || '') + (ev.jenisKegiatan ? ' • ' + ev.jenisKegiatan : '')],
-        ['bi-geo', ev.tempat || 'Tempat belum diisi']
-      ];
-      fields.filter(x => x[1]).forEach(([iconName, value]) => {
-        const item = document.createElement('span');
-        const icon = document.createElement('i'); icon.className = 'bi ' + iconName;
-        item.append(icon, document.createTextNode(value)); meta.appendChild(item);
+    status.textContent = events.length + ' kegiatan terjadwal hari ini • Pilih kegiatan; daftar dapat digulir ke bawah.';
+    events.forEach((ev, index) => {
+      const card = document.createElement('button'); card.type='button'; card.className='today-activity-item today-activity-button';
+      card.dataset.activityId = todayActivityId(ev);
+      card.addEventListener('click', () => {
+        // Klik satu kali: pilih kegiatan dan refresh ringkasan realtime pada kartu.
+        selectTodayActivity(ev, card);
       });
-      detail.append(name, meta);
-      const tag = document.createElement('div'); tag.className = 'today-activity-tag';
-      tag.textContent = ev.tingkatKegiatan || 'Kegiatan';
-      card.append(time, detail, tag); list.appendChild(card);
+      card.addEventListener('dblclick', event => {
+        // Klik dua kali: lanjut ke Absensi sesuai aturan akses petugas yang sudah ada.
+        event.preventDefault();
+        handleTodayActivityClick(ev);
+      });
+      const time = document.createElement('div'); time.className='today-activity-time';
+      const mainTime=document.createElement('span'); mainTime.textContent=ev.waktuMulai||'—';
+      const endTime=document.createElement('small'); endTime.textContent=ev.waktuSelesai?'s/d '+ev.waktuSelesai:'Jam selesai —'; time.append(mainTime,endTime);
+      const detail=document.createElement('div'); detail.className='today-activity-detail';
+      const name=document.createElement('div'); name.className='today-activity-name'; name.textContent=ev.namaAcara||'Nama acara belum diisi';
+      const meta=document.createElement('div'); meta.className='today-activity-meta';
+      [['bi-geo-alt',ev.wilayah||'Wilayah belum diisi'],['bi-diagram-3',[ev.tingkatKegiatan,ev.jenisKegiatan].filter(Boolean).join(' • ')],['bi-geo',ev.tempat||'Tempat belum diisi']].filter(x=>x[1]).forEach(([ic,val])=>{const item=document.createElement('span');const icon=document.createElement('i');icon.className='bi '+ic;item.append(icon,document.createTextNode(val));meta.appendChild(item);});
+      detail.append(name,meta);
+      const tag=document.createElement('div'); tag.className='today-activity-tag'; tag.textContent=ev.tingkatKegiatan||'Kegiatan';
+      const arrow=document.createElement('i'); arrow.className='bi bi-chevron-right today-activity-arrow';
+      card.append(time,detail,tag,arrow); list.appendChild(card);
+      if(index===0) card.classList.add('is-selected');
     });
+    selectTodayActivity(events[0], list.querySelector('.today-activity-button'));
   }).withFailureHandler(error => {
     status.textContent = 'Jadwal hari ini belum dapat dimuat.';
     list.innerHTML = '';
-    const empty = document.createElement('div'); empty.className = 'today-activity-empty';
-    const icon = document.createElement('i'); icon.className = 'bi bi-exclamation-circle';
-    const label = document.createElement('span'); label.textContent = (error && error.message) || 'Periksa koneksi lalu coba kembali.';
+    const empty = document.createElement('div'); empty.className='today-activity-empty';
+    const icon=document.createElement('i'); icon.className='bi bi-exclamation-circle';
+    const label=document.createElement('span'); label.textContent=(error&&error.message)||'Periksa koneksi lalu coba kembali.';
     empty.append(icon,label); list.appendChild(empty);
   }).getJadwalAmrin('');
 }
@@ -1976,6 +2116,11 @@ window.addEventListener('click', () => { if (token() && !expired()) touch(); });
 window.addEventListener('keydown', () => { if (token() && !expired()) touch(); });
 window.addEventListener('pagehide', () => { /* Sesi disimpan per token; tidak logout otomatis saat tab berpindah/ditutup. */ });
 
+document.addEventListener('click', event => {
+ const attendanceNav=event.target.closest('#mainTabs button[data-bs-target="#tabPetugas"]');
+ if(attendanceNav && expired()) { event.preventDefault(); event.stopImmediatePropagation(); openStaffAccess(); }
+}, true);
+document.addEventListener('keydown',event=>{if(event.key==='Escape'&&staffAccessModalOpen)cancelStaffAccess();});
 document.addEventListener('DOMContentLoaded', () => {
 // Mode tautan khusus: hanya tampilkan halaman sesuai parameter ?page=petugas atau ?page=izin.
 if (IS_DEDICATED_PAGE) {
@@ -2041,3 +2186,208 @@ document.querySelector('#mainTabs button[data-bs-target="#tabIzin"]').click();
 });
 
  document.addEventListener('DOMContentLoaded',()=>{ if($('recapPeriod')){$('recapPeriod').addEventListener('change',updatePersonalRecapPeriodInput);updatePersonalRecapPeriodInput();} updatePersonalRecapFilterOptions(); });
+
+
+/* ==========================================================================
+   HADIRKUTERTIB 3.0 — PHASE 2
+   Safe hash-based SPA navigation + responsive mobile navigation drawer.
+   Bootstrap Tabs remain the view controller; all existing tab IDs, handlers,
+   permissions, API calls, dedicated ?page=petugas/izin links are preserved.
+   ========================================================================== */
+(() => {
+  'use strict';
+
+  const HK_ROUTES = Object.freeze({
+    beranda: '#tabHome',
+    absensi: '#tabPetugas',
+    'absensi-susulan': '#tabMakeup',
+    'registrasi-tamu': '#tabGuestRegistration',
+    petugas: '#tabAdminManagement',
+    'izin-sakit': '#tabIzin',
+    jadwal: '#tabJadwal',
+    dashboard: '#tabDashboard',
+    grafik: '#tabGrafik'
+  });
+
+  const HK_TAB_TO_ROUTE = Object.freeze(
+    Object.fromEntries(Object.entries(HK_ROUTES).map(([route, target]) => [target, route]))
+  );
+
+  const hkIsDedicatedPage = (() => {
+    const page = new URLSearchParams(window.location.search).get('page');
+    return page === 'petugas' || page === 'izin';
+  })();
+
+  let hkPendingHistoryRoute = '';
+  let hkMobileDrawerOpen = false;
+
+  function hkRouteFromLocation() {
+    const raw = String(window.location.hash || '').replace(/^#\/?/, '').trim();
+    return Object.prototype.hasOwnProperty.call(HK_ROUTES, raw) ? raw : '';
+  }
+
+  function hkActiveRoute() {
+    const active = document.querySelector('#mainTabs .nav-link.active[data-bs-target]');
+    const target = active && active.getAttribute('data-bs-target');
+    return HK_TAB_TO_ROUTE[target] || 'beranda';
+  }
+
+  function hkWriteRoute(route, replace = false) {
+    const target = HK_ROUTES[route];
+    if (!target) return;
+    const nextUrl = window.location.pathname + window.location.search + '#/' + route;
+    const currentUrl = window.location.pathname + window.location.search + window.location.hash;
+    if (nextUrl === currentUrl) return;
+    const method = replace ? 'replaceState' : 'pushState';
+    window.history[method]({ hkRoute: route }, '', nextUrl);
+  }
+
+  function hkShowRoute(route, fromHistory = false) {
+    const target = HK_ROUTES[route];
+    if (!target) return false;
+
+    const button = document.querySelector(
+      '#mainTabs button[data-bs-target="' + target + '"]'
+    );
+    if (!button || !window.bootstrap || !window.bootstrap.Tab) return false;
+
+    const alreadyActive = button.classList.contains('active');
+    if (fromHistory && !alreadyActive) hkPendingHistoryRoute = route;
+
+    window.bootstrap.Tab.getOrCreateInstance(button).show();
+
+    if (alreadyActive && fromHistory) hkPendingHistoryRoute = '';
+    return true;
+  }
+
+  function hkCloseMobileDrawer() {
+    if (!hkMobileDrawerOpen) return;
+    hkMobileDrawerOpen = false;
+    document.body.classList.remove('hk-mobile-nav-open');
+
+    const toggle = document.getElementById('hkMobileMenuToggle');
+    const overlay = document.getElementById('hkMobileNavOverlay');
+    if (toggle) {
+      toggle.setAttribute('aria-expanded', 'false');
+      toggle.focus({ preventScroll: true });
+    }
+    if (overlay) overlay.hidden = true;
+  }
+
+  function hkOpenMobileDrawer() {
+    hkMobileDrawerOpen = true;
+    document.body.classList.add('hk-mobile-nav-open');
+
+    const toggle = document.getElementById('hkMobileMenuToggle');
+    const overlay = document.getElementById('hkMobileNavOverlay');
+    if (toggle) toggle.setAttribute('aria-expanded', 'true');
+    if (overlay) overlay.hidden = false;
+
+    const active = document.querySelector('#mainTabs .nav-link.active');
+    if (active) active.focus({ preventScroll: true });
+  }
+
+  function hkBuildMobileDrawer() {
+    const container = document.querySelector('.main-container');
+    const nav = document.getElementById('mainTabs');
+    if (!container || !nav || document.getElementById('hkMobileMenuToggle')) return;
+
+    const toggle = document.createElement('button');
+    toggle.type = 'button';
+    toggle.id = 'hkMobileMenuToggle';
+    toggle.className = 'hk-mobile-menu-toggle';
+    toggle.setAttribute('aria-controls', 'mainTabs');
+    toggle.setAttribute('aria-expanded', 'false');
+    toggle.innerHTML = '<i class="bi bi-list" aria-hidden="true"></i><span>Menu navigasi</span><i class="bi bi-chevron-down hk-mobile-menu-chevron" aria-hidden="true"></i>';
+    toggle.addEventListener('click', () => {
+      if (hkMobileDrawerOpen) hkCloseMobileDrawer();
+      else hkOpenMobileDrawer();
+    });
+
+    const overlay = document.createElement('button');
+    overlay.type = 'button';
+    overlay.id = 'hkMobileNavOverlay';
+    overlay.className = 'hk-mobile-nav-overlay';
+    overlay.setAttribute('aria-label', 'Tutup menu navigasi');
+    overlay.hidden = true;
+    overlay.addEventListener('click', hkCloseMobileDrawer);
+
+    container.insertBefore(toggle, nav);
+    container.insertBefore(overlay, nav);
+
+    nav.setAttribute('aria-label', 'Navigasi utama HADIRKUTERTIB');
+    nav.setAttribute('aria-describedby', 'hkMobileMenuToggle');
+
+    nav.addEventListener('click', event => {
+      const item = event.target.closest('button[data-bs-target]');
+      if (item && window.matchMedia('(max-width: 900px)').matches) {
+        hkCloseMobileDrawer();
+      }
+    });
+
+    document.addEventListener('keydown', event => {
+      if (event.key === 'Escape' && hkMobileDrawerOpen) hkCloseMobileDrawer();
+    });
+
+    window.addEventListener('resize', () => {
+      if (!window.matchMedia('(max-width: 900px)').matches && hkMobileDrawerOpen) {
+        hkCloseMobileDrawer();
+      }
+    });
+  }
+
+  function hkInitSpaNavigation() {
+    if (hkIsDedicatedPage) return;
+
+    const nav = document.getElementById('mainTabs');
+    if (!nav) return;
+
+    hkBuildMobileDrawer();
+
+    const requestedRoute = hkRouteFromLocation();
+    if (requestedRoute) {
+      hkShowRoute(requestedRoute, false);
+    } else {
+      hkWriteRoute(hkActiveRoute(), true);
+    }
+
+    // Any tab shown by a user click or existing application code updates the URL.
+    // Existing Bootstrap tab events continue to run normally.
+    document.addEventListener('shown.bs.tab', event => {
+      const target = event.target && event.target.getAttribute('data-bs-target');
+      const route = HK_TAB_TO_ROUTE[target];
+      if (!route) return;
+
+      if (hkPendingHistoryRoute === route) {
+        hkPendingHistoryRoute = '';
+      } else {
+        hkWriteRoute(route, false);
+      }
+
+      hkCloseMobileDrawer();
+    });
+
+    // Browser Back/Forward restores the matching existing Bootstrap tab.
+    window.addEventListener('popstate', () => {
+      const route = hkRouteFromLocation();
+      if (route) {
+        hkShowRoute(route, true);
+      } else {
+        const fallback = hkActiveRoute();
+        hkWriteRoute(fallback, true);
+      }
+    });
+
+    // Support manually edited or externally opened hash routes.
+    window.addEventListener('hashchange', () => {
+      const route = hkRouteFromLocation();
+      if (route) hkShowRoute(route, false);
+    });
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', hkInitSpaNavigation, { once: true });
+  } else {
+    hkInitSpaNavigation();
+  }
+})();
