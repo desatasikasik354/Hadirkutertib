@@ -1521,3 +1521,201 @@ body[data-hk-dedicated-page] .main-container > .notification-toolbar {
     transition: none !important;
   }
 }
+
+
+/* ==========================================================================
+   HADIRKUTERTIB 3.0 — ANDROID DASHBOARD RESPONSIVE HOTFIX
+   Some Android browsers use a desktop-width layout viewport even on phones.
+   max-device-width catches the physical handset width and forces the mobile
+   application shell and full-width dashboard layout without touching data.
+   ========================================================================== */
+@media only screen and (max-device-width: 600px) {
+  /* Use a single-column app shell on physical phone screens, including
+     browsers where "Desktop site" has expanded the CSS layout viewport. */
+  .main-container,
+  body:has(#tabDashboard.active) .main-container {
+    width: 100% !important;
+    max-width: 100% !important;
+    grid-template-columns: minmax(0, 1fr) !important;
+    grid-template-areas:
+      "alert"
+      "toolbar"
+      "menu-toggle"
+      "content" !important;
+    column-gap: 0 !important;
+    row-gap: 10px !important;
+    overflow-x: clip;
+  }
+
+  .main-container > #hkMobileMenuToggle {
+    grid-area: menu-toggle !important;
+    display: inline-flex !important;
+    justify-self: start;
+    align-items: center;
+    min-height: 44px;
+    margin: 0 10px;
+  }
+
+  .main-container > #hkMobileNavOverlay {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 1040;
+    width: 100%;
+    height: 100%;
+    background: rgba(3, 24, 17, .48);
+  }
+  .main-container > #hkMobileNavOverlay[hidden] {
+    display: none !important;
+  }
+
+  /* The existing main navigation becomes a left-side drawer on phones.
+     The same #mainTabs and original buttons/permissions are reused. */
+  .main-container > #mainTabs {
+    position: fixed !important;
+    z-index: 1045 !important;
+    top: 10px !important;
+    bottom: 10px !important;
+    left: 10px !important;
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: stretch !important;
+    width: min(310px, calc(100vw - 48px)) !important;
+    max-height: none !important;
+    margin: 0 !important;
+    padding: 14px !important;
+    overflow-x: hidden !important;
+    overflow-y: auto !important;
+    border: 1px solid rgba(216,182,75,.75) !important;
+    border-radius: 18px !important;
+    background: linear-gradient(180deg, #063b2b 0%, #07563a 100%) !important;
+    box-shadow: 12px 0 36px rgba(0,0,0,.22) !important;
+    transform: translateX(calc(-100% - 20px));
+    visibility: hidden;
+    transition: transform .22s ease, visibility .22s ease;
+  }
+  body.hk-mobile-nav-open .main-container > #mainTabs {
+    transform: translateX(0);
+    visibility: visible;
+  }
+  .main-container > #mainTabs .nav-item {
+    flex: 0 0 auto !important;
+    width: 100% !important;
+  }
+  .main-container > #mainTabs .nav-link {
+    width: 100% !important;
+    min-width: 0 !important;
+    min-height: 50px !important;
+    flex-direction: row !important;
+    justify-content: flex-start !important;
+    white-space: normal !important;
+  }
+  .main-container > #mainTabs .nav-link span {
+    white-space: normal !important;
+  }
+  .main-container > #mainTabs .menu-arrow {
+    display: grid !important;
+  }
+
+  /* Dashboard and all its report sections occupy the full available width. */
+  .main-container > .tab-content,
+  .main-container > .tab-content > #tabDashboard,
+  #tabDashboard,
+  #tabDashboard > .dash-main,
+  #tabDashboard .dash-main {
+    grid-area: content !important;
+    grid-column: 1 / -1 !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+    margin-left: 0 !important;
+    margin-right: 0 !important;
+  }
+
+  #tabDashboard .dash-page-head {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 12px;
+    width: 100%;
+  }
+  #tabDashboard .dash-head-actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    width: 100%;
+  }
+  #tabDashboard .dash-head-actions .dash-date {
+    grid-column: 1 / -1;
+  }
+  #tabDashboard .dash-head-actions .btn {
+    width: 100%;
+    min-width: 0;
+    white-space: normal;
+  }
+
+  #tabDashboard .dash-filter-card,
+  #tabDashboard #eventDashboardResult,
+  #tabDashboard #personalRecapCard,
+  #tabDashboard .app-card {
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+    margin-left: 0 !important;
+    margin-right: 0 !important;
+    box-sizing: border-box;
+  }
+
+  #tabDashboard .dash-filter-grid,
+  #tabDashboard .personal-recap-filters {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) !important;
+    gap: 12px !important;
+    width: 100% !important;
+    min-width: 0 !important;
+  }
+  #tabDashboard .dash-filter-grid > *,
+  #tabDashboard .personal-recap-filters > * {
+    grid-column: 1 / -1 !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+  }
+  #tabDashboard .dash-filter-grid .form-control,
+  #tabDashboard .dash-filter-grid .form-select,
+  #tabDashboard .personal-recap-filters .form-control,
+  #tabDashboard .personal-recap-filters .form-select {
+    display: block;
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+    box-sizing: border-box;
+  }
+  #tabDashboard .dash-filter-submit {
+    grid-column: 1 / -1 !important;
+  }
+  #tabDashboard .dash-filter-submit .btn {
+    width: 100%;
+  }
+  #tabDashboard .recap-person-search {
+    grid-column: 1 / -1 !important;
+  }
+
+  /* Tables remain readable and scroll within their own card, not the page. */
+  #tabDashboard .table-responsive {
+    max-width: 100%;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+  #tabDashboard .dash-chart-grid {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+}
+
+/* Reduced motion remains respected on Android phones. */
+@media only screen and (max-device-width: 600px) and (prefers-reduced-motion: reduce) {
+  .main-container > #mainTabs,
+  .main-container > #hkMobileNavOverlay {
+    transition: none !important;
+  }
+}
