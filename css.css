@@ -3877,3 +3877,128 @@ body[data-hk-dedicated-page] .main-container > .notification-toolbar {
     transition:none!important;
   }
 }
+
+/* =========================================================
+   FIX PHASE 3I — MODAL AKSES PETUGAS
+   Modal hanya tampil saat .show ditambahkan oleh JavaScript.
+   Setelah login/cancel, modal kembali tersembunyi sepenuhnya.
+   ========================================================= */
+.hk-access-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 3000;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  overflow-y: auto;
+  background: rgba(4, 28, 21, 0.48);
+  -webkit-backdrop-filter: blur(9px);
+  backdrop-filter: blur(9px);
+}
+.hk-access-backdrop.show {
+  display: flex;
+}
+body.hk-access-open {
+  overflow: hidden;
+}
+.hk-access-dialog {
+  position: relative;
+  width: min(100%, 460px);
+  max-height: calc(100dvh - 40px);
+  overflow-y: auto;
+  margin: auto;
+  padding: 30px 30px 24px;
+  border: 1px solid rgba(16, 120, 83, 0.18);
+  border-top: 4px solid #0f8a5b;
+  border-radius: 22px;
+  background: #fff;
+  color: #183b30;
+  box-shadow: 0 24px 80px rgba(0, 25, 17, 0.28);
+  animation: hkAccessDialogIn 180ms ease-out;
+}
+.hk-access-mark {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 54px;
+  height: 54px;
+  margin: 0 auto 14px;
+  border-radius: 17px;
+  background: #e8f5ee;
+  color: #08764e;
+  font-size: 25px;
+}
+.hk-access-dialog h3 {
+  margin: 0 34px 8px;
+  color: #064e3b;
+  font-size: 1.45rem;
+  font-weight: 800;
+  text-align: center;
+}
+.hk-access-dialog > p {
+  margin: 0 0 22px;
+  text-align: center;
+  line-height: 1.55;
+}
+.hk-access-dialog .form-label {
+  margin-bottom: 7px;
+  color: #36584b;
+  font-size: .9rem;
+  font-weight: 700;
+}
+.hk-access-dialog .form-control {
+  min-height: 48px;
+  border: 1px solid #d8e4de;
+  border-radius: 11px;
+  background: #fff;
+  box-shadow: none;
+}
+.hk-access-dialog .form-control:focus {
+  border-color: #159568;
+  box-shadow: 0 0 0 3px rgba(21, 149, 104, .13);
+}
+.hk-access-dialog #btnUnlockPin {
+  min-height: 49px;
+  margin-top: 4px;
+  border-radius: 11px;
+  font-weight: 800;
+}
+.hk-access-close {
+  position: absolute;
+  top: 13px;
+  right: 13px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border: 1px solid #e1eae5;
+  border-radius: 50%;
+  background: #f7faf8;
+  color: #527065;
+}
+.hk-access-close:hover {
+  background: #eaf5ef;
+  color: #075b40;
+}
+.hk-access-dialog .status-message {
+  margin-top: 10px;
+}
+@keyframes hkAccessDialogIn {
+  from { opacity: 0; transform: translateY(10px) scale(.985); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+@media (max-width: 575.98px) {
+  .hk-access-backdrop { padding: 14px; }
+  .hk-access-dialog {
+    width: 100%;
+    max-height: calc(100dvh - 28px);
+    padding: 25px 20px 19px;
+    border-radius: 18px;
+  }
+  .hk-access-dialog h3 { font-size: 1.25rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hk-access-dialog { animation: none; }
+}
