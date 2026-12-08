@@ -2627,3 +2627,253 @@ body[data-hk-dedicated-page] .main-container > .notification-toolbar {
     min-height: 51px;
   }
 }
+
+
+/* ==========================================================================
+   HADIRKUTERTIB 3.0 — PHASE 3E
+   Izin / Sakit visual refinement (CSS-only).
+   Existing IDs, inline handlers, PIN/session validation and API calls remain.
+   ========================================================================== */
+
+#tabIzin {
+  --hk-izin-ink: #173d2c;
+  --hk-izin-muted: #64776c;
+  --hk-izin-border: #dce9e1;
+  color: var(--hk-izin-ink);
+}
+
+#tabIzin > .app-card {
+  width: 100%;
+  padding: clamp(16px, 2.2vw, 26px);
+  border: 1px solid var(--hk-izin-border);
+  border-top: 3px solid #d8b64b;
+  border-radius: 19px;
+  background: #fff;
+  box-shadow: 0 7px 24px rgba(7,63,43,.055);
+}
+
+/* PIN-protected state */
+#tabIzin #izinLockBox {
+  padding: clamp(17px, 2vw, 24px) !important;
+  border: 1px solid #f0d98e !important;
+  border-radius: 15px !important;
+  background: #fff9e7 !important;
+}
+#tabIzin #izinLockBox h6 {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  color: #765d20 !important;
+  font-weight: 850;
+}
+#tabIzin #izinLockBox h6 i {
+  display: inline-grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  color: #856817;
+  background: #f8edc8;
+}
+#tabIzin #izinLockBox p {
+  color: #786b49 !important;
+  line-height: 1.6;
+}
+#tabIzin #izinLockBox .btn {
+  min-height: 48px;
+  border: 0;
+  border-radius: 11px;
+  background: linear-gradient(110deg, #078653, #07583a);
+  color: #fff;
+  font-weight: 850;
+}
+
+/* Main form hierarchy */
+#tabIzin #izinFormContent > .section-heading {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 14px;
+  color: #07583a;
+  font-size: clamp(1.15rem, 2vw, 1.4rem);
+  font-weight: 850;
+}
+#tabIzin #izinFormContent > .section-heading::before {
+  content: "";
+  width: 38px;
+  height: 38px;
+  flex: 0 0 38px;
+  border-radius: 11px;
+  background: #e7f5eb;
+  box-shadow: inset 0 0 0 1px #cfe5d6;
+}
+#tabIzin #izinFormContent > .alert-info {
+  padding: 13px 15px;
+  border: 1px solid #c9e5d6;
+  border-radius: 12px;
+  background: #eff8f2;
+  color: #315d46;
+  line-height: 1.6;
+}
+#tabIzin #izinFormContent > hr {
+  margin: 21px 0;
+  border-color: #e3eee7;
+  opacity: 1;
+}
+
+/* Labels and controls */
+#tabIzin .form-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  margin-bottom: 7px;
+  color: #315b47;
+  font-size: .86rem;
+  font-weight: 750;
+}
+#tabIzin .form-label.field-bullet::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  flex: 0 0 6px;
+  border-radius: 50%;
+  background: #15935d;
+}
+#tabIzin .form-label-icon-mark {
+  color: #138354;
+}
+#tabIzin .form-control,
+#tabIzin .form-select {
+  min-height: 47px;
+  padding: 10px 13px;
+  border: 1px solid #cbded2;
+  border-radius: 10px;
+  color: #203c2e;
+  background-color: #fff;
+  box-shadow: none;
+}
+#tabIzin textarea.form-control {
+  min-height: 100px;
+  resize: vertical;
+  line-height: 1.6;
+}
+#tabIzin .form-control::placeholder {
+  color: #91a096;
+}
+#tabIzin .form-control:focus,
+#tabIzin .form-select:focus {
+  border-color: #11945a;
+  box-shadow: 0 0 0 .2rem rgba(17,148,90,.14);
+}
+#tabIzin input[readonly] {
+  background: #f4f8f5;
+  color: #496454;
+}
+
+/* Participant autocomplete */
+#tabIzin #izinSearch {
+  border-bottom-left-radius: 10px;
+  border-bottom-right-radius: 10px;
+}
+#tabIzin #izinSearchDropdown {
+  border: 1px solid #cbded2 !important;
+  border-radius: 0 0 11px 11px !important;
+  box-shadow: 0 10px 24px rgba(7,63,43,.13) !important;
+  max-height: 260px !important;
+}
+#tabIzin #izinSearchDropdown > * {
+  padding: 10px 13px;
+  border-bottom: 1px solid #edf3ef;
+  color: #294536;
+  cursor: pointer;
+}
+#tabIzin #izinSearchDropdown > *:hover {
+  background: #eff8f2;
+}
+
+/* Participant identity block */
+#tabIzin .row.g-2.mt-2.mb-3 {
+  margin-top: 10px !important;
+  padding: 14px;
+  border: 1px solid #e0ece4;
+  border-radius: 13px;
+  background: #f8fcf9;
+}
+#tabIzin #izinFormContent .form-section-title {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin: 20px 0 12px;
+  color: #07583a;
+  font-weight: 850;
+}
+#tabIzin #izinFormContent .form-section-title i {
+  display: inline-grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  background: #e7f5eb;
+  color: #087348;
+}
+
+/* Optional shodaqoh information */
+#tabIzin #izinShodaqoh + .form-label,
+#tabIzin #izinFormContent .small.text-muted {
+  color: var(--hk-izin-muted) !important;
+  line-height: 1.6;
+}
+#tabIzin #izinFormContent .small.text-muted {
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: #f4f8f5;
+}
+
+/* Main submit action and status */
+#tabIzin #izinFormContent > button[onclick="submitPermission()"] {
+  min-height: 51px;
+  border: 0;
+  border-radius: 11px;
+  background: linear-gradient(110deg, #078653, #07583a);
+  color: #fff;
+  font-weight: 850;
+  letter-spacing: .015em;
+  box-shadow: 0 5px 14px rgba(8,115,72,.13);
+}
+#tabIzin #izinMessage,
+#tabIzin #izinLockMessage {
+  line-height: 1.55;
+}
+
+/* Phone layout */
+@media (max-width: 575.98px), (max-device-width: 600px) {
+  #tabIzin > .app-card {
+    padding: 14px;
+    border-radius: 16px;
+  }
+  #tabIzin #izinLockBox {
+    padding: 14px !important;
+  }
+  #tabIzin #izinFormContent > .section-heading {
+    align-items: flex-start;
+  }
+  #tabIzin #izinFormContent .row.g-2 > [class*="col-"] {
+    width: 100%;
+  }
+  #tabIzin .form-control,
+  #tabIzin .form-select {
+    width: 100%;
+    min-height: 49px;
+    font-size: 16px;
+  }
+  #tabIzin textarea.form-control {
+    min-height: 108px;
+  }
+  #tabIzin .row.g-2.mt-2.mb-3 {
+    padding: 12px;
+  }
+  #tabIzin #izinFormContent > button[onclick="submitPermission()"] {
+    min-height: 53px;
+    white-space: normal;
+  }
+}
