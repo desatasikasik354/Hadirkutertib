@@ -1261,3 +1261,133 @@ body[data-hk-dedicated-page] .main-container > .menu-heading,
 body[data-hk-dedicated-page] .main-container > .notification-toolbar {
   display: none !important;
 }
+
+
+/* ==========================================================================
+   HADIRKUTERTIB 3.0 — PHASE 1 HOTFIX
+   Fix dashboard grid placement and restore the Beranda welcome hero surface.
+   CSS-only correction: no HTML IDs, JavaScript, API, or backend changes.
+   ========================================================================== */
+
+/* Restore the intended emerald hero. The generic .app-card surface must not
+   flatten this special welcome card to white. */
+.app-card.home-welcome-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  min-height: 185px;
+  overflow: hidden;
+  position: relative;
+  color: #fff !important;
+  border: 0;
+  background: linear-gradient(112deg, #063c2b 0%, #08764b 62%, #15935d 100%) !important;
+}
+.app-card.home-welcome-card .home-eyebrow {
+  color: #bcebd0 !important;
+}
+.app-card.home-welcome-card h1,
+.app-card.home-welcome-card h2,
+.app-card.home-welcome-card h3 {
+  color: #fff !important;
+}
+.app-card.home-welcome-card p {
+  color: rgba(255,255,255,.88) !important;
+}
+.app-card.home-welcome-card .home-welcome-mark {
+  color: rgba(255,255,255,.92);
+  border-color: rgba(255,255,255,.28);
+  background: rgba(255,255,255,.10);
+}
+.app-card.home-welcome-card .btn-main {
+  color: #07583a !important;
+  background: #fff !important;
+  border-color: #fff !important;
+}
+
+/* Desktop/tablet landscape: dashboard content occupies the second grid column.
+   This explicitly neutralizes the legacy grid-column: 1 dashboard override. */
+@media (min-width: 901px) {
+  body:has(#tabDashboard.active) .main-container {
+    grid-template-columns: var(--hk-sidebar-width, 248px) minmax(0, 1fr) !important;
+    grid-template-areas:
+      "alert alert"
+      "toolbar toolbar"
+      "menu content" !important;
+    align-items: start;
+  }
+  body:has(#tabDashboard.active) .main-container > #mainTabs {
+    grid-area: menu !important;
+    display: flex !important;
+    width: 100%;
+    min-width: 0;
+  }
+  body:has(#tabDashboard.active) .main-container > .tab-content {
+    grid-area: content !important;
+    display: block;
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+  }
+  body:has(#tabDashboard.active) #tabDashboard {
+    width: 100%;
+    min-width: 0;
+  }
+  body:has(#tabDashboard.active) #tabDashboard > .dash-main {
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+  }
+}
+
+/* Tablet portrait/mobile: menu is a horizontal rail above the content.
+   The content must be on its own row, never beneath a narrow sidebar column. */
+@media (max-width: 900px) {
+  body:has(#tabDashboard.active) .main-container {
+    grid-template-columns: minmax(0, 1fr) !important;
+    grid-template-areas:
+      "alert"
+      "toolbar"
+      "menu"
+      "content" !important;
+  }
+  body:has(#tabDashboard.active) .main-container > #mainTabs {
+    grid-area: menu !important;
+    display: flex !important;
+    width: 100%;
+    min-width: 0;
+    position: static;
+    flex-direction: row;
+  }
+  body:has(#tabDashboard.active) .main-container > .tab-content {
+    grid-area: content !important;
+    display: block;
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+  }
+}
+
+/* Prevent dashboard filter and chart grids from forcing horizontal overflow
+   on intermediate tablet widths. */
+@media (min-width: 901px) and (max-width: 1250px) {
+  body:has(#tabDashboard.active) .dash-filter-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  }
+  body:has(#tabDashboard.active) .dash-filter-submit {
+    grid-column: 1 / -1;
+  }
+}
+@media (max-width: 900px) {
+  body:has(#tabDashboard.active) .dash-filter-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+  body:has(#tabDashboard.active) .dash-filter-submit {
+    grid-column: 1 / -1;
+  }
+}
+@media (max-width: 575.98px) {
+  body:has(#tabDashboard.active) .dash-filter-grid {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+}
