@@ -2041,3 +2041,208 @@ document.querySelector('#mainTabs button[data-bs-target="#tabIzin"]').click();
 });
 
  document.addEventListener('DOMContentLoaded',()=>{ if($('recapPeriod')){$('recapPeriod').addEventListener('change',updatePersonalRecapPeriodInput);updatePersonalRecapPeriodInput();} updatePersonalRecapFilterOptions(); });
+
+
+/* ==========================================================================
+   HADIRKUTERTIB 3.0 — PHASE 2
+   Safe hash-based SPA navigation + responsive mobile navigation drawer.
+   Bootstrap Tabs remain the view controller; all existing tab IDs, handlers,
+   permissions, API calls, dedicated ?page=petugas/izin links are preserved.
+   ========================================================================== */
+(() => {
+  'use strict';
+
+  const HK_ROUTES = Object.freeze({
+    beranda: '#tabHome',
+    absensi: '#tabPetugas',
+    'absensi-susulan': '#tabMakeup',
+    'registrasi-tamu': '#tabGuestRegistration',
+    petugas: '#tabAdminManagement',
+    'izin-sakit': '#tabIzin',
+    jadwal: '#tabJadwal',
+    dashboard: '#tabDashboard',
+    grafik: '#tabGrafik'
+  });
+
+  const HK_TAB_TO_ROUTE = Object.freeze(
+    Object.fromEntries(Object.entries(HK_ROUTES).map(([route, target]) => [target, route]))
+  );
+
+  const hkIsDedicatedPage = (() => {
+    const page = new URLSearchParams(window.location.search).get('page');
+    return page === 'petugas' || page === 'izin';
+  })();
+
+  let hkPendingHistoryRoute = '';
+  let hkMobileDrawerOpen = false;
+
+  function hkRouteFromLocation() {
+    const raw = String(window.location.hash || '').replace(/^#\/?/, '').trim();
+    return Object.prototype.hasOwnProperty.call(HK_ROUTES, raw) ? raw : '';
+  }
+
+  function hkActiveRoute() {
+    const active = document.querySelector('#mainTabs .nav-link.active[data-bs-target]');
+    const target = active && active.getAttribute('data-bs-target');
+    return HK_TAB_TO_ROUTE[target] || 'beranda';
+  }
+
+  function hkWriteRoute(route, replace = false) {
+    const target = HK_ROUTES[route];
+    if (!target) return;
+    const nextUrl = window.location.pathname + window.location.search + '#/' + route;
+    const currentUrl = window.location.pathname + window.location.search + window.location.hash;
+    if (nextUrl === currentUrl) return;
+    const method = replace ? 'replaceState' : 'pushState';
+    window.history[method]({ hkRoute: route }, '', nextUrl);
+  }
+
+  function hkShowRoute(route, fromHistory = false) {
+    const target = HK_ROUTES[route];
+    if (!target) return false;
+
+    const button = document.querySelector(
+      '#mainTabs button[data-bs-target="' + target + '"]'
+    );
+    if (!button || !window.bootstrap || !window.bootstrap.Tab) return false;
+
+    const alreadyActive = button.classList.contains('active');
+    if (fromHistory && !alreadyActive) hkPendingHistoryRoute = route;
+
+    window.bootstrap.Tab.getOrCreateInstance(button).show();
+
+    if (alreadyActive && fromHistory) hkPendingHistoryRoute = '';
+    return true;
+  }
+
+  function hkCloseMobileDrawer() {
+    if (!hkMobileDrawerOpen) return;
+    hkMobileDrawerOpen = false;
+    document.body.classList.remove('hk-mobile-nav-open');
+
+    const toggle = document.getElementById('hkMobileMenuToggle');
+    const overlay = document.getElementById('hkMobileNavOverlay');
+    if (toggle) {
+      toggle.setAttribute('aria-expanded', 'false');
+      toggle.focus({ preventScroll: true });
+    }
+    if (overlay) overlay.hidden = true;
+  }
+
+  function hkOpenMobileDrawer() {
+    hkMobileDrawerOpen = true;
+    document.body.classList.add('hk-mobile-nav-open');
+
+    const toggle = document.getElementById('hkMobileMenuToggle');
+    const overlay = document.getElementById('hkMobileNavOverlay');
+    if (toggle) toggle.setAttribute('aria-expanded', 'true');
+    if (overlay) overlay.hidden = false;
+
+    const active = document.querySelector('#mainTabs .nav-link.active');
+    if (active) active.focus({ preventScroll: true });
+  }
+
+  function hkBuildMobileDrawer() {
+    const container = document.querySelector('.main-container');
+    const nav = document.getElementById('mainTabs');
+    if (!container || !nav || document.getElementById('hkMobileMenuToggle')) return;
+
+    const toggle = document.createElement('button');
+    toggle.type = 'button';
+    toggle.id = 'hkMobileMenuToggle';
+    toggle.className = 'hk-mobile-menu-toggle';
+    toggle.setAttribute('aria-controls', 'mainTabs');
+    toggle.setAttribute('aria-expanded', 'false');
+    toggle.innerHTML = '<i class="bi bi-list" aria-hidden="true"></i><span>Menu navigasi</span><i class="bi bi-chevron-down hk-mobile-menu-chevron" aria-hidden="true"></i>';
+    toggle.addEventListener('click', () => {
+      if (hkMobileDrawerOpen) hkCloseMobileDrawer();
+      else hkOpenMobileDrawer();
+    });
+
+    const overlay = document.createElement('button');
+    overlay.type = 'button';
+    overlay.id = 'hkMobileNavOverlay';
+    overlay.className = 'hk-mobile-nav-overlay';
+    overlay.setAttribute('aria-label', 'Tutup menu navigasi');
+    overlay.hidden = true;
+    overlay.addEventListener('click', hkCloseMobileDrawer);
+
+    container.insertBefore(toggle, nav);
+    container.insertBefore(overlay, nav);
+
+    nav.setAttribute('aria-label', 'Navigasi utama HADIRKUTERTIB');
+    nav.setAttribute('aria-describedby', 'hkMobileMenuToggle');
+
+    nav.addEventListener('click', event => {
+      const item = event.target.closest('button[data-bs-target]');
+      if (item && window.matchMedia('(max-width: 900px)').matches) {
+        hkCloseMobileDrawer();
+      }
+    });
+
+    document.addEventListener('keydown', event => {
+      if (event.key === 'Escape' && hkMobileDrawerOpen) hkCloseMobileDrawer();
+    });
+
+    window.addEventListener('resize', () => {
+      if (!window.matchMedia('(max-width: 900px)').matches && hkMobileDrawerOpen) {
+        hkCloseMobileDrawer();
+      }
+    });
+  }
+
+  function hkInitSpaNavigation() {
+    if (hkIsDedicatedPage) return;
+
+    const nav = document.getElementById('mainTabs');
+    if (!nav) return;
+
+    hkBuildMobileDrawer();
+
+    const requestedRoute = hkRouteFromLocation();
+    if (requestedRoute) {
+      hkShowRoute(requestedRoute, false);
+    } else {
+      hkWriteRoute(hkActiveRoute(), true);
+    }
+
+    // Any tab shown by a user click or existing application code updates the URL.
+    // Existing Bootstrap tab events continue to run normally.
+    document.addEventListener('shown.bs.tab', event => {
+      const target = event.target && event.target.getAttribute('data-bs-target');
+      const route = HK_TAB_TO_ROUTE[target];
+      if (!route) return;
+
+      if (hkPendingHistoryRoute === route) {
+        hkPendingHistoryRoute = '';
+      } else {
+        hkWriteRoute(route, false);
+      }
+
+      hkCloseMobileDrawer();
+    });
+
+    // Browser Back/Forward restores the matching existing Bootstrap tab.
+    window.addEventListener('popstate', () => {
+      const route = hkRouteFromLocation();
+      if (route) {
+        hkShowRoute(route, true);
+      } else {
+        const fallback = hkActiveRoute();
+        hkWriteRoute(fallback, true);
+      }
+    });
+
+    // Support manually edited or externally opened hash routes.
+    window.addEventListener('hashchange', () => {
+      const route = hkRouteFromLocation();
+      if (route) hkShowRoute(route, false);
+    });
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', hkInitSpaNavigation, { once: true });
+  } else {
+    hkInitSpaNavigation();
+  }
+})();

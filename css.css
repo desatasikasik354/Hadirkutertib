@@ -1391,3 +1391,133 @@ body[data-hk-dedicated-page] .main-container > .notification-toolbar {
     grid-template-columns: minmax(0, 1fr) !important;
   }
 }
+
+
+/* ==========================================================================
+   HADIRKUTERTIB 3.0 — PHASE 2
+   Responsive mobile navigation drawer and SPA navigation affordances.
+   ========================================================================== */
+.hk-mobile-menu-toggle,
+.hk-mobile-nav-overlay {
+  display: none;
+}
+
+@media (max-width: 900px) {
+  .main-container {
+    grid-template-areas:
+      "alert"
+      "toolbar"
+      "menu-toggle"
+      "content" !important;
+  }
+
+  .main-container > #hkMobileMenuToggle {
+    grid-area: menu-toggle;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    justify-self: start;
+    min-height: 46px;
+    padding: 9px 16px;
+    color: #fff;
+    background: linear-gradient(110deg, #063b2b, #087348);
+    border: 1px solid rgba(216,182,75,.85);
+    border-radius: 12px;
+    box-shadow: 0 5px 14px rgba(4,55,37,.14);
+    font: inherit;
+    font-size: 13px;
+    font-weight: 800;
+    cursor: pointer;
+  }
+  .hk-mobile-menu-toggle:focus-visible {
+    outline: 3px solid #f0d778;
+    outline-offset: 3px;
+  }
+  .hk-mobile-menu-toggle .hk-mobile-menu-chevron {
+    margin-left: 8px;
+    color: #f0d778;
+    transition: transform .18s ease;
+  }
+  body.hk-mobile-nav-open .hk-mobile-menu-toggle .hk-mobile-menu-chevron {
+    transform: rotate(180deg);
+  }
+
+  .main-container > #hkMobileNavOverlay {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 1040;
+    width: 100%;
+    height: 100%;
+    padding: 0;
+    border: 0;
+    background: rgba(3, 24, 17, .48);
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity .18s ease, visibility .18s ease;
+  }
+  .main-container > #hkMobileNavOverlay[hidden] {
+    display: none !important;
+  }
+  body.hk-mobile-nav-open .main-container > #hkMobileNavOverlay {
+    opacity: 1;
+    visibility: visible;
+  }
+
+  .main-container > #mainTabs {
+    position: fixed !important;
+    z-index: 1045;
+    top: 12px;
+    bottom: 12px;
+    left: 12px;
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: stretch;
+    width: min(310px, calc(100vw - 56px)) !important;
+    max-height: none !important;
+    overflow-x: hidden !important;
+    overflow-y: auto !important;
+    padding: 14px !important;
+    border: 1px solid rgba(216,182,75,.7) !important;
+    border-radius: 18px !important;
+    background: linear-gradient(180deg, #063b2b 0%, #07563a 100%) !important;
+    box-shadow: 12px 0 36px rgba(0,0,0,.22) !important;
+    transform: translateX(calc(-100% - 24px));
+    visibility: hidden;
+    transition: transform .22s ease, visibility .22s ease;
+    overscroll-behavior: contain;
+  }
+  body.hk-mobile-nav-open .main-container > #mainTabs {
+    transform: translateX(0);
+    visibility: visible;
+  }
+  .main-container > #mainTabs .nav-item {
+    flex: 0 0 auto !important;
+    width: 100% !important;
+  }
+  .main-container > #mainTabs .nav-link {
+    display: flex !important;
+    flex-direction: row !important;
+    justify-content: flex-start !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    min-height: 52px !important;
+    padding: 10px 12px !important;
+    white-space: normal !important;
+  }
+  .main-container > #mainTabs .nav-link span {
+    white-space: normal !important;
+  }
+  .main-container > #mainTabs .menu-arrow {
+    display: grid !important;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hk-mobile-menu-toggle .hk-mobile-menu-chevron,
+  .main-container > #hkMobileNavOverlay,
+  .main-container > #mainTabs {
+    transition: none !important;
+  }
+}
