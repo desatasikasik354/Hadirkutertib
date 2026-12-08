@@ -1,0 +1,650 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<base target="_top">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HADIRKUTERTIB — Desa Indihiang</title>
+<link rel="icon" type="image/svg+xml" href="./assets/favicon.svg?v=20261207b">
+<link rel="icon" type="image/x-icon" href="./assets/favicon.ico?v=20261207b">
+<link rel="icon" type="image/png" sizes="16x16" href="./assets/favicon-16.png?v=20261207b">
+<link rel="icon" type="image/png" sizes="32x32" href="./assets/favicon-32.png?v=20261207b">
+<link rel="icon" type="image/png" sizes="48x48" href="./assets/favicon-48.png?v=20261207b">
+<link rel="apple-touch-icon" sizes="180x180" href="./assets/apple-touch-icon.png?v=20261207b">
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/css.css">
+
+<style>
+/* Penanda titik hijau untuk label formulir yang tidak tebal */
+.form-label.field-bullet::before {
+  content: "●";
+  display: inline-block;
+  color: #16a34a;
+  font-size: 0.68em;
+  margin-right: 0.5rem;
+  vertical-align: middle;
+}
+</style>
+
+</head>
+<body>
+<div id="appToast" class="app-toast alert alert-success shadow" role="status" aria-live="polite">
+  <div class="d-flex align-items-start gap-2">
+    <i id="appToastIcon" class="bi bi-check-circle-fill mt-1"></i>
+    <div class="flex-grow-1"><b id="appToastTitle">Informasi</b><div id="appToastBody"></div></div>
+    <button type="button" class="btn-close btn-sm" aria-label="Tutup" onclick="hideToast()"></button>
+  </div>
+</div>
+<header class="islamic-header">
+  <div class="header-inner">
+    <img class="brand-logo" src="/assets/logo-hadirkutertib.png?v=20261206" alt="Logo HADIRKUTERTIB">
+    <div class="brand-copy">
+      <h1 class="brand-title">HADIRKUTERTIB</h1>
+      <div class="brand-arabic" lang="ar" dir="rtl">.أَنْتُمْ شُهَدَاءُ اللَّهِ فِي الْأَرْضِ. رَوَاهُ الْبُخَارِيُّ وَمُسْلِمٌ...</div>
+      <div class="brand-location">Tertib Hadir, 5 BAB Lancar</div>
+    </div>
+    <div class="header-auth-area">
+      <div class="header-welcome" id="headerSessionCard" hidden>
+        <i class="bi bi-person-circle"></i>
+        <div class="header-welcome-copy">
+          <div class="welcome-intro">Selamat datang,</div>
+          <strong id="headerWelcomeName">Nama petugas</strong>
+          <div class="welcome-note">Selamat bertugas, tetap teliti dan hati-hati.</div>
+        </div>
+        <button class="btn btn-sm btn-outline-success ms-2" type="button" onclick="lockStaffSession('Anda telah keluar.')"><i class="bi bi-box-arrow-right"></i> Keluar</button>
+      </div>
+      
+    </div>
+  </div>
+</header>
+<div class="main-container">
+ <div id="appAlertBanner" class="app-alert-banner hidden" role="alert">
+  <div class="d-flex align-items-start gap-2"><i id="appAlertIcon" class="bi bi-exclamation-triangle-fill mt-1"></i><div class="flex-grow-1"><strong id="appAlertTitle">Informasi penting</strong><div id="appAlertBody" class="small"></div></div><button type="button" class="btn-close" aria-label="Tutup" onclick="hideBanner()"></button></div>
+ </div>
+ <div class="notification-toolbar"><button type="button" class="btn btn-outline-success btn-sm notification-bell" onclick="openNotificationCenter()" aria-label="Buka pusat notifikasi"><i class="bi bi-bell-fill"></i><span id="notificationCount" class="notification-count hidden">0</span> <span class="ms-1">Notifikasi</span></button></div>
+ <div class="menu-heading"><span></span><h2>MENU UTAMA</h2><span></span></div>
+ <ul class="nav nav-pills menu-grid mb-4" id="mainTabs" aria-label="Navigasi utama HADIRKUTERTIB">
+  <li class="nav-item"><button class="nav-link active" data-bs-toggle="pill" data-bs-target="#tabHome" type="button" onclick="loadTodayActivities()"><i class="bi bi-house-door-fill menu-icon"></i><span>Beranda</span><b class="menu-arrow">›</b></button></li>
+  <li class="nav-item"><button class="nav-link" data-bs-toggle="pill" data-bs-target="#tabPetugas"><i class="bi bi-clipboard2-check menu-icon"></i><span>Absensi</span><i class="bi bi-lock-fill menu-lock" id="lockAttendanceMenu" aria-label="Terkunci"></i><b class="menu-arrow">›</b></button></li>
+  <li class="nav-item"><button class="nav-link" data-bs-toggle="pill" data-bs-target="#tabMakeup" type="button"><i class="bi bi-clock-history menu-icon"></i><span>Absensi Susulan</span><b class="menu-arrow">›</b></button></li>
+  <li class="nav-item"><button class="nav-link" data-bs-toggle="pill" data-bs-target="#tabGuestRegistration" type="button"><i class="bi bi-person-vcard menu-icon"></i><span>Registrasi Tamu</span><b class="menu-arrow">›</b></button></li>
+  <li class="nav-item" id="navAdminManagement"><button class="nav-link" data-bs-toggle="pill" data-bs-target="#tabAdminManagement" onclick="if (guardMenuAccess(event, 'admin')) loadOfficerAccounts()"><i class="bi bi-people-fill menu-icon"></i><span>Pengelolaan Petugas</span><i class="bi bi-lock-fill menu-lock" id="lockAdminMenu" aria-label="Terkunci"></i><b class="menu-arrow">›</b></button></li>
+  <li class="nav-item"><button class="nav-link" data-bs-toggle="pill" data-bs-target="#tabIzin"><i class="bi bi-calendar2-plus menu-icon"></i><span>Izin / Sakit</span><i class="bi bi-lock-fill menu-lock-slot" id="lockIzinMenu" aria-label="Terkunci" title="Menu terkunci"></i><b class="menu-arrow">›</b></button></li>
+  <li class="nav-item"><button class="nav-link" data-bs-toggle="pill" data-bs-target="#tabJadwal"><i class="bi bi-calendar2-week menu-icon"></i><span>Jadwal Amrin Jami'</span><b class="menu-arrow">›</b></button></li>
+  <li class="nav-item"><button class="nav-link" data-bs-toggle="pill" data-bs-target="#tabDashboard" onclick="loadDashboard()"><i class="bi bi-graph-up-arrow menu-icon"></i><span>Dashboard &amp; Rekap</span><b class="menu-arrow">›</b></button></li>
+  <li class="nav-item"><button class="nav-link" type="button" data-bs-toggle="pill" data-bs-target="#tabGrafik" onclick="loadGraphPage()"><i class="bi bi-bar-chart-line-fill menu-icon"></i><span>Grafik Kehadiran</span><b class="menu-arrow">›</b></button></li>
+ </ul>
+
+<div class="tab-content">
+<!-- TAB PETUGAS -->
+<section class="tab-pane fade show active" id="tabHome">
+<div class="app-card home-welcome-card mb-3">
+  <div class="home-welcome-copy">
+    <span class="home-eyebrow"><i class="bi bi-shield-check"></i> HADIRKUTERTIB • ABSENSI DIGITAL</span>
+    <h2>Selamat datang di HADIRKUTERTIB</h2>
+    <p>Kelola kehadiran jamaah dengan tertib, akurat, dan sesuai jadwal kegiatan.</p>
+    <button type="button" class="btn btn-main" onclick="document.querySelector('#mainTabs button[data-bs-target=\'#tabPetugas\']').click()"><i class="bi bi-clipboard2-check"></i> Buka Menu Absensi</button>
+  </div>
+  <div class="home-welcome-mark"><i class="bi bi-calendar2-check"></i></div>
+</div>
+<div class="app-card today-activities-card">
+  <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-3">
+    <div><div class="home-eyebrow"><i class="bi bi-calendar-event"></i> INFORMASI KEGIATAN</div><h4 class="section-heading mb-1">Kegiatan Hari Ini</h4><div class="small text-muted" id="todayActivitiesDate">Memuat tanggal...</div></div>
+    <button class="btn btn-outline-success btn-sm" type="button" onclick="loadTodayActivities()"><i class="bi bi-arrow-clockwise"></i> Perbarui</button>
+  </div>
+  <div id="todayActivitiesStatus" class="small text-muted mb-2" role="status">Memuat jadwal kegiatan hari ini...</div>
+  <div id="todayActivitiesList" class="today-activities-list" aria-live="polite"><div class="today-activity-empty"><i class="bi bi-calendar2-week"></i><span>Memuat kegiatan...</span></div></div>
+</div>
+</section>
+
+<section class="tab-pane fade" id="tabPetugas">
+<div class="app-card" id="eventCard">
+<h5 class="section-heading"><i class="bi bi-calendar-event"></i> Pilih Kegiatan</h5>
+<p class="text-muted small">Pilih kegiatan terlebih dahulu sebelum login petugas atau administrator.</p>
+<label class="form-label fw-semibold"><i class="bi bi-diagram-3 form-label-icon-mark" aria-hidden="true"></i> Tingkat Kegiatan</label>
+<select id="eventLevel" class="form-select mb-3" onchange="updateEventKinds()">
+<option value="">Pilih tingkat kegiatan</option>
+<option>Kelompok</option>
+<option>Desa</option>
+</select>
+<div id="eventKindWrap" class="hidden">
+<label class="form-label fw-semibold"><i class="bi bi-list-check form-label-icon-mark" aria-hidden="true"></i> Jenis Kegiatan Desa</label>
+<select id="eventKind" class="form-select mb-3" onchange="updateEventNames()">
+<option value="">Pilih jenis kegiatan</option>
+</select>
+</div>
+<label class="form-label fw-semibold"><i class="bi bi-calendar-event form-label-icon-mark" aria-hidden="true"></i> Nama Acara</label>
+<select id="eventName" class="form-select" onchange="renderEventSelection()">
+<option value="">Pilih nama acara</option>
+</select>
+<div id="eventHint" class="small text-success mt-2"></div>
+</div>
+
+<!-- PANEL LOGIN DIPINDAHKAN: tepat setelah Pilih Kegiatan -->
+<div class="app-card header-login-card" id="headerLoginCard"><div class="app-card" id="pinLockCard">
+<h5 class="section-heading" id="pinLockTitle"><i class="bi bi-shield-lock"></i> Akses Petugas Terkunci</h5>
+<div id="pinRoleHint" class="small text-muted mb-2"></div>
+<label class="form-label field-bullet" id="staffUsernameLabel">Username Petugas</label>
+<input id="staffUsernameInput" type="text" class="form-control mb-2" placeholder="Masukkan username" autocomplete="username">
+<label class="form-label fw-semibold" id="pinInputLabel">PIN Petugas</label>
+<input id="staffPinInput" type="password" class="form-control mb-3" placeholder="Masukkan PIN" onkeydown="if(event.key==='Enter')unlockStaffSession()">
+<button id="btnUnlockPin" class="btn btn-main w-100" onclick="unlockStaffSession()">BUKA AKSES PETUGAS</button>
+<div id="pinMessage" class="status-message"></div>
+</div>
+      </div>
+
+<div class="app-card hidden" id="staffWorkspaceCard">
+<div class="d-flex justify-content-between align-items-center gap-2 flex-wrap">
+<div>
+<h5 class="section-heading">Absensi Petugas</h5>
+<span class="badge text-bg-success" id="activeEventBadge"></span>
+</div>
+<button class="btn btn-outline-danger btn-sm" onclick="lockStaffSession('Keluar dari mode petugas.')">Keluar</button>
+</div>
+<div class="alert alert-warning small mt-3">Scanner QR eksternal hanya memproses ID jamaah tetap. Pastikan acara yang dipilih sudah benar.</div>
+<div class="row g-3 align-items-stretch attendance-method-grid"><div class="col-lg-5"><div class="attendance-method-panel attendance-qr-panel"><div class="attendance-method-title"><i class="bi bi-qr-code-scan"></i><span>Absensi dengan Barcode / QR</span></div><button class="btn btn-main w-100 py-3" onclick="openExternalQrScanner()">
+<i class="bi bi-qr-code-scan"></i> BUKA SCANNER EKSTERNAL
+</button>
+<div id="staffMessage" class="status-message"></div></div></div><div class="col-lg-7"><div class="attendance-method-panel attendance-manual-panel"><h6 class="fw-bold"><i class="bi bi-pencil-square"></i> Absensi Manual</h6>
+<label class="form-label field-bullet">Jenis Peserta</label>
+<select id="participantType" class="form-select mb-2" onchange="updateParticipantList()">
+<option value="jamaah">Jamaah Tetap</option>
+<option value="tamu">Tamu</option>
+</select>
+
+<!-- Absensi massal jamaah tetap -->
+<div id="bulkManualBox" class="mt-3">
+  <label class="form-label fw-semibold"><i class="bi bi-search form-label-icon-mark" aria-hidden="true"></i> Cari nama jamaah</label>
+  <input id="bulkSearch" class="form-control mb-1" placeholder="Ketik 2–3 huruf nama..." autocomplete="off" oninput="renderBulkParticipantList()">
+  <div id="bulkSearchHint" class="form-text mb-2">Daftar mengikuti aturan jenjang dan jenis kelamin acara yang dipilih.</div>
+  <div class="row g-2 mb-2">
+    <div class="col-6">
+      <label class="form-label small field-bullet">Kelompok</label>
+      <select id="bulkGroupFilter" class="form-select" onchange="renderBulkParticipantList()">
+        <option value="">Semua kelompok</option>
+      </select>
+    </div>
+    <div class="col-6">
+      <label class="form-label small field-bullet">Jenjang pengajian</label>
+      <select id="bulkLevelFilter" class="form-select" onchange="renderBulkParticipantList()">
+        <option value="">Semua jenjang</option>
+      </select>
+    </div>
+  </div>
+  <div id="bulkParticipantList" class="border rounded-3 overflow-auto" style="max-height:340px;min-height:90px">
+    <div class="small text-muted p-3">Pilih acara dan buka akses PIN petugas untuk memuat daftar jamaah.</div>
+  </div>
+  <div class="row g-2 text-center mt-2">
+    <div class="col-4">
+      <div class="border rounded-3 p-2">
+        <div class="small text-muted">Dipilih</div>
+        <div id="bulkSelectedCount" class="fw-bold fs-5">0</div>
+      </div>
+    </div>
+    <div class="col-4">
+      <div class="border rounded-3 p-2">
+        <div class="small text-muted">Sudah hadir</div>
+        <div id="bulkPresentCount" class="fw-bold fs-5 text-success">0</div>
+      </div>
+    </div>
+    <div class="col-4">
+      <div class="border rounded-3 p-2">
+        <div class="small text-muted">Belum hadir</div>
+        <div id="bulkNotPresentCount" class="fw-bold fs-5">0</div>
+      </div>
+    </div>
+  </div>
+  <button id="btnSubmitBulk" type="button" class="btn btn-main w-100 mt-3" onclick="submitBulkManualAttendance()" disabled>
+    SIMPAN KEHADIRAN TERPILIH
+  </button>
+</div>
+
+<!-- Absensi manual satu peserta tetap tersedia untuk data tamu -->
+<div id="singleManualBox" class="hidden mt-3">
+  <div style="position: relative; margin-bottom: 12px;">
+    <label class="form-label fw-semibold"><i class="bi bi-person-search form-label-icon-mark" aria-hidden="true"></i> Cari Nama Tamu</label>
+    <input id="staffSearch" class="form-control" placeholder="Ketik nama tamu..." autocomplete="off" oninput="filterParticipantByPrefix()">
+    <div id="staffSearchDropdown" style="display:none;position:absolute;left:0;right:0;top:100%;background:#fff;border:1px solid #cbd5e1;max-height:200px;overflow-y:auto;z-index:1000;box-shadow:0 4px 12px rgba(0,0,0,.1);border-radius:0 0 8px 8px"></div>
+  </div>
+  <div class="row g-2 mt-2">
+    <div class="col-md-4">
+      <label class="form-label field-bullet">Nama</label>
+      <input id="staffName" class="form-control" readonly>
+    </div>
+    <div class="col-md-4">
+      <label class="form-label field-bullet">ID Peserta</label>
+      <input id="staffId" class="form-control" readonly>
+    </div>
+    <div class="col-md-4">
+      <label class="form-label field-bullet">Jenis Kelamin</label>
+      <input id="staffGender" class="form-control" readonly>
+    </div>
+    <div class="col-md-6 mt-2">
+      <label class="form-label field-bullet">Kelompok / Asal Desa</label>
+      <input id="staffGroup" class="form-control" readonly>
+    </div>
+    <div class="col-md-6 mt-2">
+      <label class="form-label field-bullet">Dapukan</label>
+      <input id="staffDapukan" class="form-control" readonly>
+    </div>
+  </div>
+  <button id="btnSubmitManual" class="btn btn-main w-100 mt-3" onclick="submitManualAttendance()" disabled>
+    CATAT HADIR TAMU
+  </button>
+</div>
+</div></div></div>
+</div>
+</section>
+
+<!-- TAB REGISTRASI TAMU: terpisah dari proses pencatatan absensi -->
+<section class="tab-pane fade" id="tabGuestRegistration">
+  <div class="app-card guest-registration-card">
+    <div class="d-flex align-items-start gap-3 mb-3">
+      <div class="guest-registration-icon"><i class="bi bi-person-vcard-fill"></i></div>
+      <div><h5 class="section-heading mb-1">Registrasi Tamu</h5><p class="small text-muted mb-0">Daftarkan identitas tamu agar dapat dipilih saat pencatatan absensi kegiatan berikutnya.</p></div>
+    </div>
+    <div class="alert alert-info small"><i class="bi bi-info-circle"></i> Penyimpanan registrasi memerlukan sesi petugas yang masih aktif. Jika belum login, buka menu Absensi dan lakukan login terlebih dahulu.</div>
+    <div class="row g-3">
+      <div class="col-md-6"><label class="form-label field-bullet" for="newGuestName">Nama Tamu</label><input id="newGuestName" class="form-control" autocomplete="name" placeholder="Masukkan nama lengkap"></div>
+      <div class="col-md-6"><label class="form-label field-bullet" for="newGuestGender">Jenis Kelamin</label><select id="newGuestGender" class="form-select"><option value="">Pilih jenis kelamin</option><option value="L">Laki-laki</option><option value="P">Perempuan</option></select></div>
+      <div class="col-md-6"><label class="form-label field-bullet" for="newGuestVillage">Alamat / Asal Desa</label><input id="newGuestVillage" class="form-control" placeholder="Masukkan alamat atau asal desa"></div>
+      <div class="col-md-6"><label class="form-label field-bullet" for="newGuestNote">Keterangan</label><input id="newGuestNote" class="form-control" placeholder="Keterangan tambahan (opsional)"></div>
+    </div>
+    <div class="d-flex flex-wrap gap-2 mt-3"><button type="button" class="btn btn-main flex-grow-1" onclick="registerGuest()"><i class="bi bi-person-plus"></i> SIMPAN DATA TAMU</button><button type="button" class="btn btn-outline-secondary" onclick="document.getElementById('newGuestName').value='';document.getElementById('newGuestGender').value='';document.getElementById('newGuestVillage').value='';document.getElementById('newGuestNote').value='';document.getElementById('guestMessage').style.display='none'"><i class="bi bi-arrow-counterclockwise"></i> Reset Form</button></div>
+    <div id="guestMessage" class="status-message" role="status" aria-live="polite"></div>
+  </div>
+</section>
+
+<!-- TAB ABSENSI SUSULAN: terpisah dari absensi normal, tetap memakai sesi petugas -->
+<section class="tab-pane fade" id="tabMakeup">
+  <div class="app-card">
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+      <div><h5 class="section-heading mb-1"><i class="bi bi-clock-history"></i> Absensi Susulan</h5><p class="small text-muted mb-0">Gunakan hanya jika peserta benar-benar hadir tetapi terlupa dicatat.</p></div>
+      <span class="badge text-bg-warning">Memerlukan akses petugas</span>
+    </div>
+    <div id="makeupSessionLocked" class="alert alert-warning"><i class="bi bi-lock-fill"></i> Buka akses petugas terlebih dahulu melalui menu Absensi dan pilih kegiatan yang sesuai.
+      <button type="button" class="btn btn-sm btn-main ms-2" onclick="document.querySelector('#mainTabs button[data-bs-target=\'#tabPetugas\']').click()">Buka Menu Absensi</button>
+    </div>
+    <div id="makeupSessionContent" class="hidden">
+      <div class="alert alert-info small"><i class="bi bi-calendar-check"></i> Kegiatan aktif: <b id="makeupActiveEventLabel">Belum dipilih</b>. Pastikan acara dan tanggal sesuai sebelum menyimpan.</div>
+      <div class="border rounded-3 p-3 mt-3" id="makeupAttendanceBox">
+  <h6 class="fw-bold"><i class="bi bi-clock-history"></i> Absensi Susulan</h6>
+  <p class="small text-muted mb-2">Gunakan jika petugas lupa mencatat kehadiran. Isi tanggal dan waktu hadir yang sebenarnya, bukan waktu pengisian sekarang. Setiap pencatatan tersimpan dengan nama petugas dan alasan.</p>
+  <label class="form-label fw-semibold"><i class="bi bi-people form-label-icon-mark" aria-hidden="true"></i> Jenis Peserta</label>
+  <select id="makeupParticipantType" class="form-select mb-2" onchange="updateMakeupParticipantOptions()">
+    <option value="jamaah">Jamaah Tetap</option>
+    <option value="tamu">Tamu</option>
+  </select>
+  <label class="form-label fw-semibold"><i class="bi bi-person-check form-label-icon-mark" aria-hidden="true"></i> Cari dan pilih peserta (bisa lebih dari satu)</label>
+  <input id="makeupSearch" type="search" class="form-control mb-2" placeholder="Ketik nama atau ID peserta..." autocomplete="off" oninput="renderMakeupParticipantList()">
+  <div id="makeupParticipantList" class="makeup-participant-list mb-2" aria-label="Daftar peserta untuk absensi susulan"><div class="small text-muted p-2">Memuat daftar peserta...</div></div>
+  <div class="d-flex align-items-center justify-content-between gap-2 flex-wrap mb-2">
+    <div id="makeupSelectedCount" class="small text-success fw-semibold">0 peserta dipilih</div>
+    <div class="d-flex gap-2"><button type="button" class="btn btn-sm btn-outline-success" onclick="selectVisibleMakeupParticipants()">Pilih hasil pencarian</button><button type="button" class="btn btn-sm btn-outline-secondary" onclick="clearMakeupSelection()">Kosongkan</button></div>
+  </div>
+  <div class="row g-2">
+    <div class="col-6">
+      <label class="form-label fw-semibold"><i class="bi bi-calendar-check form-label-icon-mark" aria-hidden="true"></i> Tanggal hadir sebenarnya</label>
+      <input type="date" id="makeupDate" class="form-control">
+    </div>
+    <div class="col-6">
+      <label class="form-label fw-semibold"><i class="bi bi-clock form-label-icon-mark" aria-hidden="true"></i> Waktu hadir sebenarnya</label>
+      <input type="time" id="makeupTime" class="form-control">
+    </div>
+  </div>
+  <label class="form-label fw-semibold mt-2"><i class="bi bi-chat-left-text form-label-icon-mark" aria-hidden="true"></i> Alasan absensi susulan</label>
+  <textarea id="makeupReason" class="form-control" rows="2" maxlength="500" placeholder="Contoh: Petugas lupa melakukan pencatatan saat acara berlangsung."></textarea>
+  <button type="button" id="btnSubmitMakeup" class="btn btn-outline-primary w-100 mt-3" onclick="submitMakeupAttendance()">SIMPAN ABSENSI SUSULAN</button>
+  <div id="makeupMessage" class="status-message mt-2"></div>
+</div>
+    </div>
+  </div>
+</section>
+
+<!-- TAB PENGELOLAAN PETUGAS: terpisah dari alur absensi -->
+<section class="tab-pane fade" id="tabAdminManagement">
+<div class="app-card" id="adminAccountsCard">
+<h5 class="section-heading"><i class="bi bi-people-fill" aria-hidden="true"></i> Pengelolaan Petugas</h5>
+<p class="small text-muted">Menu khusus administrator untuk menambah, memperbarui, dan menonaktifkan akun. Akun lama tidak dihapus agar riwayat tetap dapat ditelusuri.</p>
+<div class="app-card">
+<h6 class="fw-bold form-section-title"><i class="bi bi-person-gear"></i> Form Akun Petugas</h6>
+<p class="small text-muted">Tambah atau ubah akun. Untuk mengganti PIN akun yang sudah ada, isi PIN baru; kosongkan jika PIN tidak diubah. Akun lama dinonaktifkan, bukan dihapus.</p>
+<div class="row g-2">
+<div class="col-md-6"><label class="form-label field-bullet">Username</label><input id="accountUsername" class="form-control" maxlength="30" placeholder="contoh: petugasdesa2"></div>
+<div class="col-md-6"><label class="form-label field-bullet">Nama Petugas</label><input id="accountName" class="form-control" placeholder="Nama petugas"></div>
+<div class="col-md-6"><label class="form-label field-bullet">Wilayah Tugas</label><select id="accountScope" class="form-select"><option>Desa Indihiang</option><option>Panyingkiran</option><option>Bungursari</option><option>Cihideung</option><option>Cilembang</option><option>Linggajaya</option><option>Cilamajang</option></select></div>
+<div class="col-md-6"><label class="form-label field-bullet">PIN (4–12 angka)</label><input id="accountPin" type="password" inputmode="numeric" class="form-control" placeholder="PIN baru / wajib untuk akun baru"></div>
+</div>
+<button class="btn btn-main w-100 mt-2" onclick="saveOfficerAccount()">SIMPAN AKUN</button>
+<div id="accountMessage" class="status-message"></div>
+<div id="accountList" class="mt-3 small">Memuat daftar akun...</div>
+</div>
+</div>
+</section>
+
+<!-- TAB IZIN / SAKIT (Spesifikasi 1: Pembaruan Form Perizinan) -->
+<section class="tab-pane fade" id="tabIzin">
+<div class="app-card"><div id="izinLockBox" class="border rounded-3 p-3 bg-light hidden">
+<h6 class="fw-bold text-danger"><i class="bi bi-lock-fill"></i> Akses Izin / Sakit Terkunci</h6>
+<p class="small text-muted mb-2">Masukkan PIN izin untuk membuka menu dan link perizinan.</p>
+<input
+id="izinPinInput"
+type="password"
+class="form-control mb-2"
+placeholder="Masukkan PIN izin"
+onkeydown="if(event.key==='Enter')unlockIzinTab()"
+>
+<button type="button" class="btn btn-main w-100" onclick="unlockIzinTab()">BUKA AKSES IZIN</button>
+<div id="izinLockMessage" class="status-message"></div>
+</div>
+
+<div id="izinFormContent" class="hidden">
+<h5 class="section-heading">Form Perizinan Mandiri</h5>
+<div class="alert alert-info small">Pilih tingkatan, jenis kegiatan, serta acara sebelum mengisi perizinan jamaah.</div>
+
+<label class="form-label fw-semibold"><i class="bi bi-diagram-3 form-label-icon-mark" aria-hidden="true"></i> Tingkat Kegiatan</label>
+<select id="izinLevel" class="form-select mb-3" onchange="updateIzinKinds()">
+<option value="">Pilih tingkat kegiatan</option>
+<option value="Kelompok">Kelompok</option>
+<option value="Desa">Desa</option>
+</select>
+
+<div id="izinKindWrap" class="mb-3 hidden">
+<label class="form-label fw-semibold"><i class="bi bi-list-check form-label-icon-mark" aria-hidden="true"></i> Jenis Kegiatan</label>
+<select id="izinKind" class="form-select" onchange="updateIzinNames()">
+<option value="">Pilih jenis kegiatan</option>
+</select>
+</div>
+
+<div class="mb-3">
+<label class="form-label fw-semibold"><i class="bi bi-calendar-check form-label-icon-mark" aria-hidden="true"></i> Pilih Acara</label>
+<select id="izinEventName" class="form-select">
+<option value="">Pilih acara terlebih dahulu</option>
+</select>
+</div>
+
+<hr>
+
+<!-- Input Nama Autocomplete / Rekomendasi -->
+<div style="position: relative; margin-bottom: 12px;">
+<label class="form-label fw-semibold"><i class="bi bi-person-search form-label-icon-mark" aria-hidden="true"></i> Nama Jamaah (Ketik Huruf Awal)</label>
+<input
+id="izinSearch"
+class="form-control"
+placeholder="Ketik nama jamaah..."
+autocomplete="off"
+oninput="filterIzinParticipantByPrefix()"
+>
+<div
+id="izinSearchDropdown"
+style="
+display: none;
+position: absolute;
+left: 0;
+right: 0;
+top: 100%;
+background: #ffffff;
+border: 1px solid #cbd5e1;
+max-height: 200px;
+overflow-y: auto;
+z-index: 1000;
+box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+border-radius: 0 0 8px 8px;
+"
+></div>
+</div>
+
+<!-- Auto-fill Fields Jamaah -->
+<div class="row g-2 mt-2 mb-3">
+<div class="col-md-4">
+<label class="form-label field-bullet">ID Jamaah</label>
+<input id="izinId" class="form-control" readonly>
+</div>
+<div class="col-md-4">
+<label class="form-label field-bullet">Nama Lengkap</label>
+<input id="izinName" class="form-control" readonly>
+</div>
+<div class="col-md-4">
+<label class="form-label field-bullet">Jenis Kelamin</label>
+<input id="izinGender" class="form-control" readonly>
+</div>
+<div class="col-md-6 mt-2">
+<label class="form-label field-bullet">Kelompok</label>
+<input id="izinGroup" class="form-control" readonly>
+</div>
+<div class="col-md-6 mt-2">
+<label class="form-label field-bullet">Dapukan</label>
+<input id="izinDapukan" class="form-control" readonly>
+</div>
+</div>
+
+<label class="form-label mt-2 field-bullet">Status Perizinan</label>
+<select id="izinStatus" class="form-select">
+<option>Izin</option>
+<option>Sakit</option>
+</select>
+<label class="form-label mt-3 field-bullet">Alasan / Keterangan</label>
+<textarea id="izinReason" class="form-control" rows="3" maxlength="500"></textarea>
+<hr>
+<h6 class="fw-bold form-section-title"><i class="bi bi-heart"></i> Shodaqoh (Opsional)</h6>
+<label class="form-label field-bullet">Nominal / Keterangan Shodaqoh</label>
+<input id="izinShodaqoh" class="form-control" placeholder="Kosongkan jika tidak ada">
+<label class="form-label mt-2 field-bullet">Cara Penyetoran</label>
+<select id="izinCara" class="form-select">
+<option value="">Tidak ada / belum disetor</option>
+<option>Titip ke Ulil Amri kelompok</option>
+<option>Transfer ke rekening KU DESA</option>
+</select>
+<div class="small text-muted mt-2">Transfer BSI: 7115091179 a.n. SUGIYANTORO</div>
+<button class="btn btn-main w-100 mt-4" onclick="submitPermission()">KLIK IZIN</button>
+<div id="izinMessage" class="status-message"></div>
+</div>
+</div>
+</section>
+
+<!-- TAB JADWAL AMRIN JAMI' (Spesifikasi 4: Menu Baru) -->
+<section class="tab-pane fade" id="tabJadwal">
+<div class="app-card">
+<h5 class="section-heading"><i class="bi bi-calendar-check"></i> Jadwal Amrin Jami'</h5>
+<label class="form-label fw-semibold"><i class="bi bi-geo-alt form-label-icon-mark" aria-hidden="true"></i> Pilih Wilayah Jadwal</label>
+<select id="amrinRegionSelect" class="form-select mb-3" onchange="onAmrinRegionChange()">
+<option value="">-- Pilih Wilayah --</option>
+<option value="Desa Indihiang">Jadwal Amrin Jami' Desa Indihiang</option>
+<optgroup label="Jadwal Amrin Jami' Kelompok">
+<option value="Panyingkiran">Kelompok Panyingkiran</option>
+<option value="Bungursari">Kelompok Bungursari</option>
+<option value="Cihideung">Kelompok Cihideung</option>
+<option value="Cilembang">Kelompok Cilembang</option>
+<option value="Linggajaya">Kelompok Linggajaya</option>
+<option value="Cilamajang">Kelompok Cilamajang</option>
+</optgroup>
+</select>
+
+<div class="alert alert-info small mb-3">Jadwal Desa dan enam kelompok dapat dilihat oleh seluruh pengunjung. PIN hanya diperlukan untuk menambah, mengubah, atau menghapus jadwal.</div>
+
+<!-- Modul Kalender Jadwal -->
+<div id="amrinCalendarCard" class="hidden mt-3">
+<div class="d-flex justify-content-between align-items-center mb-3">
+<h6 class="fw-bold text-success mb-0" id="amrinActiveRegionTitle">Jadwal: -</h6>
+<button class="btn btn-sm btn-outline-secondary" onclick="changeMonth(-1)"><i class="bi bi-chevron-left"></i></button>
+<span class="fw-bold" id="calendarMonthYear"></span>
+<button class="btn btn-sm btn-outline-secondary" onclick="changeMonth(1)"><i class="bi bi-chevron-right"></i></button>
+</div>
+
+<div class="calendar-grid mb-2">
+<div class="calendar-day-header">Min</div>
+<div class="calendar-day-header">Sen</div>
+<div class="calendar-day-header">Sel</div>
+<div class="calendar-day-header">Rab</div>
+<div class="calendar-day-header">Kam</div>
+<div class="calendar-day-header">Jum</div>
+<div class="calendar-day-header">Sab</div>
+</div>
+<div id="calendarDays" class="calendar-grid"></div>
+</div>
+</div>
+</section>
+
+<!-- TAB DASHBOARD & REKAP: template dashboard mengikuti referensi HADIRKUTERTIB -->
+<section class="tab-pane fade" id="tabDashboard">
+  <div class="dash-main">
+  <div class="dash-page-head">
+    <div>
+      <div class="dash-eyebrow">HADIRKUTERTIB • DESA INDIHIANG</div>
+      <h2><i class="bi bi-bar-chart-fill"></i> Dashboard &amp; Rekap</h2>
+      <p>Ringkasan dan rincian kehadiran jamaah</p>
+    </div>
+    <div class="dash-head-actions">
+      <span id="dashboardDate" class="dash-date"></span>
+      <button type="button" class="btn btn-outline-success" onclick="downloadDetailedRecapExcel()"><i class="bi bi-download"></i> Unduh Excel</button>
+      <button type="button" class="btn btn-outline-danger" onclick="downloadDetailedRecapPDF()"><i class="bi bi-file-earmark-pdf"></i> Unduh PDF</button>
+    </div>
+  </div>
+  <div id="dashboardMessage" class="status-message alert alert-danger mt-2" style="display:none" role="status" aria-live="polite"></div>
+  <div class="app-card dash-filter-card">
+    <div class="dash-filter-grid">
+      <div><label class="form-label field-bullet" for="dashLevel">Tingkat</label><select id="dashLevel" class="form-select" onchange="updateDashEvents()"><option value="Kelompok">Kelompok</option><option value="Desa">Desa</option></select></div>
+      <div id="dashKindWrap" class="hidden"><label class="form-label field-bullet" for="dashKind">Jenis Kegiatan</label><select id="dashKind" class="form-select"></select></div>
+      <div><label class="form-label field-bullet" for="dashEvent">Jenis Acara</label><select id="dashEvent" class="form-select"><option value="">Pilih acara</option></select></div>
+      <div id="dashGroupWrap" class="hidden"><label class="form-label field-bullet" for="dashGroup">Nama Kelompok</label><select id="dashGroup" class="form-select"><option value="">Memuat kelompok...</option></select></div>
+      <div><label class="form-label field-bullet" for="dashParticipantType">Jenis Peserta</label><select id="dashParticipantType" class="form-select"><option value="semua">Semua Peserta</option><option value="jamaah">Jamaah Tetap</option><option value="tamu">Tamu</option></select></div>
+      <div><label class="form-label field-bullet" for="dashDateMode">Periode</label><select id="dashDateMode" class="form-select" onchange="updateDashDateInput()"><option value="tanggal">Tanggal tertentu</option><option value="bulan" selected>Bulan tertentu</option><option value="tahun">Tahun tertentu</option><option value="rentang">Rentang tanggal</option></select><div id="dashDateInputWrap" class="mt-2"><input id="dashDateValue" type="month" class="form-control"></div></div>
+      <div class="dash-filter-submit"><button type="button" class="btn btn-main w-100" onclick="loadEventDashboard()"><i class="bi bi-search"></i> Tampilkan</button></div>
+    </div>
+  </div>
+  <div id="eventDashboardResult" class="dash-result" aria-live="polite">
+    <div class="dash-empty-state"><i class="bi bi-clipboard-data"></i><strong>Pilih acara dan periode</strong><span>Kemudian tekan Tampilkan untuk melihat rekap kehadiran.</span></div>
+  </div>
+  <div id="legacyDashboardData" class="hidden" aria-hidden="true">
+    <span id="mTotal">0</span><span id="mHadir">0</span><span id="mIzin">0</span><span id="mSakit">0</span><span id="mAcaraBerjalan">0</span><span id="mTepatWaktu">0</span><span id="mTerlambat">0</span><div id="jenjangTable"></div><div id="groupTable"></div>
+  </div>
+  <div class="app-card mt-3" id="personalRecapCard">
+    <h5 class="section-heading"><i class="bi bi-person-lines-fill"></i> Rekap Absensi Perorangan</h5>
+    <div class="personal-recap-filters">
+      <div><label class="form-label field-bullet" for="recapLevel">Tingkat</label><select id="recapLevel" class="form-select" onchange="updatePersonalRecapFilterOptions()"><option value="">Semua Tingkat</option><option value="Kelompok">Kelompok</option><option value="Desa">Desa</option></select></div>
+      <div><label class="form-label field-bullet" for="recapGroup">Nama Kelompok</label><select id="recapGroup" class="form-select"><option value="">Memuat kelompok...</option></select></div>
+      <div><label class="form-label field-bullet" for="recapKind">Jenis Kegiatan</label><select id="recapKind" class="form-select"><option value="">Semua Jenis Kegiatan</option></select></div>
+      <div><label class="form-label field-bullet" for="recapEvent">Jenis Acara</label><select id="recapEvent" class="form-select"><option value="">Semua Acara</option></select></div>
+      <div><label class="form-label field-bullet" for="recapPeriod">Periode</label><select id="recapPeriod" class="form-select"><option value="semua">Semua Periode</option><option value="bulan">Bulan Tertentu</option><option value="tahun">Tahun Tertentu</option><option value="rentang">Rentang Tanggal</option></select><div id="recapPeriodInput" class="mt-2"></div></div>
+      <div><label class="form-label field-bullet" for="recapType">Jenis Peserta</label><select id="recapType" class="form-select" onchange="updateRecapOptions()"><option value="jamaah">Jamaah Tetap</option><option value="tamu">Tamu</option></select></div>
+      <div class="recap-person-search"><label class="form-label field-bullet" for="recapSearch">Cari Nama Peserta</label><div style="position:relative"><input id="recapSearch" class="form-control" placeholder="Ketik beberapa huruf nama atau ID..." autocomplete="off" oninput="filterRecapParticipants()"><div id="recapSearchDropdown" class="list-group" style="display:none;position:absolute;left:0;right:0;top:100%;max-height:230px;overflow-y:auto;z-index:1100;box-shadow:0 5px 14px #0002"></div></div><div id="selectedRecapPeople" class="selected-recap-people mt-2" aria-live="polite"></div></div>
+    </div>
+    <div class="personal-recap-submit"><button type="button" class="btn btn-main" onclick="loadPersonalRecap()"><i class="bi bi-search"></i> Tampilkan Riwayat</button></div>
+    <div class="form-text">Ketik beberapa huruf, lalu pilih nama dari daftar.</div><div id="personalRecapResult" class="mt-3"></div>
+  </div>
+  <div class="app-card" id="customExportCard"><div class="d-flex justify-content-between flex-wrap gap-2 align-items-center"><div><h6 class="fw-bold mb-1"><i class="bi bi-file-earmark-arrow-down"></i> Laporan Rekapitulasi</h6><div class="small text-muted" id="reportExportContext">Belum ada laporan yang dimuat.</div></div><div class="d-flex gap-2"><button type="button" class="btn btn-outline-danger btn-sm" onclick="downloadDetailedRecapPDF()"><i class="bi bi-file-pdf"></i> PDF</button><button type="button" class="btn btn-outline-success btn-sm" onclick="downloadDetailedRecapExcel()"><i class="bi bi-file-earmark-excel"></i> Excel</button></div></div><div id="exportMessage" class="small mt-2" aria-live="polite"></div></div>
+  </div>
+</section>
+
+<!-- HALAMAN GRAFIK KEHADIRAN TERPISAH -->
+<section class="tab-pane fade" id="tabGrafik">
+  <div class="graph-page-shell">
+    <div class="dash-page-head graph-page-head">
+      <div>
+        <div class="dash-eyebrow">HADIRKUTERTIB • DESA INDIHIANG</div>
+        <h2><i class="bi bi-bar-chart-line-fill"></i> Grafik Kehadiran</h2>
+        <p>Visualisasi kehadiran berdasarkan jadwal Amrin Jami' dan data rekap resmi.</p>
+      </div>
+      <div class="dash-head-actions"><button type="button" class="btn btn-outline-success" onclick="navigateToTab('#tabDashboard'); loadDashboard()"><i class="bi bi-arrow-left"></i> Kembali ke Dashboard</button></div>
+    </div>
+    <div id="graphMessage" class="status-message alert alert-danger mt-2" style="display:none" role="status" aria-live="polite"></div>
+    <div class="app-card dash-filter-card graph-filter-card">
+      <div class="graph-filter-grid">
+        <div><label class="form-label field-bullet" for="graphLevel">Tingkat</label><select id="graphLevel" class="form-select" onchange="updateGraphEvents()"><option value="Kelompok">Kelompok</option><option value="Desa">Desa</option></select></div>
+        <div id="graphKindWrap" class="hidden"><label class="form-label field-bullet" for="graphKind">Jenis Kegiatan</label><select id="graphKind" class="form-select"></select></div>
+        <div><label class="form-label field-bullet" for="graphEvent">Nama Acara</label><select id="graphEvent" class="form-select"><option value="">Pilih acara</option></select></div>
+        <div id="graphGroupWrap"><label class="form-label field-bullet" for="graphGroup">Nama Kelompok</label><select id="graphGroup" class="form-select"><option value="">Memuat kelompok...</option></select></div>
+        <div><label class="form-label field-bullet" for="graphDateMode">Periode</label><select id="graphDateMode" class="form-select" onchange="updateGraphDateInput()"><option value="tanggal">Tanggal tertentu</option><option value="bulan" selected>Bulan tertentu</option><option value="tahun">Tahun tertentu</option><option value="rentang">Rentang tanggal</option></select><div id="graphDateInputWrap" class="mt-2"><input id="graphDateValue" type="month" class="form-control"></div></div>
+        <div><label class="form-label field-bullet" for="graphMetric">Data Grafik</label><select id="graphMetric" class="form-select"><option value="status">Status Kehadiran</option><option value="gender">Jumlah Peserta Menurut Gender</option><option value="genderHadir">Jumlah Hadir Menurut Gender</option><option value="sesi">Persentase Hadir per Pertemuan</option></select></div>
+        <div><label class="form-label field-bullet" for="graphType">Bentuk Diagram</label><select id="graphType" class="form-select"><option value="bar">Diagram Batang</option><option value="line">Diagram Garis</option><option value="pie">Diagram Lingkaran</option><option value="doughnut">Diagram Donat</option></select></div>
+        <div class="graph-filter-submit"><button type="button" class="btn btn-main w-100" onclick="loadGraphData()"><i class="bi bi-bar-chart"></i> Tampilkan Grafik</button></div>
+      </div>
+    </div>
+    <div class="app-card graph-chart-card">
+      <div class="graph-chart-heading"><div><h5 class="section-heading mb-1" id="graphChartTitle">Grafik belum dibuat</h5><div class="small text-muted" id="graphChartSubtitle">Pilih acara, periode, dan bentuk diagram, lalu tekan Tampilkan Grafik.</div></div><span class="badge text-bg-light" id="graphChartTypeLabel">Diagram Batang</span></div>
+      <div class="graph-canvas-wrap"><canvas id="attendanceGraphCanvas" aria-label="Grafik kehadiran" role="img"></canvas><div id="graphEmptyState" class="graph-empty-state"><i class="bi bi-bar-chart-line"></i><strong>Belum ada visualisasi</strong><span>Grafik akan ditampilkan setelah data berhasil dimuat.</span></div></div>
+      <div id="graphDataSummary" class="graph-data-summary"></div>
+    </div>
+  </div>
+</section>
+</div>
+</div>
+
+<!-- Modal Input / Detail Jadwal Amrin Jami' -->
+<div class="modal fade" id="amrinScheduleModal" tabindex="-1">
+<div class="modal-dialog">
+<div class="modal-content">
+<div class="modal-header bg-success text-white">
+<h5 class="modal-title" id="amrinModalTitle">Jadwal Acara</h5>
+<button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+</div>
+<div class="modal-body">
+<div id="amrinExistingEvents" class="mb-3"></div>
+<hr>
+<div class="d-flex align-items-center justify-content-between gap-2 flex-wrap">
+<h6 class="fw-bold mb-0" id="amrinFormHeading">Tambah Jadwal Baru</h6>
+<button type="button" class="btn btn-sm btn-outline-success" id="amrinBatchModeBtn" onclick="toggleAmrinBatchMode()"><i class="bi bi-calendar-plus"></i> Tambah Banyak Jadwal</button>
+</div>
+<div id="amrinSingleForm">
+<input type="hidden" id="amrinModalSelectedDate"><input type="hidden" id="amrinModalScheduleId">
+<label class="form-label fw-semibold form-label-icon"><i class="bi bi-diagram-3 form-label-icon-mark" aria-hidden="true"></i> Tingkat Kegiatan</label>
+<select id="amrinModalLevel" class="form-select mb-2" onchange="updateAmrinModalEvents()">
+<option value="Kelompok">Kelompok</option>
+<option value="Desa">Desa</option>
+</select>
+<div id="amrinModalKindWrap" class="mb-2 hidden">
+<label class="form-label fw-semibold form-label-icon"><i class="bi bi-list-check form-label-icon-mark" aria-hidden="true"></i> Jenis Kegiatan</label>
+<select id="amrinModalKind" class="form-select" onchange="populateAmrinModalNames()"></select>
+</div>
+<label class="form-label fw-semibold form-label-icon"><i class="bi bi-calendar-event form-label-icon-mark" aria-hidden="true"></i> Nama Acara</label>
+<select id="amrinModalEvent" class="form-select mb-2"></select>
+<div class="row g-2"><div class="col-6"><label class="form-label fw-semibold form-label-icon"><i class="bi bi-clock form-label-icon-mark" aria-hidden="true"></i> Waktu Mulai</label><input id="amrinModalStart" type="time" class="form-control"></div><div class="col-6"><label class="form-label fw-semibold form-label-icon"><i class="bi bi-clock-history form-label-icon-mark" aria-hidden="true"></i> Waktu Selesai</label><input id="amrinModalEnd" type="time" class="form-control"></div></div>
+<label class="form-label mt-2 field-bullet">Materi</label>
+<input id="amrinModalMateri" class="form-control mb-1" list="amrinMateriOptions" placeholder="Pilih atau ketik materi baru" autocomplete="off">
+<datalist id="amrinMateriOptions"></datalist>
+<div class="form-text mb-2">Pilih materi yang pernah digunakan atau ketik materi baru. Materi baru otomatis menjadi pilihan setelah jadwal tersimpan.</div>
+<label class="form-label fw-semibold form-label-icon"><i class="bi bi-geo-alt form-label-icon-mark" aria-hidden="true"></i> Tempat Kegiatan</label>
+<input id="amrinModalPlace" class="form-control mb-1" list="amrinPlaceOptions" placeholder="Pilih atau ketik tempat baru" autocomplete="off">
+<datalist id="amrinPlaceOptions"></datalist>
+<div class="form-text mb-2">Pilih tempat yang tersedia atau ketik nama tempat baru. Tempat baru otomatis masuk daftar pilihan setelah tersimpan.</div>
+<label class="form-label fw-semibold form-label-icon"><i class="bi bi-chat-left-text form-label-icon-mark" aria-hidden="true"></i> Keterangan Tambahan</label><textarea id="amrinModalNote" class="form-control mb-2" rows="2" placeholder="Informasi tambahan jadwal"></textarea>
+</div>
+<div id="amrinBatchForm" class="hidden mt-3">
+<div class="alert alert-info small">Tanggal mengikuti tanggal kalender yang dipilih. Tambahkan beberapa agenda untuk wilayah ini, lalu simpan sekaligus.</div>
+<div id="amrinBatchRows"></div>
+<button type="button" class="btn btn-outline-success btn-sm mt-2" onclick="addAmrinBatchRow()"><i class="bi bi-plus-circle"></i> Tambah Baris Jadwal</button>
+</div>
+</div>
+<div class="modal-footer">
+<button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Tutup</button>
+<button type="button" class="btn btn-outline-secondary" id="amrinCancelEdit" onclick="resetAmrinForm()" style="display:none">Batal Edit</button>
+<button type="button" class="btn btn-main" id="amrinSaveButton" onclick="saveAmrinSchedule()">Simpan Jadwal</button>
+</div>
+</div>
+</div>
+</div>
+
+<div class="modal fade" id="notificationCenterModal" tabindex="-1" aria-labelledby="notificationCenterTitle" aria-hidden="true">
+ <div class="modal-dialog modal-dialog-scrollable">
+  <div class="modal-content">
+   <div class="modal-header bg-success text-white"><h5 class="modal-title" id="notificationCenterTitle"><i class="bi bi-bell-fill me-2"></i>Pusat Notifikasi</h5><button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Tutup"></button></div>
+   <div class="modal-body p-0"><p class="small text-muted px-3 pt-3 mb-0">Riwayat ini tersimpan pada perangkat dan browser yang sedang digunakan, bukan riwayat bersama antarpetugas.</p><div id="notificationList" class="notification-list"></div></div>
+   <div class="modal-footer justify-content-between"><button type="button" class="btn btn-sm btn-outline-secondary" onclick="markNotificationsRead()">Tandai dibaca</button><button type="button" class="btn btn-sm btn-outline-danger" onclick="clearNotifications()">Hapus riwayat</button></div>
+  </div>
+ </div>
+</div>
+<footer class="site-footer">
+  <div class="footer-inner">
+    <div class="footer-clock"><i class="bi bi-calendar3"></i><span id="tanggalJamRealtime">Memuat tanggal dan waktu...</span></div>
+    <div class="footer-motto">DESA INDIHIANG</div>
+  </div>
+</footer>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.8/dist/chart.umd.min.js"></script>
+<script src="/js.js" defer></script>
+</body>
+</html>
