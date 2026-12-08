@@ -869,3 +869,89 @@ body:has(#tabDashboard.active) #mainTabs{display:flex!important;}
   .welcome-note{font-size:10px;}
   .header-welcome .btn{font-size:11px;padding:5px 7px;}
 }
+
+
+/* ===== PATCH 2026-12-08: kontras sapaan & navigasi Dashboard ===== */
+.islamic-header .header-welcome {
+  background: linear-gradient(135deg, #fff8df 0%, #f5e8b7 100%);
+  color: #06452f;
+  border: 1px solid #e6c65d;
+  box-shadow: 0 8px 22px rgba(0, 35, 23, .24);
+  backdrop-filter: none;
+}
+.islamic-header .header-welcome > i { color: #087348; }
+.islamic-header .header-welcome .welcome-intro {
+  color: #315b47;
+  font-weight: 800;
+}
+.islamic-header .header-welcome-copy strong {
+  color: #06452f;
+  font-weight: 850;
+}
+.islamic-header .header-welcome .welcome-note { color: #496b58; }
+.islamic-header .header-welcome .btn {
+  color: #07583a;
+  border-color: #9bbda5;
+  background: rgba(255,255,255,.72);
+}
+.islamic-header .header-welcome .btn:hover {
+  color: #fff;
+  background: #087348;
+  border-color: #087348;
+}
+
+/* Dashboard: tampilkan kembali navigasi global sebagai sidebar vertikal. */
+@media (min-width: 901px) {
+  body:has(#tabDashboard.active) .main-container {
+    grid-template-columns: 248px minmax(0, 1fr) !important;
+    grid-template-areas: "alert alert" "toolbar toolbar" "menu content" !important;
+    column-gap: 22px;
+    align-items: start;
+  }
+  body:has(#tabDashboard.active) .main-container > .menu-heading {
+    display: none !important;
+  }
+  body:has(#tabDashboard.active) .main-container > #mainTabs {
+    grid-area: menu !important;
+    display: flex !important;
+    flex-direction: column !important;
+    position: sticky;
+    top: 14px;
+    width: 100%;
+    min-width: 0;
+  }
+  body:has(#tabDashboard.active) .main-container > .tab-content {
+    grid-area: content !important;
+    min-width: 0;
+    width: 100%;
+  }
+  body:has(#tabDashboard.active) .dash-main { width: 100%; min-width: 0; }
+}
+
+/* Tablet/ponsel: navigasi tetap horizontal dan bisa digulir. */
+@media (max-width: 900px) {
+  body:has(#tabDashboard.active) .main-container {
+    grid-template-columns: minmax(0, 1fr) !important;
+    grid-template-areas: "alert" "toolbar" "menu" "content" !important;
+  }
+  body:has(#tabDashboard.active) .main-container > .menu-heading {
+    display: none !important;
+  }
+  body:has(#tabDashboard.active) .main-container > #mainTabs {
+    grid-area: menu !important;
+    display: flex !important;
+    flex-direction: row !important;
+    position: static;
+    width: 100%;
+  }
+  body:has(#tabDashboard.active) .main-container > .tab-content {
+    grid-area: content !important;
+    width: 100%;
+  }
+}
+@media (max-width: 900px) {
+  .islamic-header .header-welcome {
+    background: linear-gradient(135deg, #fff8df 0%, #f5e8b7 100%);
+    color: #06452f;
+  }
+}
