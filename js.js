@@ -365,7 +365,7 @@ function setOfficerAccountActive(username, active) {
  gas.run.withSuccessHandler(r => { msg('accountMessage', r.message, true); loadOfficerAccounts(); }).withFailureHandler(e => msg('accountMessage', e.message, false)).setStaffAccountActive({ token: token(), username, active });
 }
 
-function loadEvents() { gas.run.withSuccessHandler(x => { events = x; updateEventKinds(); updateMakeupEventKinds(); updateIzinKinds(); updateDashEvents(); updateGraphEvents(); updatePersonalRecapFilterOptions(); if ($('tabGrafik')?.classList.contains('active')) loadGraphPage(); }).withFailureHandler(e => msg('pinMessage', e.message, false)).getEventOptions(); }
+function loadEvents() { gas.run.withSuccessHandler(x => { events = x; updateEventKinds(); updateMakeupEventKinds(); updateIzinKinds(); updateDashEvents(); updateGraphEvents(); updatePersonalRecapFilterOptions(); initPermissionRecapFilters(); if ($('tabGrafik')?.classList.contains('active')) loadGraphPage(); }).withFailureHandler(e => msg('pinMessage', e.message, false)).getEventOptions(); }
 
 function updateEventKinds() { if (!events) return; const level = $('eventLevel').value, wrap = $('eventKindWrap'), kind = $('eventKind'), name = $('eventName'); wrap.classList.toggle('hidden', level !== 'Desa'); kind.innerHTML = '<option value="">Pilih jenis kegiatan</option>'; name.innerHTML = '<option value="">Pilih nama acara</option>'; if (level === 'Kelompok') { Object.keys(events.kelompok.reduce((a, x) => (a[x] = 1, a), {})).forEach(x => name.add(new Option(x, x))); } else if (level === 'Desa') { events.desa.forEach(x => kind.add(new Option(x, x))); } eventContext = null; renderLock(); }
 function updateEventNames() { if (!events) return; const k = $('eventKind').value, n = $('eventName'); n.innerHTML = '<option value="">Pilih nama acara</option>'; Object.keys((events.desaAcara || {})[k] || {}).forEach(x => n.add(new Option(x, x))); eventContext = null; }
@@ -481,7 +481,7 @@ function unlockIzinTab() {
 }
 
 function loadPeople() {
-gas.run.withSuccessHandler(d => { jamaahData = d || []; fillList('jamaahOptions', jamaahData); updateParticipantList(); updateRecapOptions(); updatePersonalRecapFilterOptions(); updateMakeupParticipantOptions(); }).getJamaahList();
+gas.run.withSuccessHandler(d => { jamaahData = d || []; fillList('jamaahOptions', jamaahData); updateParticipantList(); updateRecapOptions(); updatePersonalRecapFilterOptions(); initPermissionRecapFilters(); updateMakeupParticipantOptions(); }).getJamaahList();
 gas.run.withSuccessHandler(d => { tamuData = d || []; updateParticipantList(); updateRecapOptions(); updateMakeupParticipantOptions(); }).getTamuList();
 }
 
@@ -1731,6 +1731,69 @@ function loadPersonalRecap() {
 }
 
 
+/* --- REKAP IZIN & SAKIT --- */
+let permissionRecapData = null;
+let permissionRecapMode = 'events';
+function initPermissionRecapFilters() {
+  const now = new Date();
+  const today = now.toLocaleDateString('en-CA', {timeZone:'Asia/Jakarta'});
+  const first = today.slice(0,8) + '01';
+  if ($('permRecapStart') && !$('permRecapStart').value) $('permRecapStart').value = first;
+  if ($('permRecapEnd') && !$('permRecapEnd').value) $('permRecapEnd').value = today;
+  const groups = [...new Set([...(jamaahData||[]).map(x=>x.kelompok), ...(tamuData||[]).map(x=>x.asalDesa)].filter(Boolean))].sort((a,b)=>a.localeCompare(b,'id'));
+  const group = $('permRecapGroup'); if (group) { const old=group.value; group.innerHTML='<option value="">Semua Kelompok</option>'; groups.forEach(x=>group.add(new Option(x,x))); group.value=old; }
+  const kinds = events ? [...new Set([...(events.desa||[]), 'Piket', 'Forum Musyawaroh'].filter(Boolean))] : [];
+  const kind = $('permRecapKind'); if (kind) { const old=kind.value; kind.innerHTML='<option value="">Semua Jenis</option>'; kinds.forEach(x=>kind.add(new Option(x,x))); kind.value=old; }
+  const eventNames = new Set();
+  if (events) { Object.values(events.desaAcara||{}).forEach(obj=>Object.keys(obj||{}).forEach(x=>eventNames.add(x))); (events.kelompok||[]).forEach(x=>eventNames.add(x)); }
+  const event = $('permRecapEvent'); if (event) { const old=event.value; event.innerHTML='<option value="">Semua Acara</option>'; [...eventNames].sort((a,b)=>a.localeCompare(b,'id')).forEach(x=>event.add(new Option(x,x))); event.value=old; }
+}
+function setPermissionRecapMode(mode) {
+  permissionRecapMode = mode === 'people' ? 'people' : 'events';
+  $('permRecapModeEvents')?.classList.toggle('btn-success', permissionRecapMode==='events');
+  $('permRecapModeEvents')?.classList.toggle('btn-outline-success', permissionRecapMode!=='events');
+  $('permRecapModePeople')?.classList.toggle('btn-success', permissionRecapMode==='people');
+  $('permRecapModePeople')?.classList.toggle('btn-outline-success', permissionRecapMode!=='people');
+  if (permissionRecapData) renderPermissionRecap();
+}
+function loadPermissionRecap() {
+  const start=$('permRecapStart')?.value||'', end=$('permRecapEnd')?.value||'';
+  const result=$('permissionRecapResult');
+  if (!start || !end || start>end) { result.innerHTML='<div class="alert alert-warning">Periksa tanggal mulai dan tanggal selesai.</div>'; return; }
+  result.innerHTML='<div class="text-muted small"><span class="spinner-border spinner-border-sm me-2"></span>Memuat rekap izin dan sakit...</div>';
+  const p={tanggalMulai:start,tanggalSelesai:end,status:$('permRecapStatus').value,jenisPeserta:$('permRecapType').value,tingkat:$('permRecapLevel').value,kelompok:$('permRecapGroup').value,jenisKegiatan:$('permRecapKind').value,namaAcara:$('permRecapEvent').value,cari:$('permRecapSearch').value};
+  gas.run.withSuccessHandler(data=>{permissionRecapData=data||null;renderPermissionRecap();}).withFailureHandler(e=>{permissionRecapData=null;result.innerHTML='<div class="alert alert-danger">'+esc(e&&e.message?e.message:'Gagal memuat rekap izin dan sakit.')+'</div>';}).getPermissionRecapReport(p);
+}
+function renderPermissionRecap() {
+  const d=permissionRecapData, root=$('permissionRecapResult'); if(!d||!root)return;
+  let out='<div class="row g-2 mb-3">'+[
+    ['Total Catatan',d.totalCatatan],['Izin',d.totalIzin],['Sakit',d.totalSakit],['Peserta',d.totalPeserta]
+  ].map((x,i)=>'<div class="col-6 col-md-3"><div class="border rounded-3 p-3 h-100"><div class="small text-muted">'+x[0]+'</div><div class="fs-4 fw-bold">'+x[1]+'</div></div></div>').join('')+'</div>';
+  out+='<div class="small text-muted mb-2">Periode '+esc(d.tanggalMulai)+' s.d. '+esc(d.tanggalSelesai)+' · '+(permissionRecapMode==='events'?'Satu baris per kejadian':'Satu ringkasan per peserta')+'</div>';
+  if(permissionRecapMode==='events') {
+    out+='<div class="table-responsive"><table class="table table-sm table-striped table-hover align-middle"><thead><tr><th>Tanggal</th><th>Nama / ID</th><th>Jenis Peserta</th><th>Kelompok / Asal</th><th>Acara</th><th>Status</th><th>Alasan / Keterangan</th></tr></thead><tbody>';
+    (d.catatan||[]).forEach(x=>{out+='<tr><td class="text-nowrap">'+esc(x.tanggal)+'</td><td><b>'+esc(x.nama)+'</b><br><small class="text-muted">'+esc(x.id)+'</small></td><td>'+esc(x.jenisPeserta)+'</td><td>'+esc(x.kelompok)+'</td><td>'+esc(x.acara)+'<br><small class="text-muted">'+esc(x.tingkat)+' · '+esc(x.jenisKegiatan)+'</small></td><td><span class="badge '+(x.status==='Izin'?'text-bg-warning':'text-bg-danger')+'">'+esc(x.status)+'</span></td><td style="min-width:180px;white-space:pre-wrap">'+esc(x.alasan||'Tidak ada alasan yang tercatat')+'</td></tr>';});
+    if(!d.catatan.length)out+='<tr><td colspan="7" class="text-center text-muted py-4">Tidak ada catatan izin atau sakit sesuai filter.</td></tr>';
+    out+='</tbody></table></div>';
+  } else {
+    out+='<div class="accordion" id="permissionRecapPeople">';
+    (d.perJamaah||[]).forEach((p,i)=>{const id='permPerson'+i;out+='<div class="accordion-item"><h2 class="accordion-header"><button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#'+id+'"><span class="flex-grow-1"><b>'+esc(p.nama)+'</b> <small class="text-muted">('+esc(p.id)+') · '+esc(p.jenisPeserta)+' · '+esc(p.kelompok)+'</small></span><span class="small text-nowrap me-2">Izin '+p.totalIzin+' · Sakit '+p.totalSakit+'</span></button></h2><div id="'+id+'" class="accordion-collapse collapse" data-bs-parent="#permissionRecapPeople"><div class="accordion-body"><div class="table-responsive"><table class="table table-sm"><thead><tr><th>Tanggal</th><th>Acara</th><th>Status</th><th>Alasan / Keterangan</th></tr></thead><tbody>';
+      p.catatan.forEach(x=>{out+='<tr><td>'+esc(x.tanggal)+'</td><td>'+esc(x.acara)+'</td><td>'+esc(x.status)+'</td><td style="white-space:pre-wrap">'+esc(x.alasan||'Tidak ada alasan yang tercatat')+'</td></tr>';});
+      out+='</tbody></table></div></div></div></div>';});
+    if(!d.perJamaah.length)out+='<div class="text-center text-muted py-4">Tidak ada peserta dengan catatan izin atau sakit sesuai filter.</div>';
+    out+='</div>';
+  }
+  root.innerHTML=out;
+}
+function exportPermissionRecapExcel() {
+  const d=permissionRecapData; if(!d){msg('permissionRecapResult','Tampilkan rekap terlebih dahulu.',false);return;}
+  if(typeof XLSX==='undefined'){msg('permissionRecapResult','Fitur Excel belum tersedia pada halaman ini.',false);return;}
+  const rows=(d.catatan||[]).map(x=>({'Tanggal':x.tanggal,'ID Peserta':x.id,'Nama':x.nama,'Jenis Peserta':x.jenisPeserta,'Kelompok / Asal Desa':x.kelompok,'Tingkat':x.tingkat,'Jenis Kegiatan':x.jenisKegiatan,'Acara':x.acara,'Status':x.status,'Alasan / Keterangan':x.alasan,'Waktu Input':x.waktuInput,'Jenis Input':x.jenisInput}));
+  const ws=XLSX.utils.json_to_sheet(rows); const wb=XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb,ws,'Rekap Izin Sakit');
+  ws['!cols']=[{wch:13},{wch:14},{wch:26},{wch:16},{wch:22},{wch:14},{wch:22},{wch:30},{wch:12},{wch:48},{wch:14},{wch:18}];
+  XLSX.writeFile(wb,'HADIRKUTERTIB-Rekap-Izin-Sakit-'+d.tanggalMulai+'-'+d.tanggalSelesai+'.xlsx');
+}
+
 /* --- UNDUH REKAP YANG DAPAT DISESUAIKAN --- */
 function getExportTable() {
   const source = $('exportSource')?.value || 'jenjang';
@@ -1995,6 +2058,60 @@ function applyAttendanceSchedule(ev) {
 }
 let todayActivitySelectionId = '';
 let todayActivityRefreshRequest = 0;
+let todayActivityDashboardData = null;
+let todayStatsModalPreviousFocus = null;
+
+function closeTodayStatsModal() {
+  const modal = $('todayStatsDetailModal');
+  if (!modal || !modal.classList.contains('is-open')) return;
+  modal.classList.remove('is-open');
+  modal.setAttribute('aria-hidden', 'true');
+  document.body.classList.remove('today-stats-modal-open');
+  if (todayStatsModalPreviousFocus && typeof todayStatsModalPreviousFocus.focus === 'function') todayStatsModalPreviousFocus.focus();
+}
+function openTodayStatsModal(type) {
+  const data = todayActivityDashboardData;
+  const modal = $('todayStatsDetailModal'), body = $('todayStatsModalBody');
+  if (!data || !modal || !body) return;
+  const labels = {
+    total: 'Jenjang Usia Wajib Hadir', hadir: 'Daftar Jamaah Hadir',
+    izin: 'Daftar Jamaah Izin', sakit: 'Daftar Jamaah Sakit',
+    absent: 'Daftar Jamaah Tanpa Keterangan'
+  };
+  const title = labels[type];
+  if (!title) return;
+  $('todayStatsModalTitle').textContent = title;
+  $('todayStatsModalMeta').textContent = [data.namaAcara, data.periodeLabel].filter(Boolean).join(' • ');
+  let rows = [];
+  if (type === 'total') {
+    rows = Array.isArray(data.jenjangWajib) ? data.jenjangWajib : [];
+    body.innerHTML = rows.length ? '<div class="today-stats-level-list">' + rows.map(x => '<div class="today-stats-level-item"><span>' + esc(x.jenjang) + '</span><strong>' + Number(x.jumlah || 0).toLocaleString('id-ID') + ' jamaah</strong></div>').join('') + '</div>' : '<div class="today-stats-empty">Tidak ada jenjang usia yang memenuhi ketentuan acara ini.</div>';
+  } else {
+    const key = type === 'absent' ? 'tanpaKeterangan' : (type === 'hadir' ? 'hadirJamaah' : type);
+    rows = Array.isArray(data[key]) ? data[key] : [];
+    body.innerHTML = rows.length ? '<div class="today-stats-detail-list">' + rows.map((x, i) => '<article class="today-stats-person"><div class="today-stats-person-number">' + (i + 1) + '</div><div class="today-stats-person-main"><strong>' + esc(x.nama || 'Tanpa nama') + '</strong><div class="today-stats-person-meta">' + [x.kelompok, x.jenjang].filter(Boolean).map(esc).join(' • ') + '</div>' + (type === 'hadir' ? '<div class="today-stats-person-note">' + [x.waktu ? 'Waktu: ' + esc(x.waktu) : '', x.ketepatanWaktu ? esc(x.ketepatanWaktu) : ''].filter(Boolean).join(' • ') + '</div>' : (type === 'izin' || type === 'sakit' ? '<div class="today-stats-person-note">Keterangan: ' + esc(x.keterangan || 'Tidak ada keterangan') + '</div>' : '<div class="today-stats-person-note">Belum ada catatan kehadiran, izin, atau sakit.</div>')) + '</div></article>').join('') + '</div>' : '<div class="today-stats-empty">Tidak ada jamaah pada kategori ini.</div>';
+  }
+  todayStatsModalPreviousFocus = document.activeElement;
+  modal.classList.add('is-open');
+  modal.setAttribute('aria-hidden', 'false');
+  document.body.classList.add('today-stats-modal-open');
+  const dialog = modal.querySelector('.today-stats-modal-dialog');
+  if (dialog) dialog.focus();
+}
+
+(function bindTodayStatsModal() {
+  document.addEventListener('click', event => {
+    const close = event.target.closest('[data-close-today-stats]');
+    if (close) closeTodayStatsModal();
+    const card = event.target.closest('#todayStatsGrid .today-stat-card');
+    if (card) {
+      const type = ['stat-total','stat-present','stat-permission','stat-sick','stat-absent'].find(cls => card.classList.contains(cls));
+      const map = {'stat-total':'total','stat-present':'hadir','stat-permission':'izin','stat-sick':'sakit','stat-absent':'absent'};
+      if (type) openTodayStatsModal(map[type]);
+    }
+  });
+  document.addEventListener('keydown', event => { if (event.key === 'Escape') closeTodayStatsModal(); });
+})();
 function todayActivityId(ev) {
   return [ev.tanggal, ev.wilayah, ev.tingkatKegiatan, ev.jenisKegiatan, ev.namaAcara, ev.waktuMulai].map(x => String(x || '').trim()).join('|');
 }
@@ -2027,15 +2144,19 @@ function selectTodayActivity(ev, card) {
       ['stat-absent', result.totalTanpaKeterangan]
     ];
     values.forEach(([cls, value]) => { const el = grid.querySelector('.' + cls + ' strong'); if (el) el.textContent = Number(value || 0).toLocaleString('id-ID'); });
-    status.textContent = 'Data khusus kegiatan ini • ' + (result.periodeLabel || today) + '. Status mengikuti rekap absensi tersimpan.';
+    todayActivityDashboardData = Object.assign({}, result, { namaAcara: ev.namaAcara || '' });
+    status.textContent = 'Data khusus kegiatan ini • ' + (result.periodeLabel || today) + '. Ketuk kartu untuk melihat rincian jamaah tetap.';
   }).withFailureHandler(error => {
     if (refreshRequest !== todayActivityRefreshRequest || todayActivitySelectionId !== todayActivityId(ev)) return;
+    todayActivityDashboardData = null;
     status.textContent = (error && error.message) || 'Ringkasan belum dapat dimuat.';
     grid.querySelectorAll('strong').forEach(x => x.textContent = '—');
   }).getEventDashboard({
     tingkatKegiatan: ev.tingkatKegiatan || '',
     jenisKegiatan: ev.jenisKegiatan || '',
     namaAcara: ev.namaAcara || '',
+    // Untuk kegiatan tingkat Kelompok, wilayah pada jadwal adalah nama kelompok.
+    kelompok: ev.tingkatKegiatan === 'Kelompok' ? (ev.wilayah || '') : '',
     modeTanggal: 'tanggal', nilaiTanggal: today
   });
 }
@@ -2140,6 +2261,7 @@ if (IS_DEDICATED_PAGE) {
   document.head.appendChild(dedicatedStyle);
 }
   updateNotificationBadge();
+  initPermissionRecapFilters();
   updateExportColumns();
   initOverflowMarquees();
   const hkFormObserver = new MutationObserver(mutations => mutations.forEach(m => { if (m.target && m.target.nodeType === 1 && m.target.matches('input:not([type=hidden]):not([type=date]):not([type=time]):not([type=number]), select')) refreshFieldMarquee(m.target); m.addedNodes.forEach(node => { if (node.nodeType === 1) initOverflowMarquees(node); }); }));
