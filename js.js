@@ -2058,6 +2058,60 @@ function applyAttendanceSchedule(ev) {
 }
 let todayActivitySelectionId = '';
 let todayActivityRefreshRequest = 0;
+let todayActivityDashboardData = null;
+let todayStatsModalPreviousFocus = null;
+
+function closeTodayStatsModal() {
+  const modal = $('todayStatsDetailModal');
+  if (!modal || !modal.classList.contains('is-open')) return;
+  modal.classList.remove('is-open');
+  modal.setAttribute('aria-hidden', 'true');
+  document.body.classList.remove('today-stats-modal-open');
+  if (todayStatsModalPreviousFocus && typeof todayStatsModalPreviousFocus.focus === 'function') todayStatsModalPreviousFocus.focus();
+}
+function openTodayStatsModal(type) {
+  const data = todayActivityDashboardData;
+  const modal = $('todayStatsDetailModal'), body = $('todayStatsModalBody');
+  if (!data || !modal || !body) return;
+  const labels = {
+    total: 'Jenjang Usia Wajib Hadir', hadir: 'Daftar Jamaah Hadir',
+    izin: 'Daftar Jamaah Izin', sakit: 'Daftar Jamaah Sakit',
+    absent: 'Daftar Jamaah Tanpa Keterangan'
+  };
+  const title = labels[type];
+  if (!title) return;
+  $('todayStatsModalTitle').textContent = title;
+  $('todayStatsModalMeta').textContent = [data.namaAcara, data.periodeLabel].filter(Boolean).join(' • ');
+  let rows = [];
+  if (type === 'total') {
+    rows = Array.isArray(data.jenjangWajib) ? data.jenjangWajib : [];
+    body.innerHTML = rows.length ? '<div class="today-stats-level-list">' + rows.map(x => '<div class="today-stats-level-item"><span>' + esc(x.jenjang) + '</span><strong>' + Number(x.jumlah || 0).toLocaleString('id-ID') + ' jamaah</strong></div>').join('') + '</div>' : '<div class="today-stats-empty">Tidak ada jenjang usia yang memenuhi ketentuan acara ini.</div>';
+  } else {
+    const key = type === 'absent' ? 'tanpaKeterangan' : (type === 'hadir' ? 'hadirJamaah' : type);
+    rows = Array.isArray(data[key]) ? data[key] : [];
+    body.innerHTML = rows.length ? '<div class="today-stats-detail-list">' + rows.map((x, i) => '<article class="today-stats-person"><div class="today-stats-person-number">' + (i + 1) + '</div><div class="today-stats-person-main"><strong>' + esc(x.nama || 'Tanpa nama') + '</strong><div class="today-stats-person-meta">' + [x.kelompok, x.jenjang].filter(Boolean).map(esc).join(' • ') + '</div>' + (type === 'hadir' ? '<div class="today-stats-person-note">' + [x.waktu ? 'Waktu: ' + esc(x.waktu) : '', x.ketepatanWaktu ? esc(x.ketepatanWaktu) : ''].filter(Boolean).join(' • ') + '</div>' : (type === 'izin' || type === 'sakit' ? '<div class="today-stats-person-note">Keterangan: ' + esc(x.keterangan || 'Tidak ada keterangan') + '</div>' : '<div class="today-stats-person-note">Belum ada catatan kehadiran, izin, atau sakit.</div>')) + '</div></article>').join('') + '</div>' : '<div class="today-stats-empty">Tidak ada jamaah pada kategori ini.</div>';
+  }
+  todayStatsModalPreviousFocus = document.activeElement;
+  modal.classList.add('is-open');
+  modal.setAttribute('aria-hidden', 'false');
+  document.body.classList.add('today-stats-modal-open');
+  const dialog = modal.querySelector('.today-stats-modal-dialog');
+  if (dialog) dialog.focus();
+}
+
+(function bindTodayStatsModal() {
+  document.addEventListener('click', event => {
+    const close = event.target.closest('[data-close-today-stats]');
+    if (close) closeTodayStatsModal();
+    const card = event.target.closest('#todayStatsGrid .today-stat-card');
+    if (card) {
+      const type = ['stat-total','stat-present','stat-permission','stat-sick','stat-absent'].find(cls => card.classList.contains(cls));
+      const map = {'stat-total':'total','stat-present':'hadir','stat-permission':'izin','stat-sick':'sakit','stat-absent':'absent'};
+      if (type) openTodayStatsModal(map[type]);
+    }
+  });
+  document.addEventListener('keydown', event => { if (event.key === 'Escape') closeTodayStatsModal(); });
+})();
 function todayActivityId(ev) {
   return [ev.tanggal, ev.wilayah, ev.tingkatKegiatan, ev.jenisKegiatan, ev.namaAcara, ev.waktuMulai].map(x => String(x || '').trim()).join('|');
 }
@@ -2090,9 +2144,11 @@ function selectTodayActivity(ev, card) {
       ['stat-absent', result.totalTanpaKeterangan]
     ];
     values.forEach(([cls, value]) => { const el = grid.querySelector('.' + cls + ' strong'); if (el) el.textContent = Number(value || 0).toLocaleString('id-ID'); });
-    status.textContent = 'Data khusus kegiatan ini • ' + (result.periodeLabel || today) + '. Status mengikuti rekap absensi tersimpan.';
+    todayActivityDashboardData = Object.assign({}, result, { namaAcara: ev.namaAcara || '' });
+    status.textContent = 'Data khusus kegiatan ini • ' + (result.periodeLabel || today) + '. Ketuk kartu untuk melihat rincian jamaah tetap.';
   }).withFailureHandler(error => {
     if (refreshRequest !== todayActivityRefreshRequest || todayActivitySelectionId !== todayActivityId(ev)) return;
+    todayActivityDashboardData = null;
     status.textContent = (error && error.message) || 'Ringkasan belum dapat dimuat.';
     grid.querySelectorAll('strong').forEach(x => x.textContent = '—');
   }).getEventDashboard({

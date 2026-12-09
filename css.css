@@ -4124,3 +4124,31 @@ body {
 @media(max-width:575px){
   #todayActivitiesList.today-activities-list{max-height:390px;}
 }
+
+
+/* Beranda: modal rincian kartu ringkasan kehadiran */
+.today-stat-card{cursor:pointer;transition:transform .16s ease,box-shadow .16s ease,border-color .16s ease}
+.today-stat-card:hover{transform:translateY(-2px);box-shadow:0 5px 15px rgba(20,55,38,.12)}
+.today-stat-card:focus-visible{outline:3px solid rgba(22,132,83,.35);outline-offset:2px}
+.today-stats-modal{position:fixed;inset:0;z-index:1090;display:none;align-items:center;justify-content:center;padding:18px}
+.today-stats-modal.is-open{display:flex}
+.today-stats-modal-backdrop{position:absolute;inset:0;background:rgba(12,24,18,.48);backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px)}
+.today-stats-modal-dialog{position:relative;z-index:1;width:min(620px,100%);max-height:min(82vh,760px);display:flex;flex-direction:column;background:#fff;border:1px solid #dce9e1;border-radius:18px;box-shadow:0 20px 65px rgba(0,0,0,.24);outline:none;overflow:hidden}
+.today-stats-modal-header{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;padding:19px 20px 14px;border-bottom:1px solid #edf1ee}
+.today-stats-modal-header h5{margin:4px 0 3px;color:#173e2d;font-weight:850}
+.today-stats-modal-close{width:36px;height:36px;flex:0 0 36px;border:0;border-radius:10px;background:#f1f5f2;color:#42584b}
+.today-stats-modal-body{padding:14px 20px;overflow:auto;overscroll-behavior:contain}
+.today-stats-modal-footer{padding:12px 20px;border-top:1px solid #edf1ee;display:flex;justify-content:flex-end}
+.today-stats-person{display:flex;gap:12px;padding:12px 2px;border-bottom:1px solid #edf1ee}
+.today-stats-person:last-child{border-bottom:0}
+.today-stats-person-number{width:28px;height:28px;flex:0 0 28px;display:grid;place-items:center;border-radius:9px;background:#eaf5ee;color:#168453;font-size:.78rem;font-weight:800}
+.today-stats-person-main{min-width:0;flex:1}
+.today-stats-person-main>strong{display:block;color:#203d2e;font-size:.92rem}
+.today-stats-person-meta,.today-stats-person-note{font-size:.78rem;color:#718077;margin-top:3px;overflow-wrap:anywhere}
+.today-stats-person-note{color:#4f6759}
+.today-stats-level-item{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 2px;border-bottom:1px solid #edf1ee}
+.today-stats-level-item:last-child{border-bottom:0}
+.today-stats-level-item strong{color:#168453;white-space:nowrap}
+.today-stats-empty{padding:30px 12px;text-align:center;color:#718077;font-size:.88rem}
+body.today-stats-modal-open{overflow:hidden}
+@media(max-width:575px){.today-stats-modal{padding:10px}.today-stats-modal-dialog{max-height:88vh;border-radius:15px}.today-stats-modal-header{padding:16px}.today-stats-modal-body{padding:10px 16px}.today-stats-modal-footer{padding:10px 16px}}
