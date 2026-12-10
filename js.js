@@ -315,7 +315,7 @@ const done = r => {
  const accountDisplayName = r.displayName || (piket ? 'Petugas Piket' : (r.role === 'admin' ? 'Administrator' : (r.username || 'Petugas')));
  sessionStorage.setItem(KEY.DISPLAY, accountDisplayName); localStorage.setItem(KEY.DISPLAY, accountDisplayName);
  sessionStorage.setItem(KEY.SCOPE, r.scope || 'ALL'); localStorage.setItem(KEY.SCOPE, r.scope || 'ALL');
- touch(); cancelStaffAccess(); renderLock();
+ touch(); cancelStaffAccess(); renderLock(); refreshSdcNavIndicator();
  if(scheduleToApply) applyAttendanceSchedule(scheduleToApply);
  const attendanceBtn=document.querySelector('#mainTabs button[data-bs-target="#tabPetugas"]'); if(attendanceBtn&&window.bootstrap) bootstrap.Tab.getOrCreateInstance(attendanceBtn).show();
  $('activeEventBadge').textContent = (eventContext?.namaAcara || 'Pilih acara') + ' — ' + (r.displayName || r.username || 'petugas');
@@ -370,6 +370,11 @@ function enableSdcNotifications() {
  if (!('Notification' in window)) { msg('sdcReviewMessage', 'Browser ini tidak mendukung notifikasi desktop.', false); return; }
  Notification.requestPermission().then(permission => msg('sdcReviewMessage', permission === 'granted' ? 'Notifikasi pengajuan SDC diaktifkan. Biarkan HADIRKUTERTIB terbuka agar pemberitahuan masuk.' : 'Izin notifikasi tidak diberikan. Pengajuan tetap dapat dilihat melalui menu Verifikasi SDC.', permission === 'granted'));
 }
+function setSdcNavIndicator(count) { const dot = $('sdcNavDot'); if (dot) { dot.hidden = !(Number(count) > 0); dot.title = Number(count) > 0 ? count + ' pengajuan SDC menunggu verifikasi' : 'Tidak ada pengajuan SDC menunggu'; } }
+function refreshSdcNavIndicator() {
+ if (!token() || expired()) { setSdcNavIndicator(0); return; }
+ gas.run.withSuccessHandler(items => setSdcNavIndicator((items || []).length)).withFailureHandler(() => setSdcNavIndicator(0)).listSdcRequests({ token: token() });
+}
 function loadSdcRequests(silent = false) {
  const target = $('sdcPendingList'); if (!target) return;
  if (!token() || expired()) { target.textContent = 'Silakan login terlebih dahulu melalui menu Absensi.'; return; }
@@ -377,6 +382,7 @@ function loadSdcRequests(silent = false) {
  gas.run.withSuccessHandler(items => {
   const ids = (items || []).map(x => x.requestId);
   const badge = $('sdcPendingBadge'); if (badge) { badge.textContent = ids.length + ' pengajuan menunggu'; badge.classList.toggle('d-none', !ids.length); }
+  setSdcNavIndicator(ids.length);
   if (sdcKnownRequestIds && 'Notification' in window && Notification.permission === 'granted') { const added = (items || []).filter(x => !sdcKnownRequestIds.includes(x.requestId)); added.forEach(x => { try { new Notification('Pengajuan SDC baru', { body: x.nama + ' — ' + x.tanggal + ' menunggu verifikasi.' }); } catch (_) {} }); }
   sdcKnownRequestIds = ids;
   target.innerHTML = '';
@@ -395,7 +401,8 @@ function loadSdcRequests(silent = false) {
   });
  }).withFailureHandler(e => { if (!silent) target.textContent = e.message || 'Tidak dapat memuat pengajuan SDC.'; }).listSdcRequests({token:token()});
 }
-setInterval(() => { if ($('tabSdcReview')?.classList.contains('active') && token() && !expired()) loadSdcRequests(true); }, 30000);
+refreshSdcNavIndicator();
+setInterval(() => { if (token() && !expired()) { if ($('tabSdcReview')?.classList.contains('active')) loadSdcRequests(true); else refreshSdcNavIndicator(); } else setSdcNavIndicator(0); }, 30000);
 function reviewSdcRequest(requestId, decision) {
  const note = decision === 'Ditolak' ? (prompt('Catatan penolakan (wajib):') || '').trim() : (prompt('Catatan verifikasi (opsional):') || '').trim();
  if (decision === 'Ditolak' && !note) { alert('Catatan penolakan wajib diisi.'); return; }

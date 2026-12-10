@@ -4152,3 +4152,9 @@ body {
 .today-stats-empty{padding:30px 12px;text-align:center;color:#718077;font-size:.88rem}
 body.today-stats-modal-open{overflow:hidden}
 @media(max-width:575px){.today-stats-modal{padding:10px}.today-stats-modal-dialog{max-height:88vh;border-radius:15px}.today-stats-modal-header{padding:16px}.today-stats-modal-body{padding:10px 16px}.today-stats-modal-footer{padding:10px 16px}}
+
+/* Titik indikator pengajuan SDC: overlay, tidak mengubah ukuran navigasi. */
+#mainTabs [data-bs-target="#tabSdcReview"]{position:relative;}
+#mainTabs .sdc-nav-dot{position:absolute;top:8px;right:36px;width:9px;height:9px;min-width:9px;min-height:9px;border-radius:50%;background:#ef4444;border:2px solid #fff;box-shadow:0 0 0 2px rgba(239,68,68,.18);z-index:3;pointer-events:none;animation:sdcNavPulse 1.5s ease-in-out infinite;}
+#mainTabs .sdc-nav-dot[hidden]{display:none!important;}
+@keyframes sdcNavPulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.55;transform:scale(.82)}}
