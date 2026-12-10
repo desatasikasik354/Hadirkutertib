@@ -87,12 +87,12 @@
   <li class="nav-item"><a class="nav-link" href="/sdc.html" target="_blank" rel="noopener"><i class="bi bi-link-45deg menu-icon"></i><span>Form Pengajuan SDC</span><b class="menu-arrow">↗</b></a></li>
   <li class="nav-item"><button class="nav-link" data-bs-toggle="pill" data-bs-target="#tabMakeup" type="button"><i class="bi bi-clock-history menu-icon"></i><span>Absensi Susulan</span><b class="menu-arrow">›</b></button></li>
   <li class="nav-item"><button class="nav-link" data-bs-toggle="pill" data-bs-target="#tabGuestRegistration" type="button"><i class="bi bi-person-vcard menu-icon"></i><span>Registrasi Tamu</span><b class="menu-arrow">›</b></button></li>
-  <li class="nav-item" id="navSettingsManagement"><button class="nav-link" type="button" data-bs-toggle="pill" data-bs-target="#tabSettingsManagement" onclick="if (guardMenuAccess(event, 'admin')) loadSettingManagement()"><i class="bi bi-sliders menu-icon"></i><span>Setting</span><i class="bi bi-lock-fill menu-lock" aria-label="Terkunci"></i><b class="menu-arrow">›</b></button></li>
   <li class="nav-item" id="navAdminManagement"><button class="nav-link" data-bs-toggle="pill" data-bs-target="#tabAdminManagement" onclick="if (guardMenuAccess(event, 'admin')) loadOfficerAccounts()"><i class="bi bi-people-fill menu-icon"></i><span>Pengelolaan Petugas</span><i class="bi bi-lock-fill menu-lock" id="lockAdminMenu" aria-label="Terkunci"></i><b class="menu-arrow">›</b></button></li>
   <li class="nav-item"><button class="nav-link" data-bs-toggle="pill" data-bs-target="#tabIzin"><i class="bi bi-calendar2-plus menu-icon"></i><span>Izin / Sakit</span><i class="bi bi-lock-fill menu-lock-slot" id="lockIzinMenu" aria-label="Terkunci" title="Menu terkunci"></i><b class="menu-arrow">›</b></button></li>
   <li class="nav-item"><button class="nav-link" data-bs-toggle="pill" data-bs-target="#tabJadwal"><i class="bi bi-calendar2-week menu-icon"></i><span>Jadwal Amrin Jami'</span><b class="menu-arrow">›</b></button></li>
   <li class="nav-item"><button class="nav-link" data-bs-toggle="pill" data-bs-target="#tabDashboard" onclick="loadDashboard()"><i class="bi bi-graph-up-arrow menu-icon"></i><span>Dashboard &amp; Rekap</span><b class="menu-arrow">›</b></button></li>
   <li class="nav-item"><button class="nav-link" type="button" data-bs-toggle="pill" data-bs-target="#tabGrafik" onclick="loadGraphPage()"><i class="bi bi-bar-chart-line-fill menu-icon"></i><span>Grafik Kehadiran</span><b class="menu-arrow">›</b></button></li>
+  <li class="nav-item" id="navSettingsManagement"><button class="nav-link" type="button" data-bs-toggle="pill" data-bs-target="#tabSettingsManagement" onclick="if (guardMenuAccess(event, 'admin')) loadSettingManagement()"><i class="bi bi-sliders menu-icon"></i><span>Setting</span><i class="bi bi-lock-fill menu-lock" id="lockSettingsMenu" aria-label="Terkunci"></i><b class="menu-arrow">›</b></button></li>
  </ul>
 
 <div class="tab-content">
@@ -372,24 +372,25 @@
   <div class="d-flex justify-content-between align-items-center flex-wrap gap-2"><div><h5 class="section-heading mb-1"><i class="bi bi-sliders"></i> Setting & Pengelolaan Jamaah</h5><p class="small text-muted mb-0">Kelola kriteria peserta dan data master Jamaah Tetap.</p></div><button class="btn btn-outline-success btn-sm" type="button" onclick="loadSettingManagement()"><i class="bi bi-arrow-clockwise"></i> Muat ulang</button></div>
   <ul class="nav nav-tabs mt-3" id="settingInnerTabs" role="tablist">
    <li class="nav-item"><button class="nav-link active" data-bs-toggle="tab" data-bs-target="#settingEligibility" type="button">Kriteria Peserta</button></li>
-   <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#settingMuslimun" type="button">Peserta Wajib MUSLIMUN</button></li>
+   <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#settingMuslimun" type="button">Penetapan Peserta Acara</button></li>
    <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#settingJamaah" type="button">Data Jamaah Tetap</button></li>
    <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#settingArchive" type="button">Arsip Jamaah</button></li>
    <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#settingGuardians" type="button">Relasi Orang Tua</button></li>
   </ul>
   <div class="tab-content pt-3">
    <div class="tab-pane fade show active" id="settingEligibility">
-    <div class="alert alert-info small mb-0">Kriteria MUSLIMUN ditetapkan per kelompok dan per Jadwal. Setiap jadwal menyimpan daftar pesertanya sendiri. Jadwal baru dapat mengambil daftar dari MUSLIMUN sebelumnya sebagai saran, lalu Admin dapat mengganti nama peserta.</div>
+    <div class="setting-note small mb-3">Master kriteria berlaku untuk seluruh jenis acara, baik kegiatan desa maupun kegiatan kelompok. Admin memilih kriteria yang digunakan pada setiap jadwal; daftar peserta jadwal sebelumnya dapat menjadi saran tanpa mengubah riwayat.</div>
+    <div class="app-card"><div class="d-flex justify-content-between align-items-center flex-wrap gap-2"><div><h6 class="fw-bold mb-1">Master Kriteria Kelayakan Peserta</h6><p class="small text-muted mb-0">Daftar ini dapat digunakan pada semua acara. Kriteria bawaan tidak dapat dihapus.</p></div><button class="btn btn-outline-success btn-sm" type="button" onclick="addEligibilityCriterion()">Tambah Kriteria</button></div><div id="settingEligibilityCriteriaList" class="mt-3">Memuat kriteria...</div><div class="d-flex justify-content-end mt-3"><button class="btn btn-main" type="button" onclick="saveEligibilityCriteria()">SIMPAN MASTER KRITERIA</button></div><div id="settingEligibilityMessage" class="status-message"></div></div>
    </div>
    <div class="tab-pane fade" id="settingMuslimun">
     <div class="app-card">
-     <h6 class="fw-bold">Penetapan Peserta Wajib Hadir MUSLIMUN</h6>
-     <p class="small text-muted">Pilih jadwal MUSLIMUN kelompok. Ketik beberapa huruf nama untuk melihat saran Jamaah. Penetapan sebelumnya akan ditampilkan sebagai pilihan awal bila tersedia.</p>
-     <div class="row g-2 align-items-end"><div class="col-md-8"><label class="form-label">Jadwal MUSLIMUN</label><select id="settingMuslimunSchedule" class="form-select" onchange="loadMuslimunAssignment()"><option value="">Memuat jadwal...</option></select></div><div class="col-md-4"><button class="btn btn-outline-secondary w-100" type="button" onclick="loadMuslimunAssignment()">Muat peserta</button></div></div>
-     <div id="settingMuslimunCopyNotice" class="small text-primary mt-2"></div>
+     <h6 class="fw-bold">Penetapan Peserta Wajib Hadir per Acara</h6>
+     <p class="small text-muted">Pilih jadwal acara dari tingkat desa atau kelompok. Ketik beberapa huruf nama untuk melihat saran Jamaah. Penetapan sebelumnya akan ditampilkan sebagai pilihan awal bila tersedia.</p>
+     <div class="row g-2 align-items-end"><div class="col-md-8"><label class="form-label">Jadwal Acara</label><select id="settingMuslimunSchedule" class="form-select" onchange="loadMuslimunAssignment()"><option value="">Memuat jadwal...</option></select></div><div class="col-md-4"><button class="btn btn-outline-secondary w-100" type="button" onclick="loadMuslimunAssignment()">Muat peserta</button></div></div>
+     <div id="settingMuslimunCopyNotice" class="small setting-accent-text mt-2"></div>
      <datalist id="settingMuslimunNameOptions"></datalist>
      <div id="settingMuslimunAssignments" class="mt-3">Pilih jadwal untuk mulai mengatur peserta.</div>
-     <div class="d-flex flex-wrap gap-2 mt-3"><button class="btn btn-outline-primary" type="button" onclick="addMuslimunCriterion()">Tambah Kriteria</button><button class="btn btn-main" type="button" onclick="saveMuslimunAssignment()">SIMPAN PESERTA WAJIB HADIR</button></div>
+     <div class="d-flex flex-wrap gap-2 mt-3"><button class="btn btn-outline-success" type="button" onclick="addMuslimunCriterion()">Tambah Kriteria</button><button class="btn btn-main" type="button" onclick="saveMuslimunAssignment()">SIMPAN PESERTA WAJIB HADIR</button></div>
      <div id="settingMuslimunMessage" class="status-message"></div>
     </div>
    </div>

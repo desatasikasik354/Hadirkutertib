@@ -4158,3 +4158,13 @@ body.today-stats-modal-open{overflow:hidden}
 #mainTabs .sdc-nav-dot{position:absolute;top:8px;right:36px;width:9px;height:9px;min-width:9px;min-height:9px;border-radius:50%;background:#ef4444;border:2px solid #fff;box-shadow:0 0 0 2px rgba(239,68,68,.18);z-index:3;pointer-events:none;animation:sdcNavPulse 1.5s ease-in-out infinite;}
 #mainTabs .sdc-nav-dot[hidden]{display:none!important;}
 @keyframes sdcNavPulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.55;transform:scale(.82)}}
+
+/* Setting management follows the HADIRKUTERTIB emerald visual system. */
+#tabSettingsManagement .setting-note{padding:12px 15px;border:1px solid #b8dfc8;border-left:4px solid var(--green);border-radius:12px;background:linear-gradient(110deg,#edf8f0,#f7fbf7);color:#075b3d}
+#tabSettingsManagement .setting-accent-text{color:#087348!important}
+#tabSettingsManagement .nav-tabs .nav-link{color:#087348;border-color:transparent}
+#tabSettingsManagement .nav-tabs .nav-link.active{color:#064b39;background:#edf8f0;border-color:#b8dfc8 #b8dfc8 #fff;font-weight:700}
+#tabSettingsManagement .btn-outline-secondary{color:#087348;border-color:#8bbda2}
+#tabSettingsManagement .btn-outline-secondary:hover{color:#fff;background:#087b49;border-color:#087b49}
+#tabSettingsManagement .form-control:focus,#tabSettingsManagement .form-select:focus{border-color:#56a77c;box-shadow:0 0 0 .2rem #087b4920}
+#navSettingsManagement{order:99}
