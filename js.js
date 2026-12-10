@@ -315,7 +315,7 @@ const done = r => {
  const accountDisplayName = r.displayName || (piket ? 'Petugas Piket' : (r.role === 'admin' ? 'Administrator' : (r.username || 'Petugas')));
  sessionStorage.setItem(KEY.DISPLAY, accountDisplayName); localStorage.setItem(KEY.DISPLAY, accountDisplayName);
  sessionStorage.setItem(KEY.SCOPE, r.scope || 'ALL'); localStorage.setItem(KEY.SCOPE, r.scope || 'ALL');
- touch(); cancelStaffAccess(); renderLock();
+ touch(); cancelStaffAccess(); renderLock(); refreshSdcNavIndicator();
  if(scheduleToApply) applyAttendanceSchedule(scheduleToApply);
  const attendanceBtn=document.querySelector('#mainTabs button[data-bs-target="#tabPetugas"]'); if(attendanceBtn&&window.bootstrap) bootstrap.Tab.getOrCreateInstance(attendanceBtn).show();
  $('activeEventBadge').textContent = (eventContext?.namaAcara || 'Pilih acara') + ' — ' + (r.displayName || r.username || 'petugas');
@@ -336,9 +336,9 @@ function loadOfficerAccounts() {
   if (!items.length) { el.textContent = 'Belum ada akun petugas. Tambahkan akun pertama.'; return; }
   items.forEach(a => {
    const row = document.createElement('div'); row.className = 'd-flex justify-content-between align-items-center border rounded p-2 mb-2 gap-2';
-   const info = document.createElement('div'); info.textContent = a.name + ' — ' + a.username + ' — ' + a.scope + (a.active ? ' — Aktif' : ' — Nonaktif') + (a.hasPassword ? ' — Password aktif' : ' — Masih memakai PIN lama');
+   const info = document.createElement('div'); info.textContent = a.name + ' — ' + a.username + ' — ' + a.scope + (a.active ? ' — Aktif' : ' — Nonaktif') + (a.hasPassword ? ' — Password aktif' : ' — Masih memakai PIN lama') + (a.sdcApprove ? ' — Verifikator SDC' : '');
    const actions = document.createElement('div'); actions.className = 'd-flex gap-1';
-   const edit = document.createElement('button'); edit.className = 'btn btn-sm btn-outline-primary'; edit.textContent = 'Edit'; edit.onclick = () => { $('accountUsername').value=a.username; $('accountName').value=a.name; $('accountScope').value=a.scope; $('accountPassword').value=''; $('accountUsername').focus(); };
+   const edit = document.createElement('button'); edit.className = 'btn btn-sm btn-outline-primary'; edit.textContent = 'Edit'; edit.onclick = () => { $('accountUsername').value=a.username; $('accountName').value=a.name; $('accountScope').value=a.scope; $('accountPassword').value=''; $('accountSdcApprove').checked=!!a.sdcApprove; $('accountUsername').focus(); };
    const btn = document.createElement('button'); btn.className = 'btn btn-sm ' + (a.active ? 'btn-outline-danger' : 'btn-outline-success'); btn.textContent = a.active ? 'Nonaktifkan' : 'Aktifkan';
    btn.onclick = () => setOfficerAccountActive(a.username, !a.active); actions.append(edit,btn); row.append(info, actions); el.appendChild(row);
   });
@@ -346,7 +346,7 @@ function loadOfficerAccounts() {
 }
 function saveOfficerAccount() {
  const button = document.querySelector('#adminAccountsCard button[onclick="saveOfficerAccount()"]');
- const p = { token: token(), username: $('accountUsername').value.trim().toLowerCase(), name: $('accountName').value.trim(), scope: $('accountScope').value, password: $('accountPassword').value };
+ const p = { token: token(), username: $('accountUsername').value.trim().toLowerCase(), name: $('accountName').value.trim(), scope: $('accountScope').value, password: $('accountPassword').value, sdcApprove: $('accountSdcApprove').checked };
  if (!p.username || !p.name) { msg('accountMessage', 'Username dan nama petugas wajib diisi.', false); return; }
  if (!p.token || localStorage.getItem(KEY.ROLE) !== 'admin' || expired()) { msg('accountMessage', 'Sesi administrator berakhir. Silakan login kembali.', false); return; }
  if (button) { button.disabled = true; button.textContent = 'MENYIMPAN...'; }
@@ -354,7 +354,7 @@ function saveOfficerAccount() {
    if (button) { button.disabled = false; button.textContent = 'SIMPAN AKUN'; }
    msg('accountMessage', r.message, true);
    $('accountPassword').value = '';
-   $('accountUsername').value = ''; $('accountName').value = '';
+   $('accountUsername').value = ''; $('accountName').value = ''; $('accountSdcApprove').checked = false;
    loadOfficerAccounts();
  }).withFailureHandler(e => {
    if (button) { button.disabled = false; button.textContent = 'SIMPAN AKUN'; }
@@ -365,12 +365,79 @@ function setOfficerAccountActive(username, active) {
  gas.run.withSuccessHandler(r => { msg('accountMessage', r.message, true); loadOfficerAccounts(); }).withFailureHandler(e => msg('accountMessage', e.message, false)).setStaffAccountActive({ token: token(), username, active });
 }
 
+let sdcKnownRequestIds = null;
+function enableSdcNotifications() {
+ if (!('Notification' in window)) { msg('sdcReviewMessage', 'Browser ini tidak mendukung notifikasi desktop.', false); return; }
+ Notification.requestPermission().then(permission => msg('sdcReviewMessage', permission === 'granted' ? 'Notifikasi pengajuan SDC diaktifkan. Biarkan HADIRKUTERTIB terbuka agar pemberitahuan masuk.' : 'Izin notifikasi tidak diberikan. Pengajuan tetap dapat dilihat melalui menu Verifikasi SDC.', permission === 'granted'));
+}
+function setSdcNavIndicator(count) { const dot = $('sdcNavDot'); if (dot) { dot.hidden = !(Number(count) > 0); dot.title = Number(count) > 0 ? count + ' pengajuan SDC menunggu verifikasi' : 'Tidak ada pengajuan SDC menunggu'; } }
+function refreshSdcNavIndicator() {
+ if (!token() || expired()) { setSdcNavIndicator(0); return; }
+ gas.run.withSuccessHandler(items => setSdcNavIndicator((items || []).length)).withFailureHandler(() => setSdcNavIndicator(0)).listSdcRequests({ token: token() });
+}
+function loadSdcRequests(silent = false) {
+ const target = $('sdcPendingList'); if (!target) return;
+ if (!token() || expired()) { target.textContent = 'Silakan login terlebih dahulu melalui menu Absensi.'; return; }
+ if (!silent) target.textContent = 'Memuat pengajuan...';
+ gas.run.withSuccessHandler(items => {
+  const ids = (items || []).map(x => x.requestId);
+  const badge = $('sdcPendingBadge'); if (badge) { badge.textContent = ids.length + ' pengajuan menunggu'; badge.classList.toggle('d-none', !ids.length); }
+  setSdcNavIndicator(ids.length);
+  if (sdcKnownRequestIds && 'Notification' in window && Notification.permission === 'granted') { const added = (items || []).filter(x => !sdcKnownRequestIds.includes(x.requestId)); added.forEach(x => { try { new Notification('Pengajuan SDC baru', { body: x.nama + ' — ' + x.tanggal + ' menunggu verifikasi.' }); } catch (_) {} }); }
+  sdcKnownRequestIds = ids;
+  target.innerHTML = '';
+  if (!items || !items.length) { target.textContent = 'Tidak ada pengajuan SDC yang menunggu konfirmasi.'; return; }
+  items.forEach(item => {
+   const card = document.createElement('article'); card.className = 'border rounded p-3 mb-3';
+   const title = document.createElement('h6'); title.className = 'fw-bold'; title.textContent = item.nama + ' — ' + item.tanggal;
+   const detail = document.createElement('div'); detail.className = 'small';
+   detail.textContent = [item.kelompok, item.jenjang, item.tingkatKegiatan, item.jenisKegiatan, item.namaAcara].filter(Boolean).join(' • ');
+   const reason = document.createElement('p'); reason.className = 'mt-2 mb-1'; reason.textContent = 'Alasan: ' + item.alasan;
+   const submitter = document.createElement('div'); submitter.className = 'small text-muted'; submitter.textContent = 'Diajukan oleh: ' + item.jenisPengaju + ' — ' + item.namaPengaju + (item.hubunganPengaju ? ' (' + item.hubunganPengaju + ')' : '') + (item.keterangan ? ' • ' + item.keterangan : '');
+   const actions = document.createElement('div'); actions.className = 'd-flex gap-2 mt-3';
+   const yes = document.createElement('button'); yes.className = 'btn btn-success btn-sm'; yes.textContent = 'Setujui — Hadir via SDC'; yes.onclick = () => reviewSdcRequest(item.requestId, 'Disetujui');
+   const no = document.createElement('button'); no.className = 'btn btn-outline-danger btn-sm'; no.textContent = 'Tolak'; no.onclick = () => reviewSdcRequest(item.requestId, 'Ditolak');
+   actions.append(yes,no); card.append(title,detail,reason,submitter,actions); target.appendChild(card);
+  });
+ }).withFailureHandler(e => { if (!silent) target.textContent = e.message || 'Tidak dapat memuat pengajuan SDC.'; }).listSdcRequests({token:token()});
+}
+refreshSdcNavIndicator();
+setInterval(() => { if (token() && !expired()) { if ($('tabSdcReview')?.classList.contains('active')) loadSdcRequests(true); else refreshSdcNavIndicator(); } else setSdcNavIndicator(0); }, 30000);
+function reviewSdcRequest(requestId, decision) {
+ const note = decision === 'Ditolak' ? (prompt('Catatan penolakan (wajib):') || '').trim() : (prompt('Catatan verifikasi (opsional):') || '').trim();
+ if (decision === 'Ditolak' && !note) { alert('Catatan penolakan wajib diisi.'); return; }
+ if (!confirm(decision === 'Disetujui' ? 'Pastikan peserta benar-benar hadir melalui SDC. Setujui pengajuan ini?' : 'Tolak pengajuan SDC ini?')) return;
+ gas.run.withSuccessHandler(r => { msg('sdcReviewMessage', r.message, true); loadSdcRequests(); }).withFailureHandler(e => msg('sdcReviewMessage', e.message, false)).reviewSdcRequest({token:token(), requestId, decision, note});
+}
+
 function loadEvents() { gas.run.withSuccessHandler(x => { events = x; updateEventKinds(); updateMakeupEventKinds(); updateIzinKinds(); updateDashEvents(); updateGraphEvents(); updatePersonalRecapFilterOptions(); initPermissionRecapFilters(); if ($('tabGrafik')?.classList.contains('active')) loadGraphPage(); }).withFailureHandler(e => msg('pinMessage', e.message, false)).getEventOptions(); }
 
-function updateEventKinds() { if (!events) return; const level = $('eventLevel').value, wrap = $('eventKindWrap'), kind = $('eventKind'), name = $('eventName'); wrap.classList.toggle('hidden', level !== 'Desa'); kind.innerHTML = '<option value="">Pilih jenis kegiatan</option>'; name.innerHTML = '<option value="">Pilih nama acara</option>'; if (level === 'Kelompok') { Object.keys(events.kelompok.reduce((a, x) => (a[x] = 1, a), {})).forEach(x => name.add(new Option(x, x))); } else if (level === 'Desa') { events.desa.forEach(x => kind.add(new Option(x, x))); } eventContext = null; renderLock(); }
-function updateEventNames() { if (!events) return; const k = $('eventKind').value, n = $('eventName'); n.innerHTML = '<option value="">Pilih nama acara</option>'; Object.keys((events.desaAcara || {})[k] || {}).forEach(x => n.add(new Option(x, x))); eventContext = null; }
-function renderEventSelection() { const level = $('eventLevel').value, kind = level === 'Kelompok' ? 'Pengajian' : $('eventKind').value, name = $('eventName').value; if (!level || !name) { eventContext = null; $('eventHint').textContent = ''; syncPinPromptUI(); refreshBulkAttendanceData(); return; } eventContext = { tingkatKegiatan: level, jenisKegiatan: kind, namaAcara: name }; $('eventHint').textContent = 'Acara dipilih: ' + name + '. Kelayakan peserta akan divalidasi oleh server.'; renderLock();
-if (token() && !expired()) refreshBulkAttendanceData(); }
+function updateEventKinds() { if (!events) return; const level = $('eventLevel').value, wrap = $('eventKindWrap'), kind = $('eventKind'), name = $('eventName'); wrap.classList.toggle('hidden', level !== 'Desa'); kind.innerHTML = '<option value="">Pilih jenis kegiatan</option>'; name.innerHTML = '<option value="">Pilih nama acara</option>'; if (level === 'Kelompok') { Object.keys(events.kelompok.reduce((a, x) => (a[x] = 1, a), {})).forEach(x => name.add(new Option(x, x))); } else if (level === 'Desa') { events.desa.forEach(x => kind.add(new Option(x, x))); } eventContext = null; $('eventHint').textContent=''; $('attendanceSessionWrap')?.remove(); renderLock(); }
+function updateEventNames() { if (!events) return; const k = $('eventKind').value, n = $('eventName'); n.innerHTML = '<option value="">Pilih nama acara</option>'; Object.keys((events.desaAcara || {})[k] || {}).forEach(x => n.add(new Option(x, x))); eventContext = null; $('eventHint').textContent=''; $('attendanceSessionWrap')?.remove(); }
+function renderEventSelection() {
+ const level = $('eventLevel').value, kind = level === 'Kelompok' ? 'Pengajian' : $('eventKind').value, name = $('eventName').value;
+ if (!level || !name) { eventContext = null; $('eventHint').textContent = ''; const old=$('attendanceSessionWrap'); if(old) old.remove(); syncPinPromptUI(); refreshBulkAttendanceData(); return; }
+ const selectedSession = Number($('attendanceSessionSelect')?.value || 1);
+ eventContext = { tingkatKegiatan: level, jenisKegiatan: kind, namaAcara: name, sesiKe:selectedSession };
+ $('eventHint').textContent = 'Acara dipilih: ' + name + '. Pilih sesi sesuai jadwal; status kehadiran dihitung terpisah per sesi.';
+ let wrap=$('attendanceSessionWrap');
+ if(!wrap){ wrap=document.createElement('div'); wrap.id='attendanceSessionWrap'; wrap.className='mt-2 mb-3'; const label=document.createElement('label'); label.className='form-label fw-semibold'; label.textContent='Sesi Absensi'; const select=document.createElement('select'); select.id='attendanceSessionSelect'; select.className='form-select'; select.addEventListener('change',()=>{ eventContext.sesiKe=Number(select.value)||1; selectedBulkIds.clear(); refreshBulkAttendanceData(); }); wrap.append(label,select); $('eventHint').insertAdjacentElement('afterend',wrap); }
+ const select=$('attendanceSessionSelect');
+ if(token() && !expired()){
+   gas.run.withSuccessHandler(result=>{
+     const current=Number(select.value||selectedSession||1); select.innerHTML='';
+     (result.sessions||[]).forEach(item=>select.add(new Option(item.label,String(item.sesiKe))));
+     if(!result.sessions?.length) select.add(new Option('Sesi belum dijadwalkan','1'));
+     select.value=String(Math.min(current,Math.max(1,(result.sessions||[]).length)));
+     if(!select.value) select.value='1';
+     eventContext.sesiKe=Number(select.value)||1;
+     select.disabled=!(result.sessions||[]).length;
+     if(!result.hasSchedule) $('eventHint').textContent='Jadwal acara hari ini belum tersedia. Absensi tidak dapat disimpan sebelum jadwal dibuat.';
+     refreshBulkAttendanceData();
+   }).withFailureHandler(e=>{ select.innerHTML='<option value="1">Sesi 1</option>'; $('eventHint').textContent=e.message||'Gagal memuat sesi jadwal.'; }).getAttendanceSessionOptions({token:token(),tingkatKegiatan:level,jenisKegiatan:kind,namaAcara:name});
+ }
+ renderLock();
+}
 
 /* --- SPESIFIKASI 1: FORM PERIZINAN DROPDOWN ACARA --- */
 function updateIzinKinds() {
@@ -957,7 +1024,7 @@ function updateMakeupEventContext() {
   const level = $('makeupEventLevel')?.value || '';
   const kind = level === 'Kelompok' ? 'Pengajian' : ($('makeupEventKind')?.value || '');
   const name = $('makeupEventName')?.value || '';
-  makeupEventContext = level && name ? { tingkatKegiatan: level, jenisKegiatan: kind, namaAcara: name } : null;
+  makeupEventContext = level && name ? { tingkatKegiatan: level, jenisKegiatan: kind, namaAcara: name, sesiKe:Number($('makeupSessionSelect')?.value||1) } : null;
   makeupSelectedIds.clear();
   $('makeupEventHint').textContent = makeupEventContext
     ? `Acara terpilih: ${name}. Pastikan konteks kegiatan sudah benar.`
