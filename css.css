@@ -4158,3 +4158,30 @@ body.today-stats-modal-open{overflow:hidden}
 #mainTabs .sdc-nav-dot{position:absolute;top:8px;right:36px;width:9px;height:9px;min-width:9px;min-height:9px;border-radius:50%;background:#ef4444;border:2px solid #fff;box-shadow:0 0 0 2px rgba(239,68,68,.18);z-index:3;pointer-events:none;animation:sdcNavPulse 1.5s ease-in-out infinite;}
 #mainTabs .sdc-nav-dot[hidden]{display:none!important;}
 @keyframes sdcNavPulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.55;transform:scale(.82)}}
+
+/* Setting management follows the HADIRKUTERTIB emerald visual system. */
+#tabSettingsManagement .setting-note{padding:12px 15px;border:1px solid #b8dfc8;border-left:4px solid var(--green);border-radius:12px;background:linear-gradient(110deg,#edf8f0,#f7fbf7);color:#075b3d}
+#tabSettingsManagement .setting-accent-text{color:#087348!important}
+#tabSettingsManagement .nav-tabs .nav-link{color:#087348;border-color:transparent}
+#tabSettingsManagement .nav-tabs .nav-link.active{color:#064b39;background:#edf8f0;border-color:#b8dfc8 #b8dfc8 #fff;font-weight:700}
+#tabSettingsManagement .btn-outline-secondary{color:#087348;border-color:#8bbda2}
+#tabSettingsManagement .btn-outline-secondary:hover{color:#fff;background:#087b49;border-color:#087b49}
+#tabSettingsManagement .form-control:focus,#tabSettingsManagement .form-select:focus{border-color:#56a77c;box-shadow:0 0 0 .2rem #087b4920}
+#navSettingsManagement{order:99}
+
+/* Setting: emerald autocomplete for Jamaah relationship search */
+.setting-autocomplete-list{display:none;position:relative;z-index:20;max-height:240px;overflow-y:auto;border:1px solid #b7d9c7;border-radius:10px;background:#fff;box-shadow:0 8px 20px rgba(6,69,47,.10);margin-top:4px}
+.setting-autocomplete-list.show{display:block}
+.setting-autocomplete-option{display:flex;width:100%;flex-direction:column;gap:2px;text-align:left;padding:9px 12px;border:0;border-bottom:1px solid #e4f0e9;background:#fff;color:#174b36}
+.setting-autocomplete-option:last-child{border-bottom:0}
+.setting-autocomplete-option:hover,.setting-autocomplete-option:focus{background:#eaf6ef;color:#06452f;outline:0}
+.setting-autocomplete-option small,.setting-autocomplete-empty{color:#638272;font-size:.78rem}
+.setting-autocomplete-empty{padding:10px 12px}
+
+
+/* Dialog PIN non-blocking untuk Jadwal Amrin Jami' */
+#amrinPinModal .amrin-pin-modal{border-radius:16px;border:1px solid var(--line-soft);box-shadow:0 18px 50px rgba(6,59,43,.18);}
+#amrinPinModal .modal-header{background:var(--hk-emerald-950);color:#fff;border-bottom:0;}
+#amrinPinModal .modal-title{font-weight:700;font-size:1.05rem;}
+#amrinPinModal .modal-footer{border-top:1px solid var(--line-soft);}
+#amrinPinModal .form-control:focus{border-color:var(--hk-emerald-600);box-shadow:0 0 0 .2rem rgba(17,148,90,.14);}

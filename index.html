@@ -92,6 +92,7 @@
   <li class="nav-item"><button class="nav-link" data-bs-toggle="pill" data-bs-target="#tabJadwal"><i class="bi bi-calendar2-week menu-icon"></i><span>Jadwal Amrin Jami'</span><b class="menu-arrow">›</b></button></li>
   <li class="nav-item"><button class="nav-link" data-bs-toggle="pill" data-bs-target="#tabDashboard" onclick="loadDashboard()"><i class="bi bi-graph-up-arrow menu-icon"></i><span>Dashboard &amp; Rekap</span><b class="menu-arrow">›</b></button></li>
   <li class="nav-item"><button class="nav-link" type="button" data-bs-toggle="pill" data-bs-target="#tabGrafik" onclick="loadGraphPage()"><i class="bi bi-bar-chart-line-fill menu-icon"></i><span>Grafik Kehadiran</span><b class="menu-arrow">›</b></button></li>
+  <li class="nav-item" id="navSettingsManagement"><button class="nav-link" type="button" data-bs-toggle="pill" data-bs-target="#tabSettingsManagement" onclick="if (guardMenuAccess(event, 'admin')) loadSettingManagement()"><i class="bi bi-sliders menu-icon"></i><span>Setting</span><i class="bi bi-lock-fill menu-lock" id="lockSettingsMenu" aria-label="Terkunci"></i><b class="menu-arrow">›</b></button></li>
  </ul>
 
 <div class="tab-content">
@@ -363,6 +364,60 @@
 <div id="accountList" class="mt-3 small">Memuat daftar akun...</div>
 </div>
 </div>
+</section>
+
+<!-- TAB SETTING: khusus Administrator -->
+<section class="tab-pane fade" id="tabSettingsManagement">
+ <div class="app-card">
+  <div class="d-flex justify-content-between align-items-center flex-wrap gap-2"><div><h5 class="section-heading mb-1"><i class="bi bi-sliders"></i> Setting & Pengelolaan Jamaah</h5><p class="small text-muted mb-0">Kelola kriteria peserta dan data master Jamaah Tetap.</p></div><button class="btn btn-outline-success btn-sm" type="button" onclick="loadSettingManagement()"><i class="bi bi-arrow-clockwise"></i> Muat ulang</button></div>
+  <ul class="nav nav-tabs mt-3" id="settingInnerTabs" role="tablist">
+   <li class="nav-item"><button class="nav-link active" data-bs-toggle="tab" data-bs-target="#settingEligibility" type="button">Kriteria Peserta</button></li>
+   <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#settingMuslimun" type="button">Rekap & Penetapan Kelayakan</button></li>
+   <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#settingJamaah" type="button">Data Jamaah Tetap</button></li>
+   <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#settingArchive" type="button">Arsip Jamaah</button></li>
+   <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#settingGuardians" type="button">Relasi Orang Tua</button></li>
+  </ul>
+  <div class="tab-content pt-3">
+   <div class="tab-pane fade show active" id="settingEligibility">
+    <div class="setting-note small mb-3">Master kriteria berlaku untuk seluruh acara. Peserta dapat ditentukan dari jenjang usia, dapukan, relasi (misalnya orang tua/wali), atau penetapan khusus. MUSLIMUN menggunakan sistem yang sama seperti acara lainnya.</div>
+    <div class="app-card"><div class="d-flex justify-content-between align-items-center flex-wrap gap-2"><div><h6 class="fw-bold mb-1">Master Kriteria Kelayakan Peserta</h6><p class="small text-muted mb-0">Daftar ini dapat digunakan pada semua acara. Kriteria bawaan tidak dapat dihapus.</p></div><button class="btn btn-outline-success btn-sm" type="button" onclick="addEligibilityCriterion()">Tambah Kriteria</button></div><div id="settingEligibilityCriteriaList" class="mt-3">Memuat kriteria...</div><div class="d-flex justify-content-end mt-3"><button class="btn btn-main" type="button" onclick="saveEligibilityCriteria()">SIMPAN MASTER KRITERIA</button></div><div id="settingEligibilityMessage" class="status-message"></div></div>
+   </div>
+   <div class="tab-pane fade" id="settingMuslimun">
+    <div class="app-card mb-3">
+     <div class="d-flex justify-content-between align-items-center flex-wrap gap-2"><div><h6 class="fw-bold mb-1">Rekap Seluruh Kelayakan Peserta</h6><p class="small text-muted mb-0">Gabungan penetapan semua acara tingkat Desa dan Kelompok.</p></div><button class="btn btn-outline-success btn-sm" type="button" onclick="loadEligibilityOverview()"><i class="bi bi-arrow-clockwise"></i> Perbarui rekap</button></div>
+     <div class="row g-2 mt-2"><div class="col-md-4"><input id="eligibilityOverviewSearch" class="form-control form-control-sm" placeholder="Cari acara, kelompok, kriteria, nama..." oninput="renderEligibilityOverview()"></div><div class="col-md-4"><select id="eligibilityOverviewLevel" class="form-select form-select-sm" onchange="renderEligibilityOverview()"><option value="">Semua tingkat</option><option>Desa</option><option>Kelompok</option></select></div><div class="col-md-4"><select id="eligibilityOverviewStatus" class="form-select form-select-sm" onchange="renderEligibilityOverview()"><option value="">Semua status Jamaah</option><option value="Aktif">Aktif</option><option value="Tidak aktif/arsip">Tidak aktif/arsip</option></select></div></div>
+     <div id="eligibilityOverviewSummary" class="small setting-accent-text mt-2"></div><div class="table-responsive mt-2"><table class="table table-sm align-middle"><thead><tr><th>Tanggal / Acara</th><th>Tingkat / Kelompok</th><th>Kriteria</th><th>Nama Peserta</th><th>Status</th></tr></thead><tbody id="eligibilityOverviewRows"><tr><td colspan="5" class="text-muted">Memuat rekap...</td></tr></tbody></table></div>
+    </div>
+    <div class="app-card">
+     <h6 class="fw-bold">Rekap & Penetapan Kelayakan Peserta</h6>
+     <p class="small text-muted">Pusat kelayakan seluruh acara tingkat Desa maupun Kelompok. Pilih jadwal untuk melihat dan mengatur peserta wajib hadir. Sumber kelayakan dapat berasal dari jenjang, dapukan, relasi, atau penetapan khusus.</p>
+     <div class="row g-2 align-items-end"><div class="col-md-8"><label class="form-label">Jadwal Acara</label><select id="settingMuslimunSchedule" class="form-select" onchange="loadMuslimunAssignment()"><option value="">Memuat jadwal...</option></select></div><div class="col-md-4"><button class="btn btn-outline-secondary w-100" type="button" onclick="loadMuslimunAssignment()">Muat peserta</button></div></div>
+     <div id="settingMuslimunCopyNotice" class="small setting-accent-text mt-2"></div>
+     <datalist id="settingMuslimunNameOptions"></datalist>
+     <div id="settingMuslimunAssignments" class="mt-3">Pilih jadwal untuk mulai mengatur peserta.</div>
+     <div class="d-flex flex-wrap gap-2 mt-3"><button class="btn btn-outline-success" type="button" onclick="addMuslimunCriterion()">Tambah Kriteria</button><button class="btn btn-main" type="button" onclick="saveMuslimunAssignment()">SIMPAN PESERTA WAJIB HADIR</button></div>
+     <div id="settingMuslimunMessage" class="status-message"></div>
+    </div>
+   </div>
+   <div class="tab-pane fade" id="settingJamaah">
+    <div class="app-card"><h6 class="fw-bold">Tambah / Edit Jamaah</h6><input id="settingJamaahId" type="hidden"><div class="row g-2">
+     <div class="col-md-6"><label class="form-label">Nama lengkap</label><input id="settingJamaahName" class="form-control"></div><div class="col-md-6"><label class="form-label">Kelompok</label><input id="settingJamaahGroup" class="form-control" oninput="previewSettingAutomaticGuardian()"></div>
+     <div class="col-md-6"><label class="form-label">Jenjang Pengajian</label><select id="settingJamaahLevel" class="form-select"><option value="">Pilih jenjang</option><option>Caberawit</option><option>APR/AR</option><option>Usman</option><option>Dewasa</option></select></div><div class="col-md-6"><label class="form-label">Dapukan</label><input id="settingJamaahRole" class="form-control" oninput="previewSettingAutomaticGuardian()"></div>
+     <div class="col-md-4"><label class="form-label">Jenis kelamin</label><select id="settingJamaahGender" class="form-select"><option value="">Pilih</option><option value="L">Laki-laki</option><option value="P">Perempuan</option></select></div><div class="col-md-4"><label class="form-label">Tanggal lahir</label><input id="settingJamaahDob" type="date" class="form-control"></div><div class="col-md-4"><label class="form-label">Nomor WhatsApp</label><input id="settingJamaahWa" type="tel" class="form-control" placeholder="08... / +62..."></div>
+     <div class="col-12"><div class="form-check mt-1"><input class="form-check-input" type="checkbox" id="settingJamaahOrphan" onchange="previewSettingAutomaticGuardian()"><label class="form-check-label fw-semibold" for="settingJamaahOrphan">Yatim Piatu</label></div><small class="text-muted" id="settingJamaahOrphanHelp">Jika dicentang, wali ditentukan otomatis dari Jamaah berdapukkan 995 dalam kelompok yang sama.</small><div class="small mt-1" id="settingJamaahAutomaticGuardian"></div></div>
+    </div><div class="d-flex gap-2 mt-3"><button class="btn btn-main" type="button" onclick="saveSettingJamaah()">SIMPAN JAMAAH</button><button class="btn btn-outline-secondary" type="button" onclick="resetSettingJamaahForm()">BATAL / RESET</button></div><div id="settingJamaahMessage" class="status-message"></div></div>
+    <div id="settingDataIntegrityWarnings" class="mt-3"></div><div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mt-3"><h6 class="fw-bold mb-0">Jamaah Aktif</h6><input id="settingJamaahSearch" class="form-control" style="max-width:280px" placeholder="Cari ID / nama jamaah" oninput="renderSettingJamaahList()"></div><div id="settingJamaahList" class="mt-2">Memuat data...</div>
+   </div>
+   <div class="tab-pane fade" id="settingArchive"><h6 class="fw-bold">Arsip Jamaah</h6><p class="small text-muted">Aktifkan kembali Jamaah dari arsip tanpa menghapus riwayat kehadirannya.</p><div id="settingArchiveList">Memuat data...</div></div>
+   <div class="tab-pane fade" id="settingGuardians"><div class="app-card"><h6 class="fw-bold">Hubungkan Orang Tua dan Anak</h6><p class="small text-muted">Ketik beberapa huruf untuk mencari Jamaah Tetap aktif. Ayah dan Ibu dapat dipilih terpisah; anak dapat dipilih lebih dari satu. Anak berstatus Yatim Piatu menggunakan wali otomatis dapukkan 995.</p>
+    <div class="row g-3">
+     <div class="col-md-6"><label class="form-label fw-semibold" for="settingGuardianFatherSearch">Nama Ayah</label><input id="settingGuardianFatherSearch" class="form-control" autocomplete="off" placeholder="Ketik nama ayah..." oninput="searchSettingGuardian('father',this.value)" onfocus="searchSettingGuardian('father',this.value)"><input type="hidden" id="settingGuardianFatherId"><div id="settingGuardianFatherSuggestions" class="setting-autocomplete-list"></div><div id="settingGuardianFatherSelected" class="small mt-1 text-success"></div></div>
+     <div class="col-md-6"><label class="form-label fw-semibold" for="settingGuardianMotherSearch">Nama Ibu</label><input id="settingGuardianMotherSearch" class="form-control" autocomplete="off" placeholder="Ketik nama ibu..." oninput="searchSettingGuardian('mother',this.value)" onfocus="searchSettingGuardian('mother',this.value)"><input type="hidden" id="settingGuardianMotherId"><div id="settingGuardianMotherSuggestions" class="setting-autocomplete-list"></div><div id="settingGuardianMotherSelected" class="small mt-1 text-success"></div></div>
+     <div class="col-12"><label class="form-label fw-semibold" for="settingGuardianChildSearch">Nama Anak</label><input id="settingGuardianChildSearch" class="form-control" autocomplete="off" placeholder="Ketik nama anak, lalu pilih. Bisa memilih beberapa anak..." oninput="searchSettingGuardian('child',this.value)" onfocus="searchSettingGuardian('child',this.value)"><div id="settingGuardianChildSuggestions" class="setting-autocomplete-list"></div><div id="settingGuardianChildSelected" class="d-flex flex-wrap gap-2 mt-2"></div></div>
+    </div><div class="small text-muted mt-2">Minimal pilih satu orang tua (Ayah atau Ibu) dan satu anak. Jika hanya salah satu orang tua yang terdaftar, kolom lainnya boleh dikosongkan.</div>
+    <button class="btn btn-main mt-3" type="button" onclick="saveSettingGuardian()">SIMPAN RELASI</button><button class="btn btn-outline-secondary mt-3 ms-2" type="button" onclick="resetSettingGuardianForm()">RESET</button><div id="settingGuardianMessage" class="status-message"></div></div><div id="settingGuardianList" class="mt-3">Memuat relasi...</div></div>
+  </div>
+ </div>
 </section>
 
 <!-- TAB IZIN / SAKIT (Spesifikasi 1: Pembaruan Form Perizinan) -->
@@ -642,6 +697,15 @@ border-radius: 0 0 8px 8px;
   </div>
 </section>
 </div>
+</div>
+
+<!-- Modal PIN non-blocking untuk mutasi Jadwal Amrin Jami' -->
+<div class="modal fade" id="amrinPinModal" tabindex="-1" aria-labelledby="amrinPinTitle" aria-hidden="true">
+ <div class="modal-dialog modal-dialog-centered modal-sm"><div class="modal-content amrin-pin-modal">
+  <div class="modal-header"><h5 class="modal-title" id="amrinPinTitle"><i class="bi bi-shield-lock me-2"></i>Verifikasi Pengelola</h5><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button></div>
+  <div class="modal-body"><p class="small text-muted mb-2">Masukkan PIN untuk mengelola jadwal <strong id="amrinPinRegionLabel">wilayah terpilih</strong>.</p><label for="amrinPinInput" class="form-label">PIN Pengelola</label><input id="amrinPinInput" type="password" inputmode="numeric" autocomplete="current-password" class="form-control" placeholder="Masukkan PIN"><div id="amrinPinError" class="small text-danger mt-2" role="alert"></div></div>
+  <div class="modal-footer"><button type="button" class="btn btn-outline-secondary" id="amrinPinCancel" data-bs-dismiss="modal">Batal</button><button type="button" class="btn btn-main" id="amrinPinConfirm">Lanjutkan</button></div>
+ </div></div>
 </div>
 
 <!-- Modal Input / Detail Jadwal Amrin Jami' -->
