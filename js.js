@@ -349,6 +349,7 @@ function loadSettingManagement() {
  gas.run.withSuccessHandler(data=>{muslimunSettingData=data||{};const sel=$('settingMuslimunSchedule');if(sel){sel.replaceChildren(new Option('Pilih jadwal MUSLIMUN',''));(data.schedules||[]).forEach(x=>sel.add(new Option(x.tanggal+' — '+x.tingkatKegiatan+' — '+x.namaAcara+' — '+x.kelompok,x.id)));}}).withFailureHandler(e=>msg('settingMuslimunMessage',e.message,false)).getMuslimunAssignmentData({token:token()});
  gas.run.withSuccessHandler(items=>{settingGuardianCache=items||[];renderSettingGuardianList();}).withFailureHandler(e=>msg('settingGuardianMessage',e.message,false)).getGuardianRelations({token:token()});
  gas.run.withSuccessHandler(data=>{eligibilityCriteriaCache=data.criteria||[];eligibilityDefaultCriteria=data.defaults||[];renderEligibilityCriteria();}).withFailureHandler(e=>msg('settingEligibilityMessage',e.message,false)).getEligibilityCriteria({token:token()});
+ loadEligibilityOverview();
 }
 
 function renderEligibilityCriteria(){
@@ -385,6 +386,24 @@ function saveMuslimunAssignment(){
  if(!settingAdminReady())return;const jadwalId=$('settingMuslimunSchedule')?.value;if(!jadwalId){msg('settingMuslimunMessage','Pilih jadwal MUSLIMUN terlebih dahulu.',false);return;}
  const assignments=muslimunSettingRows.filter(x=>x.id).map(x=>({criteria:x.criteria,id:x.id}));
  gas.run.withSuccessHandler(()=>{gas.run.withSuccessHandler(r=>{msg('settingMuslimunMessage',r.message,true);loadMuslimunAssignment();}).withFailureHandler(e=>msg('settingMuslimunMessage',e.message,false)).saveMuslimunAssignments({token:token(),jadwalId,assignments,criteria:muslimunSettingData?.criteria||[]});}).withFailureHandler(e=>msg('settingMuslimunMessage',e.message,false)).saveEligibilityCriteria({token:token(),criteria:eligibilityCriteriaCache});
+}
+
+let eligibilityOverviewData={rows:[],schedules:[],total:0};
+function loadEligibilityOverview(){
+ const body=$('eligibilityOverviewRows'); if(body) body.innerHTML='<tr><td colspan="5" class="text-muted">Memuat rekap kelayakan...</td></tr>';
+ gas.run.withSuccessHandler(data=>{eligibilityOverviewData=data||{rows:[],schedules:[],total:0};renderEligibilityOverview();})
+ .withFailureHandler(e=>{if(body){body.replaceChildren();const tr=document.createElement('tr'),td=document.createElement('td');td.colSpan=5;td.className='text-danger';td.textContent=e.message||'Gagal memuat rekap';tr.append(td);body.append(tr);}})
+ .getEligibilityOverview({token:token()});
+}
+function renderEligibilityOverview(){
+ const body=$('eligibilityOverviewRows'); if(!body)return; body.replaceChildren();
+ const q=String($('eligibilityOverviewSearch')?.value||'').trim().toLowerCase();
+ const level=String($('eligibilityOverviewLevel')?.value||''); const status=String($('eligibilityOverviewStatus')?.value||'');
+ const rows=(eligibilityOverviewData.rows||[]).filter(x=>(!level||x.tingkat===level)&&(!status||x.statusJamaah===status)&&(!q||[x.tanggal,x.namaAcara,x.jenisKegiatan,x.kelompok,x.kriteria,x.nama,x.id].join(' ').toLowerCase().includes(q)));
+ const summary=$('eligibilityOverviewSummary'); if(summary)summary.textContent=rows.length+' penetapan ditampilkan dari '+(eligibilityOverviewData.total||0)+' penetapan tersimpan pada '+(eligibilityOverviewData.schedules||[]).length+' jadwal.';
+ if(!rows.length){const tr=document.createElement('tr'),td=document.createElement('td');td.colSpan=5;td.className='text-muted text-center py-3';td.textContent='Belum ada penetapan yang sesuai filter.';tr.append(td);body.append(tr);return;}
+ rows.sort((a,b)=>(b.tanggal||'').localeCompare(a.tanggal||'')||a.namaAcara.localeCompare(b.namaAcara));
+ rows.forEach(x=>{const tr=document.createElement('tr');[`${x.tanggal||'-'} · ${x.namaAcara||x.jenisKegiatan||'Acara'}`,`${x.tingkat||'-'}${x.kelompok?' · '+x.kelompok:''}`,x.kriteria,`${x.nama} (${x.id})`,x.statusJamaah].forEach((v,i)=>{const td=document.createElement('td');td.textContent=v; if(i===4)td.className=x.statusJamaah==='Aktif'?'text-success small':'text-warning small';tr.append(td);});body.append(tr);});
 }
 
 function resetSettingJamaahForm(){['settingJamaahId','settingJamaahName','settingJamaahGroup','settingJamaahRole','settingJamaahDob','settingJamaahWa'].forEach(id=>$(id).value='');$('settingJamaahLevel').value='';$('settingJamaahGender').value='';$('settingJamaahOrphan').checked=false;previewSettingAutomaticGuardian();}
