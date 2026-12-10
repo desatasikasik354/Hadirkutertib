@@ -536,8 +536,8 @@ function reviewSdcRequest(requestId, decision) {
 
 function loadEvents() { gas.run.withSuccessHandler(x => { events = x; updateEventKinds(); updateMakeupEventKinds(); updateIzinKinds(); updateDashEvents(); updateGraphEvents(); updatePersonalRecapFilterOptions(); initPermissionRecapFilters(); if ($('tabGrafik')?.classList.contains('active')) loadGraphPage(); }).withFailureHandler(e => msg('pinMessage', e.message, false)).getEventOptions(); }
 
-function updateEventKinds() { if (!events) return; const level = $('eventLevel').value, wrap = $('eventKindWrap'), kind = $('eventKind'), name = $('eventName'); wrap.classList.toggle('hidden', level !== 'Desa'); kind.innerHTML = '<option value="">Pilih jenis kegiatan</option>'; name.innerHTML = '<option value="">Pilih nama acara</option>'; if (level === 'Kelompok') { Object.keys(events.kelompok.reduce((a, x) => (a[x] = 1, a), {})).forEach(x => name.add(new Option(x, x))); } else if (level === 'Desa') { events.desa.forEach(x => kind.add(new Option(x, x))); } eventContext = null; $('eventHint').textContent=''; $('attendanceSessionWrap')?.remove(); renderLock(); }
-function updateEventNames() { if (!events) return; const k = $('eventKind').value, n = $('eventName'); n.innerHTML = '<option value="">Pilih nama acara</option>'; Object.keys((events.desaAcara || {})[k] || {}).forEach(x => n.add(new Option(x, x))); eventContext = null; $('eventHint').textContent=''; $('attendanceSessionWrap')?.remove(); }
+function updateEventKinds() { if (!events) return; const level = $('eventLevel').value, wrap = $('eventKindWrap'), kind = $('eventKind'), name = $('eventName'); wrap.classList.toggle('hidden', level !== 'Desa'); kind.innerHTML = '<option value="">Pilih jenis kegiatan</option>'; name.innerHTML = '<option value="">Pilih nama acara</option>'; if (level === 'Kelompok') { Object.keys(events.kelompok.reduce((a, x) => (a[x] = 1, a), {})).forEach(x => name.add(new Option(x, x))); } else if (level === 'Desa') { events.desa.forEach(x => kind.add(new Option(x, x))); } eventContext = null; $('eventHint').textContent=''; $('attendanceSessionWrap')?.remove(); populateBulkFilters(); renderBulkParticipantList(); renderLock(); }
+function updateEventNames() { if (!events) return; const k = $('eventKind').value, n = $('eventName'); n.innerHTML = '<option value="">Pilih nama acara</option>'; Object.keys((events.desaAcara || {})[k] || {}).forEach(x => n.add(new Option(x, x))); eventContext = null; $('eventHint').textContent=''; $('attendanceSessionWrap')?.remove(); populateBulkFilters(); renderBulkParticipantList(); }
 function renderEventSelection() {
  const level = $('eventLevel').value, kind = level === 'Kelompok' ? 'Pengajian' : $('eventKind').value, name = $('eventName').value;
  if (!level || !name) { eventContext = null; $('eventHint').textContent = ''; const old=$('attendanceSessionWrap'); if(old) old.remove(); syncPinPromptUI(); refreshBulkAttendanceData(); return; }
@@ -675,9 +675,9 @@ function loadPeople() {
 gas.run.withSuccessHandler(d => {
   jamaahData = Array.isArray(d) ? d : [];
   fillList('jamaahOptions', jamaahData);
-  // Filter Kelompok/Jenjang bersumber dari master Jamaah Tetap,
-  // bukan dari daftar peserta yang sudah lolos kelayakan acara.
+  // Filter dan saran pencarian selalu bersumber dari master Jamaah Tetap aktif.
   populateBulkFilters();
+  renderBulkParticipantList();
   updateParticipantList();
   updateRecapOptions();
   updatePersonalRecapFilterOptions();
@@ -686,9 +686,10 @@ gas.run.withSuccessHandler(d => {
 }).withFailureHandler(err => {
   jamaahData = [];
   populateBulkFilters();
+  renderBulkParticipantList();
   msg('staffMessage', err.message || 'Gagal memuat master Jamaah Tetap.', false);
 }).getJamaahList();
-gas.run.withSuccessHandler(d => { tamuData = d || []; updateParticipantList(); updateRecapOptions(); updateMakeupParticipantOptions(); }).getTamuList();
+gas.run.withSuccessHandler(d => { tamuData = Array.isArray(d) ? d : []; updateParticipantList(); updateRecapOptions(); updateMakeupParticipantOptions(); }).getTamuList();
 }
 
 function fillList(id, data) { const l = $(id); if (!l) return; l.innerHTML = ''; data.forEach(p => l.add(new Option(p.id + ' - ' + p.nama, p.id + ' - ' + p.nama))); }
@@ -714,8 +715,8 @@ if (singleBox) singleBox.classList.toggle('hidden', isJamaah);
 function refreshBulkAttendanceData() {
 if (!$('participantType') || $('participantType').value !== 'jamaah') return;
 if (!eventContext || expired()) {
-  populateBulkFilters();
   bulkEligibleIds = new Set();
+  populateBulkFilters();
   bulkAttendanceStatuses = {};
   selectedBulkIds.clear();
   renderBulkParticipantList();
@@ -741,97 +742,114 @@ gas.run.withSuccessHandler(data => {
 }
 
 function populateBulkFilters() {
-// Opsi filter harus selalu tersedia dari seluruh master Jamaah Tetap aktif.
-// Kelayakan acara hanya membatasi daftar peserta, bukan pilihan filter.
-const master = Array.isArray(jamaahData) ? jamaahData : [];
+// Filter berasal dari seluruh master Jamaah Tetap aktif, bukan dari hasil kelayakan acara.
 const group = $('bulkGroupFilter');
 const level = $('bulkLevelFilter');
 if (!group || !level) return;
 const oldGroup = group.value, oldLevel = level.value;
 group.innerHTML = '<option value="">Semua kelompok</option>';
 level.innerHTML = '<option value="">Semua jenjang</option>';
-const groups = Array.from(new Set(master.map(person => String(person.kelompok || '').trim()).filter(Boolean)))
-  .sort((a,b) => a.localeCompare(b, 'id'));
-const levels = Array.from(new Set(master.map(person => String(person.jenjang || '').trim()).filter(Boolean)))
-  .sort((a,b) => a.localeCompare(b, 'id'));
+const groups = [...new Set(jamaahData.map(person => String(person.kelompok || 'Belum Dikelompokkan').trim()).filter(Boolean))].sort((a,b) => a.localeCompare(b, 'id'));
+const levels = [...new Set(jamaahData.map(person => String(person.jenjang || 'Belum Ditentukan').trim()).filter(Boolean))].sort((a,b) => a.localeCompare(b, 'id'));
 groups.forEach(value => group.add(new Option(value, value)));
 levels.forEach(value => level.add(new Option(value, value)));
 if ([...group.options].some(option => option.value === oldGroup)) group.value = oldGroup;
 if ([...level.options].some(option => option.value === oldLevel)) level.value = oldLevel;
 }
 
+function handleBulkSearchInput() {
+  const input = $('bulkSearch');
+  const query = String(input && input.value || '').trim();
+  // Pencarian nama dimulai dari seluruh master Jamaah. Filter kelompok/jenjang
+  // yang tersisa dari pencarian sebelumnya dilepas agar tidak menyembunyikan hasil.
+  if (query.length >= 2) {
+    const group = $('bulkGroupFilter');
+    const level = $('bulkLevelFilter');
+    if (group && group.value) group.value = '';
+    if (level && level.value) level.value = '';
+  }
+  renderBulkParticipantList();
+}
+
 function renderBulkParticipantList() {
 const list = $('bulkParticipantList');
 if (!list) return;
 list.innerHTML = '';
-const eligible = jamaahData.filter(person => bulkEligibleIds.has(person.id));
 const query = String(($('bulkSearch') && $('bulkSearch').value) || '').trim().toLocaleLowerCase('id');
 const group = $('bulkGroupFilter') ? $('bulkGroupFilter').value : '';
 const level = $('bulkLevelFilter') ? $('bulkLevelFilter').value : '';
-let filtered = eligible.filter(person =>
-  (!group || (person.kelompok || 'Belum Dikelompokkan') === group) &&
-  (!level || (person.jenjang || 'Belum Ditentukan') === level) &&
-  (!query || String(person.nama || '').toLocaleLowerCase('id').includes(query))
-);
+const masterMatches = jamaahData.filter(person => {
+  const name = String(person.nama || '').toLocaleLowerCase('id');
+  const id = String(person.id || '').toLocaleLowerCase('id');
+  return (!group || (person.kelompok || 'Belum Dikelompokkan') === group) &&
+    (!level || (person.jenjang || 'Belum Ditentukan') === level) &&
+    (!query || name.includes(query) || id.includes(query));
+});
+const eligible = masterMatches.filter(person => bulkEligibleIds.has(person.id));
 const hint = $('bulkSearchHint');
 if (query.length === 1) {
-  if (hint) hint.textContent = 'Ketik minimal 2 huruf untuk mencari nama.';
-  list.innerHTML = '<div class="small text-muted p-3">Ketik satu huruf lagi untuk menampilkan hasil pencarian.</div>';
-  updateBulkCounts(eligible);
+  if (hint) hint.textContent = 'Ketik minimal 2 huruf untuk mencari nama atau ID Jamaah.';
+  list.innerHTML = '<div class="small text-muted p-3">Ketik satu huruf lagi untuk menampilkan saran pencarian.</div>';
+  updateBulkCounts(jamaahData.filter(person => bulkEligibleIds.has(person.id)));
   return;
 }
-if (!query && !group && !level) filtered = filtered.slice(0, 100);
-if (hint) hint.textContent = (!query && !group && !level && eligible.length > 100)
-  ? 'Menampilkan 100 nama pertama. Ketik 2–3 huruf atau gunakan filter untuk mempersempit pencarian.'
-  : (query.length >= 2 ? filtered.length + ' nama ditemukan.' : '');
-
-if (!eligible.length) {
-  list.innerHTML = '<div class="small text-muted p-3">Pilih acara dan buka akses PIN petugas untuk memuat jamaah yang memenuhi aturan acara.</div>';
-  updateBulkCounts(eligible);
+if (!query && !group && !level) {
+  // Tampilan awal tetap dibatasi agar tidak merender seluruh master sekaligus.
+  masterMatches.splice(100);
+}
+if (hint) hint.textContent = query.length >= 2 ? masterMatches.length + ' nama/ID ditemukan.' :
+  'Cari dari master Jamaah Tetap. Hanya Jamaah yang memenuhi kelayakan acara dan sesi aktif yang dapat dipilih.';
+if (!masterMatches.length) {
+  list.innerHTML = '<div class="small text-muted p-3">Tidak ada Jamaah yang cocok dengan pencarian atau filter.</div>';
+  updateBulkCounts(jamaahData.filter(person => bulkEligibleIds.has(person.id)));
   return;
 }
-if (!filtered.length) {
-  list.innerHTML = '<div class="small text-muted p-3">Tidak ada jamaah yang cocok dengan pencarian atau filter.</div>';
-  updateBulkCounts(eligible);
-  return;
-}
-
-filtered.forEach(person => {
+masterMatches.forEach(person => {
   const status = String(bulkAttendanceStatuses[person.id] || '');
-  const alreadyRecorded = !!status;
+  const isEligible = bulkEligibleIds.has(person.id);
+  const hasEvent = !!eventContext;
+  const canSelect = hasEvent && !expired() && isEligible && !status && !isSavingBulkAttendance;
   const row = document.createElement('label');
   row.className = 'd-flex align-items-center gap-2 p-2 border-bottom mb-0';
-  row.style.cursor = alreadyRecorded ? 'default' : 'pointer';
+  row.style.cursor = canSelect ? 'pointer' : 'default';
   row.style.background = status === 'Hadir' ? '#e8f7ed' : '#ffffff';
-
   const checkbox = document.createElement('input');
   checkbox.type = 'checkbox';
   checkbox.className = 'form-check-input flex-shrink-0';
   checkbox.checked = selectedBulkIds.has(person.id);
-  checkbox.disabled = alreadyRecorded || isSavingBulkAttendance;
+  checkbox.disabled = !canSelect;
   checkbox.addEventListener('change', () => {
     if (checkbox.checked) selectedBulkIds.add(person.id);
     else selectedBulkIds.delete(person.id);
-    updateBulkCounts(eligible);
+    updateBulkCounts(jamaahData.filter(item => bulkEligibleIds.has(item.id)));
   });
-
   const details = document.createElement('span');
   details.className = 'flex-grow-1';
   const name = document.createElement('span');
   name.className = 'fw-semibold d-block';
-  name.textContent = person.nama;
+  name.textContent = person.nama || '(Tanpa nama)';
   const meta = document.createElement('small');
   meta.className = 'text-muted';
-  meta.textContent = (person.kelompok || '-') + ' • ' + (person.jenjang || '-') + ' • ' + person.id;
+  meta.textContent = (person.kelompok || '-') + ' • ' + (person.jenjang || '-') + ' • ' + (person.id || '-');
   details.append(name, meta);
-
   const badge = document.createElement('span');
-  badge.className = 'badge ' + (status === 'Hadir' ? 'text-bg-success' : (status === 'Izin' || status === 'Sakit' ? 'text-bg-warning' : 'text-bg-secondary'));
-  badge.textContent = status || 'Belum hadir';
+  if (status) {
+    badge.className = 'badge ' + (status === 'Hadir' ? 'text-bg-success' : 'text-bg-warning');
+    badge.textContent = status;
+  } else if (!hasEvent || expired()) {
+    badge.className = 'badge text-bg-secondary';
+    badge.textContent = 'Pilih acara / buka akses';
+  } else if (!isEligible) {
+    badge.className = 'badge text-bg-secondary';
+    badge.textContent = 'Tidak memenuhi kriteria';
+  } else {
+    badge.className = 'badge text-bg-success';
+    badge.textContent = 'Memenuhi syarat';
+  }
   row.append(checkbox, details, badge);
   list.appendChild(row);
 });
-updateBulkCounts(eligible);
+updateBulkCounts(jamaahData.filter(person => bulkEligibleIds.has(person.id)));
 }
 
 function updateBulkCounts(eligible) {
@@ -842,7 +860,7 @@ if ($('bulkSelectedCount')) $('bulkSelectedCount').textContent = String(selected
 if ($('bulkPresentCount')) $('bulkPresentCount').textContent = String(hadir);
 if ($('bulkNotPresentCount')) $('bulkNotPresentCount').textContent = String(belum);
 const button = $('btnSubmitBulk');
-if (button) button.disabled = selectedBulkIds.size === 0 || isSavingBulkAttendance || expired();
+if (button) button.disabled = selectedBulkIds.size === 0 || isSavingBulkAttendance || expired() || !eventContext;
 }
 
 function submitBulkManualAttendance() {
