@@ -4177,3 +4177,11 @@ body.today-stats-modal-open{overflow:hidden}
 .setting-autocomplete-option:hover,.setting-autocomplete-option:focus{background:#eaf6ef;color:#06452f;outline:0}
 .setting-autocomplete-option small,.setting-autocomplete-empty{color:#638272;font-size:.78rem}
 .setting-autocomplete-empty{padding:10px 12px}
+
+
+/* Dialog PIN non-blocking untuk Jadwal Amrin Jami' */
+#amrinPinModal .amrin-pin-modal{border-radius:16px;border:1px solid var(--line-soft);box-shadow:0 18px 50px rgba(6,59,43,.18);}
+#amrinPinModal .modal-header{background:var(--hk-emerald-950);color:#fff;border-bottom:0;}
+#amrinPinModal .modal-title{font-weight:700;font-size:1.05rem;}
+#amrinPinModal .modal-footer{border-top:1px solid var(--line-soft);}
+#amrinPinModal .form-control:focus{border-color:var(--hk-emerald-600);box-shadow:0 0 0 .2rem rgba(17,148,90,.14);}

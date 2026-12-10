@@ -699,6 +699,15 @@ border-radius: 0 0 8px 8px;
 </div>
 </div>
 
+<!-- Modal PIN non-blocking untuk mutasi Jadwal Amrin Jami' -->
+<div class="modal fade" id="amrinPinModal" tabindex="-1" aria-labelledby="amrinPinTitle" aria-hidden="true">
+ <div class="modal-dialog modal-dialog-centered modal-sm"><div class="modal-content amrin-pin-modal">
+  <div class="modal-header"><h5 class="modal-title" id="amrinPinTitle"><i class="bi bi-shield-lock me-2"></i>Verifikasi Pengelola</h5><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button></div>
+  <div class="modal-body"><p class="small text-muted mb-2">Masukkan PIN untuk mengelola jadwal <strong id="amrinPinRegionLabel">wilayah terpilih</strong>.</p><label for="amrinPinInput" class="form-label">PIN Pengelola</label><input id="amrinPinInput" type="password" inputmode="numeric" autocomplete="current-password" class="form-control" placeholder="Masukkan PIN"><div id="amrinPinError" class="small text-danger mt-2" role="alert"></div></div>
+  <div class="modal-footer"><button type="button" class="btn btn-outline-secondary" id="amrinPinCancel" data-bs-dismiss="modal">Batal</button><button type="button" class="btn btn-main" id="amrinPinConfirm">Lanjutkan</button></div>
+ </div></div>
+</div>
+
 <!-- Modal Input / Detail Jadwal Amrin Jami' -->
 <div class="modal fade" id="amrinScheduleModal" tabindex="-1">
 <div class="modal-dialog">
