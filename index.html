@@ -295,7 +295,9 @@
   </div>
   <label class="form-label fw-semibold"><i class="bi bi-calendar-event form-label-icon-mark" aria-hidden="true"></i> Acara</label>
   <select id="makeupEventName" class="form-select mb-3" onchange="updateMakeupEventContext()"><option value="">Pilih nama acara</option></select>
-  <div class="small text-success mb-3" id="makeupEventHint">Pilih tingkat kegiatan dan acara terlebih dahulu.</div>
+  <div class="small text-success mb-2" id="makeupEventHint">Pilih tingkat kegiatan dan acara terlebih dahulu.</div>
+  <label class="form-label fw-semibold" for="makeupSessionSelect">Sesi Absensi Susulan</label>
+  <select id="makeupSessionSelect" class="form-select mb-3" onchange="updateMakeupEventContext()"><option value="1">Sesi 1</option><option value="2">Sesi 2</option></select>
   <p class="small text-muted mb-2">Gunakan jika petugas lupa mencatat kehadiran. Isi tanggal dan waktu hadir yang sebenarnya, bukan waktu pengisian sekarang. Setiap pencatatan tersimpan dengan nama petugas dan alasan.</p>
   <label class="form-label fw-semibold"><i class="bi bi-people form-label-icon-mark" aria-hidden="true"></i> Jenis Peserta</label>
   <select id="makeupParticipantType" class="form-select mb-2" onchange="updateMakeupParticipantOptions()">

@@ -412,10 +412,32 @@ function reviewSdcRequest(requestId, decision) {
 
 function loadEvents() { gas.run.withSuccessHandler(x => { events = x; updateEventKinds(); updateMakeupEventKinds(); updateIzinKinds(); updateDashEvents(); updateGraphEvents(); updatePersonalRecapFilterOptions(); initPermissionRecapFilters(); if ($('tabGrafik')?.classList.contains('active')) loadGraphPage(); }).withFailureHandler(e => msg('pinMessage', e.message, false)).getEventOptions(); }
 
-function updateEventKinds() { if (!events) return; const level = $('eventLevel').value, wrap = $('eventKindWrap'), kind = $('eventKind'), name = $('eventName'); wrap.classList.toggle('hidden', level !== 'Desa'); kind.innerHTML = '<option value="">Pilih jenis kegiatan</option>'; name.innerHTML = '<option value="">Pilih nama acara</option>'; if (level === 'Kelompok') { Object.keys(events.kelompok.reduce((a, x) => (a[x] = 1, a), {})).forEach(x => name.add(new Option(x, x))); } else if (level === 'Desa') { events.desa.forEach(x => kind.add(new Option(x, x))); } eventContext = null; renderLock(); }
-function updateEventNames() { if (!events) return; const k = $('eventKind').value, n = $('eventName'); n.innerHTML = '<option value="">Pilih nama acara</option>'; Object.keys((events.desaAcara || {})[k] || {}).forEach(x => n.add(new Option(x, x))); eventContext = null; }
-function renderEventSelection() { const level = $('eventLevel').value, kind = level === 'Kelompok' ? 'Pengajian' : $('eventKind').value, name = $('eventName').value; if (!level || !name) { eventContext = null; $('eventHint').textContent = ''; syncPinPromptUI(); refreshBulkAttendanceData(); return; } eventContext = { tingkatKegiatan: level, jenisKegiatan: kind, namaAcara: name }; $('eventHint').textContent = 'Acara dipilih: ' + name + '. Kelayakan peserta akan divalidasi oleh server.'; renderLock();
-if (token() && !expired()) refreshBulkAttendanceData(); }
+function updateEventKinds() { if (!events) return; const level = $('eventLevel').value, wrap = $('eventKindWrap'), kind = $('eventKind'), name = $('eventName'); wrap.classList.toggle('hidden', level !== 'Desa'); kind.innerHTML = '<option value="">Pilih jenis kegiatan</option>'; name.innerHTML = '<option value="">Pilih nama acara</option>'; if (level === 'Kelompok') { Object.keys(events.kelompok.reduce((a, x) => (a[x] = 1, a), {})).forEach(x => name.add(new Option(x, x))); } else if (level === 'Desa') { events.desa.forEach(x => kind.add(new Option(x, x))); } eventContext = null; $('eventHint').textContent=''; $('attendanceSessionWrap')?.remove(); renderLock(); }
+function updateEventNames() { if (!events) return; const k = $('eventKind').value, n = $('eventName'); n.innerHTML = '<option value="">Pilih nama acara</option>'; Object.keys((events.desaAcara || {})[k] || {}).forEach(x => n.add(new Option(x, x))); eventContext = null; $('eventHint').textContent=''; $('attendanceSessionWrap')?.remove(); }
+function renderEventSelection() {
+ const level = $('eventLevel').value, kind = level === 'Kelompok' ? 'Pengajian' : $('eventKind').value, name = $('eventName').value;
+ if (!level || !name) { eventContext = null; $('eventHint').textContent = ''; const old=$('attendanceSessionWrap'); if(old) old.remove(); syncPinPromptUI(); refreshBulkAttendanceData(); return; }
+ const selectedSession = Number($('attendanceSessionSelect')?.value || 1);
+ eventContext = { tingkatKegiatan: level, jenisKegiatan: kind, namaAcara: name, sesiKe:selectedSession };
+ $('eventHint').textContent = 'Acara dipilih: ' + name + '. Pilih sesi sesuai jadwal; status kehadiran dihitung terpisah per sesi.';
+ let wrap=$('attendanceSessionWrap');
+ if(!wrap){ wrap=document.createElement('div'); wrap.id='attendanceSessionWrap'; wrap.className='mt-2 mb-3'; const label=document.createElement('label'); label.className='form-label fw-semibold'; label.textContent='Sesi Absensi'; const select=document.createElement('select'); select.id='attendanceSessionSelect'; select.className='form-select'; select.addEventListener('change',()=>{ eventContext.sesiKe=Number(select.value)||1; selectedBulkIds.clear(); refreshBulkAttendanceData(); }); wrap.append(label,select); $('eventHint').insertAdjacentElement('afterend',wrap); }
+ const select=$('attendanceSessionSelect');
+ if(token() && !expired()){
+   gas.run.withSuccessHandler(result=>{
+     const current=Number(select.value||selectedSession||1); select.innerHTML='';
+     (result.sessions||[]).forEach(item=>select.add(new Option(item.label,String(item.sesiKe))));
+     if(!result.sessions?.length) select.add(new Option('Sesi belum dijadwalkan','1'));
+     select.value=String(Math.min(current,Math.max(1,(result.sessions||[]).length)));
+     if(!select.value) select.value='1';
+     eventContext.sesiKe=Number(select.value)||1;
+     select.disabled=!(result.sessions||[]).length;
+     if(!result.hasSchedule) $('eventHint').textContent='Jadwal acara hari ini belum tersedia. Absensi tidak dapat disimpan sebelum jadwal dibuat.';
+     refreshBulkAttendanceData();
+   }).withFailureHandler(e=>{ select.innerHTML='<option value="1">Sesi 1</option>'; $('eventHint').textContent=e.message||'Gagal memuat sesi jadwal.'; }).getAttendanceSessionOptions({token:token(),tingkatKegiatan:level,jenisKegiatan:kind,namaAcara:name});
+ }
+ renderLock();
+}
 
 /* --- SPESIFIKASI 1: FORM PERIZINAN DROPDOWN ACARA --- */
 function updateIzinKinds() {
@@ -1002,7 +1024,7 @@ function updateMakeupEventContext() {
   const level = $('makeupEventLevel')?.value || '';
   const kind = level === 'Kelompok' ? 'Pengajian' : ($('makeupEventKind')?.value || '');
   const name = $('makeupEventName')?.value || '';
-  makeupEventContext = level && name ? { tingkatKegiatan: level, jenisKegiatan: kind, namaAcara: name } : null;
+  makeupEventContext = level && name ? { tingkatKegiatan: level, jenisKegiatan: kind, namaAcara: name, sesiKe:Number($('makeupSessionSelect')?.value||1) } : null;
   makeupSelectedIds.clear();
   $('makeupEventHint').textContent = makeupEventContext
     ? `Acara terpilih: ${name}. Pastikan konteks kegiatan sudah benar.`
