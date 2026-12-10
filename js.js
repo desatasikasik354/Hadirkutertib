@@ -401,8 +401,36 @@ function renderSettingJamaahList(){
 }
 function renderSettingArchiveList(){const el=$('settingArchiveList');if(!el)return;el.replaceChildren();if(!settingArchiveCache.length){el.textContent='Belum ada Jamaah yang diarsipkan.';return;}settingArchiveCache.forEach(x=>{const row=document.createElement('div');row.className='d-flex justify-content-between align-items-center border rounded p-2 mb-2 gap-2';const info=document.createElement('div');info.className='small';info.textContent=x.id+' — '+x.nama+' | '+x.kelompok+(x.statusYatimPiatu?' | YATIM PIATU':'')+' | Diarsipkan: '+(x.tanggalArsip||'-');const b=document.createElement('button');b.className='btn btn-sm btn-outline-success';b.textContent='Aktifkan kembali';b.onclick=()=>{if(confirm('Aktifkan kembali '+x.nama+'?'))changeSettingArchive(x.id,false);};row.append(info,b);el.append(row);});}
 function changeSettingArchive(id,archived){gas.run.withSuccessHandler(r=>{msg(archived?'settingJamaahMessage':'settingGuardianMessage',r.message,true);loadSettingManagement();}).withFailureHandler(e=>msg('settingJamaahMessage',e.message,false)).setJamaahArchiveStatus({token:token(),id,archived});}
-function populateSettingGuardianSelects(){[['settingGuardianParent',settingJamaahCache],['settingGuardianChild',settingJamaahCache.filter(x=>!x.statusYatimPiatu)]].forEach(([id,items])=>{const sel=$(id);if(!sel)return;const old=sel.value;sel.replaceChildren(new Option('Pilih Jamaah',''));items.forEach(x=>sel.add(new Option(x.nama+' ('+x.id+')',x.id)));if([...sel.options].some(o=>o.value===old))sel.value=old;});}
-function saveSettingGuardian(){const parentId=$('settingGuardianParent').value,childId=$('settingGuardianChild').value,relationship=$('settingGuardianType').value;gas.run.withSuccessHandler(r=>{msg('settingGuardianMessage',r.message,true);loadSettingManagement();}).withFailureHandler(e=>msg('settingGuardianMessage',e.message,false)).saveGuardianRelations({token:token(),parentId,childId,relationship});}
+let settingGuardianSelectedChildren = [];
+function populateSettingGuardianSelects(){ /* Autocomplete uses the active Jamaah cache; no full-list dropdown is rendered. */ }
+function searchSettingGuardian(kind, query){
+ const box=$('settingGuardian'+(kind==='father'?'Father':kind==='mother'?'Mother':'Child')+'Suggestions'); if(!box)return;
+ box.replaceChildren(); const q=String(query||'').trim().toLocaleLowerCase('id');
+ if(q.length<1){box.classList.remove('show');return;}
+ const selected=kind==='father'?$('settingGuardianFatherId').value:kind==='mother'?$('settingGuardianMotherId').value:'';
+ const matches=settingJamaahCache.filter(x=>!x.statusYatimPiatu || kind!=='child').filter(x=>String(x.nama||'').toLocaleLowerCase('id').includes(q)||String(x.id||'').toLowerCase().includes(q)).filter(x=>kind!=='child'||!settingGuardianSelectedChildren.some(c=>c.id===x.id)).slice(0,8);
+ if(!matches.length){const empty=document.createElement('div');empty.className='setting-autocomplete-empty';empty.textContent='Tidak ada Jamaah aktif yang cocok.';box.append(empty);box.classList.add('show');return;}
+ matches.forEach(x=>{const b=document.createElement('button');b.type='button';b.className='setting-autocomplete-option';const name=document.createElement('strong');name.textContent=x.nama;const meta=document.createElement('small');meta.textContent=(x.id||'')+' · '+(x.kelompok||'Tanpa kelompok');b.append(name,meta);b.addEventListener('click',()=>selectSettingGuardian(kind,x));box.append(b);});box.classList.add('show');
+}
+function selectSettingGuardian(kind, person){
+ const cap=kind==='father'?'Father':kind==='mother'?'Mother':'Child'; const box=$('settingGuardian'+cap+'Suggestions'); if(box){box.replaceChildren();box.classList.remove('show');}
+ if(kind==='child'){
+  if(settingGuardianSelectedChildren.some(x=>x.id===person.id))return;
+  settingGuardianSelectedChildren.push(person);$('settingGuardianChildSearch').value='';renderSettingGuardianChildChips();
+ }else{
+  $('settingGuardian'+cap+'Id').value=person.id;$('settingGuardian'+cap+'Search').value=person.nama;$('settingGuardian'+cap+'Selected').textContent='Terpilih: '+person.nama+' ('+person.id+')';
+ }
+}
+function renderSettingGuardianChildChips(){const el=$('settingGuardianChildSelected');if(!el)return;el.replaceChildren();settingGuardianSelectedChildren.forEach(person=>{const chip=document.createElement('span');chip.className='badge rounded-pill text-bg-success d-inline-flex align-items-center gap-2 p-2';const label=document.createElement('span');label.textContent=person.nama+' ('+person.id+')';const remove=document.createElement('button');remove.type='button';remove.className='btn-close btn-close-white';remove.setAttribute('aria-label','Hapus '+person.nama);remove.style.fontSize='9px';remove.addEventListener('click',()=>{settingGuardianSelectedChildren=settingGuardianSelectedChildren.filter(x=>x.id!==person.id);renderSettingGuardianChildChips();});chip.append(label,remove);el.append(chip);});}
+function resetSettingGuardianForm(){['Father','Mother'].forEach(k=>{$('settingGuardian'+k+'Search').value='';$('settingGuardian'+k+'Id').value='';$('settingGuardian'+k+'Selected').textContent='';$('settingGuardian'+k+'Suggestions').replaceChildren();$('settingGuardian'+k+'Suggestions').classList.remove('show');});$('settingGuardianChildSearch').value='';$('settingGuardianChildSuggestions').replaceChildren();$('settingGuardianChildSuggestions').classList.remove('show');settingGuardianSelectedChildren=[];renderSettingGuardianChildChips();}
+function saveSettingGuardian(){
+ const parents=[{id:$('settingGuardianFatherId').value,relationship:'Ayah'},{id:$('settingGuardianMotherId').value,relationship:'Ibu'}].filter(x=>x.id);
+ if(!parents.length||!settingGuardianSelectedChildren.length){msg('settingGuardianMessage','Pilih minimal satu orang tua dan satu anak.',false);return;}
+ const pairs=[];settingGuardianSelectedChildren.forEach(child=>parents.forEach(parent=>{if(!settingGuardianCache.some(r=>r.parentId===parent.id&&r.childId===child.id))pairs.push({parentId:parent.id,childId:child.id,relationship:parent.relationship});}));
+ if(!pairs.length){msg('settingGuardianMessage','Semua relasi yang dipilih sudah tercatat.',false);return;}
+ const btn=document.querySelector('#settingGuardians .btn-main');if(btn){btn.disabled=true;btn.textContent='MENYIMPAN...';}
+ let i=0,failed=[];const next=()=>{if(i>=pairs.length){if(btn){btn.disabled=false;btn.textContent='SIMPAN RELASI';}if(failed.length){msg('settingGuardianMessage','Sebagian relasi gagal disimpan: '+failed.join('; '),false);}else{msg('settingGuardianMessage',pairs.length+' relasi berhasil disimpan.',true);resetSettingGuardianForm();}gas.run.withSuccessHandler(items=>{settingGuardianCache=items||[];renderSettingGuardianList();}).withFailureHandler(e=>msg('settingGuardianMessage',e.message,false)).getGuardianRelations({token:token()});return;}const pair=pairs[i++];gas.run.withSuccessHandler(()=>next()).withFailureHandler(e=>{failed.push(pair.relationship+' → '+pair.childId+': '+e.message);next();}).saveGuardianRelations({token:token(),...pair});};next();
+}
 function renderSettingGuardianList(){const el=$('settingGuardianList');if(!el)return;el.replaceChildren();if(!settingGuardianCache.length){el.textContent='Belum ada relasi orang tua dan anak.';return;}const byId=new Map(settingJamaahCache.map(x=>[x.id,x.nama]));settingGuardianCache.forEach(x=>{const row=document.createElement('div');row.className='border rounded p-2 mb-2 small';row.textContent=(byId.get(x.parentId)||x.parentId)+' ('+x.parentId+') — '+x.relationship+' dari — '+(byId.get(x.childId)||x.childId)+' ('+x.childId+')';el.append(row);});}
 
 function loadOfficerAccounts() {

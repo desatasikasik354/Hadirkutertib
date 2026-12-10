@@ -4168,3 +4168,12 @@ body.today-stats-modal-open{overflow:hidden}
 #tabSettingsManagement .btn-outline-secondary:hover{color:#fff;background:#087b49;border-color:#087b49}
 #tabSettingsManagement .form-control:focus,#tabSettingsManagement .form-select:focus{border-color:#56a77c;box-shadow:0 0 0 .2rem #087b4920}
 #navSettingsManagement{order:99}
+
+/* Setting: emerald autocomplete for Jamaah relationship search */
+.setting-autocomplete-list{display:none;position:relative;z-index:20;max-height:240px;overflow-y:auto;border:1px solid #b7d9c7;border-radius:10px;background:#fff;box-shadow:0 8px 20px rgba(6,69,47,.10);margin-top:4px}
+.setting-autocomplete-list.show{display:block}
+.setting-autocomplete-option{display:flex;width:100%;flex-direction:column;gap:2px;text-align:left;padding:9px 12px;border:0;border-bottom:1px solid #e4f0e9;background:#fff;color:#174b36}
+.setting-autocomplete-option:last-child{border-bottom:0}
+.setting-autocomplete-option:hover,.setting-autocomplete-option:focus{background:#eaf6ef;color:#06452f;outline:0}
+.setting-autocomplete-option small,.setting-autocomplete-empty{color:#638272;font-size:.78rem}
+.setting-autocomplete-empty{padding:10px 12px}
