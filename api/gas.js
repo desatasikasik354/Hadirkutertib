@@ -92,7 +92,26 @@ module.exports = async function handler(req, res) {
         requestId
       });
     }
+if (action === 'getManualAttendanceData') {
+  const result = payload.result || {};
+  const reasons = result.eligibilityReasons || {};
 
+  const reasonCounts = {};
+  Object.values(reasons).forEach(reason => {
+    const key = String(reason || 'Alasan tidak tersedia');
+    reasonCounts[key] = (reasonCounts[key] || 0) + 1;
+  });
+
+  console.info('[HADIRKUTERTIB DIAGNOSTIC]', {
+    requestId,
+    eligibleCount: Array.isArray(result.eligibleIds)
+      ? result.eligibleIds.length
+      : -1,
+    rejectedCount: Object.keys(reasons).length,
+    reasonCounts,
+    durationMs
+  });
+}
     console.info('[HADIRKUTERTIB API] Permintaan berhasil.', {
       requestId,
       action,
