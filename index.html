@@ -103,7 +103,7 @@
     <span class="home-eyebrow"><i class="bi bi-shield-check"></i> HADIRKUTERTIB • ABSENSI DIGITAL</span>
     <h2>Selamat datang di HADIRKUTERTIB</h2>
     <p>Kelola kehadiran jamaah dengan tertib, akurat, dan sesuai jadwal kegiatan.</p>
-    <button type="button" class="btn btn-main" onclick="document.querySelector('#mainTabs button[data-bs-target=\'#tabPetugas\']').click()"><i class="bi bi-clipboard2-check"></i> Buka Menu Absensi</button>
+    <button type="button" class="btn btn-main" onclick="navigateToTab('#tabPetugas')"><i class="bi bi-clipboard2-check"></i> Buka Menu Absensi</button>
   </div>
   <div class="home-welcome-mark"><i class="bi bi-calendar2-check"></i></div>
 </div>
@@ -281,7 +281,7 @@
       <span class="badge text-bg-warning">Memerlukan akses petugas</span>
     </div>
     <div id="makeupSessionLocked" class="alert alert-warning"><i class="bi bi-lock-fill"></i> Buka akses petugas terlebih dahulu melalui menu Absensi dan pilih kegiatan yang sesuai.
-      <button type="button" class="btn btn-sm btn-main ms-2" onclick="document.querySelector('#mainTabs button[data-bs-target=\'#tabPetugas\']').click()">Buka Menu Absensi</button>
+      <button type="button" class="btn btn-sm btn-main ms-2" onclick="navigateToTab('#tabPetugas')">Buka Menu Absensi</button>
     </div>
     <div id="makeupSessionContent" class="hidden">
       <div class="alert alert-info small"><i class="bi bi-calendar-check"></i> Kegiatan aktif: <b id="makeupActiveEventLabel">Belum dipilih</b>. Pastikan acara dan tanggal sesuai sebelum menyimpan.</div>
@@ -436,9 +436,14 @@ onkeydown="if(event.key==='Enter')unlockIzinTab()"
 <div id="izinLockMessage" class="status-message"></div>
 </div>
 
+<div class="d-flex flex-wrap gap-2 mb-3" id="izinSourceControls">
+<button type="button" id="izinSourceMandiri" class="btn btn-outline-success active" onclick="setIzinSubmissionSource('mandiri')">Perizinan Mandiri</button>
+<button type="button" id="izinSourcePetugas" class="btn btn-outline-success" onclick="setIzinSubmissionSource('petugas')">Perizinan Petugas</button>
+</div>
+<button type="button" id="izinStaffLoginButton" class="btn btn-main w-100 mb-3 hidden" onclick="navigateToTab('#tabPetugas')">LOGIN MELALUI MENU ABSENSI</button>
 <div id="izinFormContent" class="hidden">
-<h5 class="section-heading"><i class="bi bi-calendar-check" aria-hidden="true"></i> Form Perizinan Mandiri</h5>
-<div class="alert alert-info small">Pilih tingkatan, jenis kegiatan, serta acara sebelum mengisi perizinan jamaah.</div>
+<h5 class="section-heading"><i class="bi bi-calendar-check" aria-hidden="true"></i> <span id="izinFormTitle">Form Perizinan Mandiri</span></h5>
+<div id="izinSourceNote" class="alert alert-info small">Jamaah mengajukan izin/sakit untuk dirinya sendiri. Akses mengikuti pengaturan Admin.</div>
 
 <label class="form-label fw-semibold"><i class="bi bi-diagram-3 form-label-icon-mark" aria-hidden="true"></i> Tingkat Kegiatan</label>
 <select id="izinLevel" class="form-select mb-3" onchange="updateIzinKinds()">
@@ -456,9 +461,14 @@ onkeydown="if(event.key==='Enter')unlockIzinTab()"
 
 <div class="mb-3">
 <label class="form-label fw-semibold"><i class="bi bi-calendar-check form-label-icon-mark" aria-hidden="true"></i> Pilih Acara</label>
-<select id="izinEventName" class="form-select">
+<select id="izinEventName" class="form-select" onchange="loadIzinScheduleOptions()">
 <option value="">Pilih acara terlebih dahulu</option>
 </select>
+</div>
+<div class="mb-3">
+<label class="form-label fw-semibold" for="izinScheduleId"><i class="bi bi-calendar2-event form-label-icon-mark" aria-hidden="true"></i> Jadwal Resmi</label>
+<select id="izinScheduleId" class="form-select" disabled><option value="">Pilih jamaah dan acara terlebih dahulu</option></select>
+<div id="izinScheduleHint" class="small text-muted mt-1" role="status"></div>
 </div>
 
 <hr>

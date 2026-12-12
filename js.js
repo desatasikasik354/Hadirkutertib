@@ -46,6 +46,8 @@ let jamaahData = [], tamuData = [], selectedStaff = null, selectedPermission = n
 let bulkEligibleIds = new Set(), bulkAttendanceStatuses = {}, bulkEligibilityReasons = {}, selectedBulkIds = new Set(), isSavingBulkAttendance = false;
 let bulkEligibilityLoading = false, bulkEligibilityRequestId = 0, eventSelectionRequestId = 0;
 let izinUnlockedSession = '';
+let izinSubmissionSource = 'mandiri'; // UPDATE: sumber pengajuan dipisahkan dari accessType menu/link.
+let izinScheduleRequestId = 0;
 let makeupSelectedIds = new Set(), makeupEventContext = null;
 let exportCurrentHeaders = [];
 let exportCurrentTable = null;
@@ -569,6 +571,7 @@ function renderEventSelection() {
 /* --- SPESIFIKASI 1: FORM PERIZINAN DROPDOWN ACARA --- */
 function updateIzinKinds() {
 if (!events) return;
+resetIzinScheduleOptions();
 const level = $('izinLevel').value;
 const wrap = $('izinKindWrap');
 const kind = $('izinKind');
@@ -583,15 +586,19 @@ events.kelompok.forEach(x => name.add(new Option(x, x)));
 } else if (level === 'Desa') {
 events.desa.forEach(x => kind.add(new Option(x, x)));
 }
+resetIzinScheduleOptions();
 }
 
 function updateIzinNames() {
 if (!events) return;
+resetIzinScheduleOptions();
 const k = $('izinKind').value;
 const n = $('izinEventName');
 n.innerHTML = '<option value="">Pilih nama acara</option>';
 Object.keys((events.desaAcara || {})[k] || {}).forEach(x => n.add(new Option(x, x)));
+resetIzinScheduleOptions();
 }
+
 
 /* --- PENGUNCIAN MENU DAN LINK IZIN/SAKIT --- */
 function renderIzinAccess(locked, message) {
@@ -1047,6 +1054,7 @@ $('izinGroup').value = item.kelompok || '';
 $('izinDapukan').value = item.dapukan || '-';
 
 $('izinSearchDropdown').style.display = 'none';
+loadIzinScheduleOptions(); // UPDATE: jadwal resmi dimuat setelah jamaah dipilih.
 }
 
 function resetIzinFields(clearSearchInput = true) {
@@ -1059,6 +1067,7 @@ if ($('izinGroup')) $('izinGroup').value = '';
 if ($('izinDapukan')) $('izinDapukan').value = '';
 const dropdown = $('izinSearchDropdown');
 if (dropdown) dropdown.style.display = 'none';
+resetIzinScheduleOptions(); // UPDATE: pilihan jadwal lama tidak boleh tertinggal saat jamaah berubah.
 }
 
 document.addEventListener('click', function(e) {
@@ -1364,38 +1373,126 @@ function submitMakeupAttendance() {
 
 function registerGuest() { if (expired()) { lockStaffSession('Sesi berakhir.'); return; } const p = { token: token(), nama: $('newGuestName').value, jenisKelamin: $('newGuestGender').value, asalDesa: $('newGuestVillage').value, keterangan: $('newGuestNote').value }; gas.run.withSuccessHandler(r => { msg('guestMessage', 'Tamu tersimpan: ' + r.nama + ' (' + r.id + ').', true); $('newGuestName').value = ''; $('newGuestGender').value = ''; $('newGuestVillage').value = ''; $('newGuestNote').value = ''; gas.run.withSuccessHandler(d => { tamuData = d || []; updateParticipantList(); updateRecapOptions(); updateMakeupParticipantOptions(); }).getTamuList(); }).withFailureHandler(e => msg('guestMessage', e.message, false)).addTamu(p); }
 
+function resetIzinScheduleOptions() { // UPDATE
+  izinScheduleRequestId++;
+  const select = $('izinScheduleId');
+  if (select) { select.innerHTML = '<option value="">Pilih jamaah dan acara terlebih dahulu</option>'; select.disabled = true; }
+  hide('izinScheduleHint');
+}
+
+function loadIzinScheduleOptions() { // UPDATE
+  resetIzinScheduleOptions();
+  const requestId = izinScheduleRequestId;
+  const select = $('izinScheduleId');
+  if (!selectedPermission || !$('izinLevel').value || !$('izinEventName').value || !select) return;
+  const payload = {
+    id: selectedPermission.id,
+    tingkatKegiatan: $('izinLevel').value,
+    jenisKegiatan: $('izinLevel').value === 'Kelompok' ? 'Pengajian' : $('izinKind').value,
+    namaAcara: $('izinEventName').value
+  };
+  select.innerHTML = '<option value="">Memuat jadwal resmi...</option>';
+  gas.run.withSuccessHandler(result => {
+    if (requestId !== izinScheduleRequestId) return;
+    select.innerHTML = '<option value="">Pilih jadwal resmi</option>';
+    (result.jadwal || []).forEach(item => {
+      const label = `${item.tanggal}${item.waktuMulai ? ' • ' + item.waktuMulai : ''}${item.waktuSelesai ? '–' + item.waktuSelesai : ''} • ${item.namaAcara}${item.tempat ? ' • ' + item.tempat : ''}`;
+      select.add(new Option(label, item.id));
+    });
+    select.disabled = !(result.jadwal || []).length;
+    const hint = $('izinScheduleHint');
+    if (hint) { hint.textContent = result.message || ''; hint.classList.remove('hidden'); }
+  }).withFailureHandler(error => {
+    if (requestId !== izinScheduleRequestId) return;
+    select.innerHTML = '<option value="">Jadwal tidak tersedia</option>';
+    select.disabled = true;
+    msg('izinScheduleHint', error.message || 'Gagal memuat jadwal resmi.', false);
+  }).getPermissionScheduleOptions(payload);
+}
+
+function setIzinSubmissionSource(source) { // UPDATE
+  izinSubmissionSource = source === 'petugas' ? 'petugas' : 'mandiri';
+  const mandiri = izinSubmissionSource === 'mandiri';
+  $('izinSourceMandiri')?.classList.toggle('active', mandiri);
+  $('izinSourcePetugas')?.classList.toggle('active', !mandiri);
+  const title = $('izinFormTitle');
+  if (title) title.textContent = mandiri ? 'Form Perizinan Mandiri' : 'Form Perizinan Petugas';
+  const note = $('izinSourceNote');
+  if (note) note.textContent = mandiri
+    ? 'Jamaah mengajukan izin/sakit untuk dirinya sendiri. Akses mengikuti pengaturan Admin.'
+    : 'Admin/Petugas mengajukan izin/sakit atas nama jamaah menggunakan sesi login petugas.';
+  const lockBox = $('izinLockBox');
+  if (lockBox) lockBox.classList.add('hidden');
+  if (mandiri) checkIzinAccess();
+  else checkPermissionStaffAccess();
+}
+
+function checkPermissionStaffAccess() { // UPDATE
+  const content = $('izinFormContent');
+  if (expired()) {
+    if (content) content.classList.add('hidden');
+    msg('izinMessage', 'Perizinan Petugas memerlukan login Admin/Petugas. Buka menu Absensi dan login terlebih dahulu.', false);
+    const btn = $('izinStaffLoginButton'); if (btn) btn.classList.remove('hidden');
+    return;
+  }
+  gas.run.withSuccessHandler(result => {
+    if (result && result.valid) {
+      if (content) content.classList.remove('hidden');
+      const btn = $('izinStaffLoginButton'); if (btn) btn.classList.add('hidden');
+      msg('izinMessage', 'Mode Petugas aktif: ' + (result.name || result.username || result.role), true);
+    } else {
+      if (content) content.classList.add('hidden');
+      msg('izinMessage', result.message || 'Sesi Admin/Petugas tidak valid. Silakan login kembali.', false);
+      const btn = $('izinStaffLoginButton'); if (btn) btn.classList.remove('hidden');
+    }
+  }).withFailureHandler(error => {
+    if (content) content.classList.add('hidden');
+    msg('izinMessage', error.message || 'Sesi petugas tidak dapat diverifikasi.', false);
+  }).checkPermissionStaffSession(token());
+}
+
 function submitPermission() {
 if (!selectedPermission) { msg('izinMessage', 'Pilih jamaah dari rekomendasi nama terlebih dahulu.', false); return; }
-
 const level = $('izinLevel').value;
 const name = $('izinEventName').value;
+const jadwalId = $('izinScheduleId')?.value || '';
 if (!level || !name) { msg('izinMessage', 'Lengkapi Tingkat Kegiatan dan Nama Acara.', false); return; }
-
+if (!jadwalId) { msg('izinMessage', 'Pilih jadwal resmi yang menjadi alasan Izin/Sakit.', false); return; }
+if (izinSubmissionSource === 'petugas' && expired()) { checkPermissionStaffAccess(); return; }
 const p = {
-id: selectedPermission.id,
-status: $('izinStatus').value,
-keterangan: $('izinReason').value.trim(),
-shodaqoh: $('izinShodaqoh').value.trim(),
-caraPenyetoran: $('izinCara').value,
-tingkatKegiatan: level,
-jenisKegiatan: level === 'Kelompok' ? 'Pengajian' : $('izinKind').value,
-namaAcara: name,
-permissionToken: izinUnlockedSession,
-accessType: izinAccessType
+  id: selectedPermission.id,
+  status: $('izinStatus').value,
+  keterangan: $('izinReason').value.trim(),
+  shodaqoh: $('izinShodaqoh').value.trim(),
+  caraPenyetoran: $('izinCara').value,
+  tingkatKegiatan: level,
+  jenisKegiatan: level === 'Kelompok' ? 'Pengajian' : $('izinKind').value,
+  namaAcara: name,
+  jadwalId,
+  source: izinSubmissionSource, // UPDATE: sumber pengajuan terpisah dari accessType.
+  token: izinSubmissionSource === 'petugas' ? token() : '',
+  permissionToken: izinSubmissionSource === 'mandiri' ? izinUnlockedSession : '',
+  accessType: izinAccessType
 };
-
+const button = document.querySelector('#izinFormContent button[onclick="submitPermission()"]');
+if (button) button.disabled = true;
 gas.run.withSuccessHandler(r => {
-msg('izinMessage', r.message + ' ' + r.nama, true);
-resetIzinFields(true);
-$('izinReason').value = '';
-$('izinShodaqoh').value = '';
-$('izinCara').value = '';
+  if (button) button.disabled = false;
+  msg('izinMessage', r.message + ' ' + r.nama, true);
+  resetIzinFields(true);
+  $('izinReason').value = '';
+  $('izinShodaqoh').value = '';
+  $('izinCara').value = '';
+  resetIzinScheduleOptions();
 }).withFailureHandler(e => {
+  if (button) button.disabled = false;
   msg('izinMessage', e.message || 'Gagal menyimpan perizinan.', false);
   const text = String(e.message || '').toLowerCase();
-  if (text.includes('sesi izin') || text.includes('pin terlebih dahulu') || text.includes('sesi tidak valid')) {
+  if (izinSubmissionSource === 'mandiri' && (text.includes('sesi izin') || text.includes('pin terlebih dahulu') || text.includes('sesi tidak valid'))) {
     izinUnlockedSession = '';
     checkIzinAccess();
+  } else if (izinSubmissionSource === 'petugas' && (text.includes('sesi') || text.includes('login'))) {
+    checkPermissionStaffAccess();
   }
 }).submitPermission(p);
 }
@@ -2647,11 +2744,11 @@ const izinTabBtn = document.querySelector('#mainTabs button[data-bs-target="#tab
 if (izinTabBtn) {
 izinTabBtn.addEventListener('click', () => {
   izinAccessType = INITIAL_PAGE === 'izin' ? 'link' : 'menu';
-  checkIzinAccess();
+  if (izinSubmissionSource === 'petugas') checkPermissionStaffAccess(); else checkIzinAccess(); // UPDATE
 });
 }
-window.addEventListener('focus', () => checkIzinAccess());
-document.addEventListener('shown.bs.tab', event => { if (event.target && event.target.getAttribute('data-bs-target') === '#tabIzin') checkIzinAccess(); });
+window.addEventListener('focus', () => { if (izinSubmissionSource === 'petugas') checkPermissionStaffAccess(); else checkIzinAccess(); }); // UPDATE
+document.addEventListener('shown.bs.tab', event => { if (event.target && event.target.getAttribute('data-bs-target') === '#tabIzin') { if (izinSubmissionSource === 'petugas') checkPermissionStaffAccess(); else checkIzinAccess(); } });
 document.addEventListener('shown.bs.tab', event => { if (event.target && event.target.getAttribute('data-bs-target') === '#tabGrafik') loadGraphPage(); });
 document.addEventListener('shown.bs.tab', event => {
   const target = event.target && event.target.getAttribute('data-bs-target');
