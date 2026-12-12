@@ -1409,7 +1409,10 @@ function loadIzinScheduleOptions() {
     select.innerHTML = '<option value="">Pilih jadwal resmi</option>';
     schedules.forEach(item => {
       const label = `${item.tanggal}${item.waktuMulai ? ' • ' + item.waktuMulai : ''}${item.waktuSelesai ? '–' + item.waktuSelesai : ''} • ${item.namaAcara}${item.tempat ? ' • ' + item.tempat : ''}`;
-      select.add(new Option(label, item.id));
+      const option = new Option(label, item.id);
+      option.dataset.tanggal = item.tanggal || '';
+      option.dataset.namaAcara = item.namaAcara || name;
+      select.add(option);
     });
     select.disabled = schedules.length === 0;
     if (hint) { hint.textContent = result?.message || (schedules.length ? 'Pilih jadwal resmi.' : 'Belum ada jadwal yang cocok.'); hint.classList.remove('hidden'); }
@@ -1502,11 +1505,20 @@ gas.run.withSuccessHandler(r => {
   }
   const submittedStatus = p.status === 'Sakit' ? 'Sakit' : 'Izin';
   const submittedName = r.nama || $('izinName')?.value || '';
-  const successText = submittedStatus === 'Sakit'
-    ? `Pengajuan sakit${submittedName ? ' atas nama ' + submittedName : ''} berhasil dicatat.`
-    : `Pengajuan izin${submittedName ? ' atas nama ' + submittedName : ''} berhasil dicatat.`;
+  const selectedSchedule = $('izinScheduleId')?.selectedOptions?.[0];
+  const submittedEvent = selectedSchedule?.dataset?.namaAcara || p.namaAcara || '';
+  const submittedDate = selectedSchedule?.dataset?.tanggal || '';
+  const successText = `Pengajuan ${submittedStatus.toLowerCase()}${submittedName ? ' atas nama ' + submittedName : ''}${submittedEvent ? ' untuk kegiatan ' + submittedEvent : ''}${submittedDate ? ' pada ' + submittedDate : ''} berhasil dicatat.`;
   const successMessage = $('izinSuccessMessage');
   if (successMessage) successMessage.textContent = successText;
+  const successBlessing = $('izinSuccessBlessing');
+  if (successBlessing) successBlessing.textContent = submittedStatus === 'Sakit'
+    ? 'Semoga lekas sembuh. Allah bersama Anda.'
+    : 'Semoga segala urusannya dimudahkan Allah.';
+  const successIcon = $('izinSuccessIcon');
+  if (successIcon) successIcon.className = submittedStatus === 'Sakit'
+    ? 'bi bi-heart-pulse-fill'
+    : 'bi bi-check2-all';
   const inlineMessage = $('izinMessage');
   if (inlineMessage) { inlineMessage.textContent = ''; inlineMessage.className = 'status-message'; }
   resetIzinFields(true);
