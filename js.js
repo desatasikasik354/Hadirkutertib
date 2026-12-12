@@ -43,7 +43,8 @@ const PAGE_PARAM = new URLSearchParams(window.location.search).get('page'), IS_D
 const KEY = { TOKEN: 'hadirkutertib_staff_token', LAST: 'hadirkutertib_staff_last_active', ROLE: 'hadirkutertib_staff_role', USER: 'hadirkutertib_staff_user', DISPLAY: 'hadirkutertib_staff_display_name', SCOPE: 'hadirkutertib_staff_scope' };
 let pendingAttendanceSchedule = null, previousAttendanceRoute = 'beranda', staffAccessModalOpen = false;
 let jamaahData = [], tamuData = [], selectedStaff = null, selectedPermission = null, scannerWindowRef = null, events = null, eventContext = null, sessionTimer = null, isProcessingScan = false;
-let bulkEligibleIds = new Set(), bulkAttendanceStatuses = {}, selectedBulkIds = new Set(), isSavingBulkAttendance = false;
+let bulkEligibleIds = new Set(), bulkAttendanceStatuses = {}, bulkEligibilityReasons = {}, selectedBulkIds = new Set(), isSavingBulkAttendance = false;
+let bulkEligibilityLoading = false, bulkEligibilityRequestId = 0, eventSelectionRequestId = 0;
 let izinUnlockedSession = '';
 let makeupSelectedIds = new Set(), makeupEventContext = null;
 let exportCurrentHeaders = [];
@@ -536,9 +537,10 @@ function reviewSdcRequest(requestId, decision) {
 
 function loadEvents() { gas.run.withSuccessHandler(x => { events = x; updateEventKinds(); updateMakeupEventKinds(); updateIzinKinds(); updateDashEvents(); updateGraphEvents(); updatePersonalRecapFilterOptions(); initPermissionRecapFilters(); if ($('tabGrafik')?.classList.contains('active')) loadGraphPage(); }).withFailureHandler(e => msg('pinMessage', e.message, false)).getEventOptions(); }
 
-function updateEventKinds() { if (!events) return; const level = $('eventLevel').value, wrap = $('eventKindWrap'), kind = $('eventKind'), name = $('eventName'); wrap.classList.toggle('hidden', level !== 'Desa'); kind.innerHTML = '<option value="">Pilih jenis kegiatan</option>'; name.innerHTML = '<option value="">Pilih nama acara</option>'; if (level === 'Kelompok') { Object.keys(events.kelompok.reduce((a, x) => (a[x] = 1, a), {})).forEach(x => name.add(new Option(x, x))); } else if (level === 'Desa') { events.desa.forEach(x => kind.add(new Option(x, x))); } eventContext = null; $('eventHint').textContent=''; $('attendanceSessionWrap')?.remove(); populateBulkFilters(); renderBulkParticipantList(); renderLock(); }
-function updateEventNames() { if (!events) return; const k = $('eventKind').value, n = $('eventName'); n.innerHTML = '<option value="">Pilih nama acara</option>'; Object.keys((events.desaAcara || {})[k] || {}).forEach(x => n.add(new Option(x, x))); eventContext = null; $('eventHint').textContent=''; $('attendanceSessionWrap')?.remove(); populateBulkFilters(); renderBulkParticipantList(); }
+function updateEventKinds() { eventSelectionRequestId++; if (!events) return; const level = $('eventLevel').value, wrap = $('eventKindWrap'), kind = $('eventKind'), name = $('eventName'); wrap.classList.toggle('hidden', level !== 'Desa'); kind.innerHTML = '<option value="">Pilih jenis kegiatan</option>'; name.innerHTML = '<option value="">Pilih nama acara</option>'; if (level === 'Kelompok') { Object.keys(events.kelompok.reduce((a, x) => (a[x] = 1, a), {})).forEach(x => name.add(new Option(x, x))); } else if (level === 'Desa') { events.desa.forEach(x => kind.add(new Option(x, x))); } eventContext = null; $('eventHint').textContent=''; $('attendanceSessionWrap')?.remove(); populateBulkFilters(); renderBulkParticipantList(); renderLock(); }
+function updateEventNames() { eventSelectionRequestId++; if (!events) return; const k = $('eventKind').value, n = $('eventName'); n.innerHTML = '<option value="">Pilih nama acara</option>'; Object.keys((events.desaAcara || {})[k] || {}).forEach(x => n.add(new Option(x, x))); eventContext = null; $('eventHint').textContent=''; $('attendanceSessionWrap')?.remove(); populateBulkFilters(); renderBulkParticipantList(); }
 function renderEventSelection() {
+ const selectionRequestId = ++eventSelectionRequestId;
  const level = $('eventLevel').value, kind = level === 'Kelompok' ? 'Pengajian' : $('eventKind').value, name = $('eventName').value;
  if (!level || !name) { eventContext = null; $('eventHint').textContent = ''; const old=$('attendanceSessionWrap'); if(old) old.remove(); syncPinPromptUI(); refreshBulkAttendanceData(); return; }
  const selectedSession = Number($('attendanceSessionSelect')?.value || 1);
@@ -549,6 +551,7 @@ function renderEventSelection() {
  const select=$('attendanceSessionSelect');
  if(token() && !expired()){
    gas.run.withSuccessHandler(result=>{
+     if (selectionRequestId !== eventSelectionRequestId || !eventContext || eventContext.tingkatKegiatan !== level || eventContext.jenisKegiatan !== kind || eventContext.namaAcara !== name) return;
      const current=Number(select.value||selectedSession||1); select.innerHTML='';
      (result.sessions||[]).forEach(item=>select.add(new Option(item.label,String(item.sesiKe))));
      if(!result.sessions?.length) select.add(new Option('Sesi belum dijadwalkan','1'));
@@ -558,7 +561,7 @@ function renderEventSelection() {
      select.disabled=!(result.sessions||[]).length;
      if(!result.hasSchedule) $('eventHint').textContent='Jadwal acara hari ini belum tersedia. Absensi tidak dapat disimpan sebelum jadwal dibuat.';
      refreshBulkAttendanceData();
-   }).withFailureHandler(e=>{ select.innerHTML='<option value="1">Sesi 1</option>'; $('eventHint').textContent=e.message||'Gagal memuat sesi jadwal.'; }).getAttendanceSessionOptions({token:token(),tingkatKegiatan:level,jenisKegiatan:kind,namaAcara:name});
+   }).withFailureHandler(e=>{ if (selectionRequestId !== eventSelectionRequestId) return; select.innerHTML='<option value="1">Sesi 1</option>'; $('eventHint').textContent=e.message||'Gagal memuat sesi jadwal.'; }).getAttendanceSessionOptions({token:token(),tingkatKegiatan:level,jenisKegiatan:kind,namaAcara:name});
  }
  renderLock();
 }
@@ -714,31 +717,48 @@ if (singleBox) singleBox.classList.toggle('hidden', isJamaah);
 
 function refreshBulkAttendanceData() {
 if (!$('participantType') || $('participantType').value !== 'jamaah') return;
+// Invalidasi permintaan sebelumnya agar hasil acara lama tidak menimpa pilihan terbaru.
+const requestId = ++bulkEligibilityRequestId;
 if (!eventContext || expired()) {
+  bulkEligibilityLoading = false;
   bulkEligibleIds = new Set();
-  populateBulkFilters();
+  bulkEligibilityReasons = {};
   bulkAttendanceStatuses = {};
   selectedBulkIds.clear();
+  populateBulkFilters();
   renderBulkParticipantList();
   return;
 }
+const requestedContext = { ...eventContext };
+bulkEligibilityLoading = true;
 bulkEligibleIds = new Set();
 bulkAttendanceStatuses = {};
+bulkEligibilityReasons = {};
 selectedBulkIds.clear();
 renderBulkParticipantList();
 gas.run.withSuccessHandler(data => {
+  if (requestId !== bulkEligibilityRequestId || !eventContext ||
+      requestedContext.tingkatKegiatan !== eventContext.tingkatKegiatan ||
+      requestedContext.jenisKegiatan !== eventContext.jenisKegiatan ||
+      requestedContext.namaAcara !== eventContext.namaAcara ||
+      Number(requestedContext.sesiKe || 1) !== Number(eventContext.sesiKe || 1)) return;
   bulkEligibleIds = new Set((data && data.eligibleIds) || []);
   bulkAttendanceStatuses = (data && data.statuses) || {};
+  bulkEligibilityReasons = (data && data.eligibilityReasons) || {};
+  bulkEligibilityLoading = false;
   selectedBulkIds.clear();
   populateBulkFilters();
   renderBulkParticipantList();
 }).withFailureHandler(error => {
+  if (requestId !== bulkEligibilityRequestId) return;
+  bulkEligibilityLoading = false;
   bulkEligibleIds = new Set();
   bulkAttendanceStatuses = {};
+  bulkEligibilityReasons = {};
   selectedBulkIds.clear();
   renderBulkParticipantList();
   msg('staffMessage', error.message || 'Gagal memuat status kehadiran jamaah.', false);
-}).getManualAttendanceData({ token: token(), ...eventContext });
+}).getManualAttendanceData({ token: token(), ...requestedContext });
 }
 
 function populateBulkFilters() {
@@ -797,8 +817,9 @@ if (!query && !group && !level) {
   // Tampilan awal tetap dibatasi agar tidak merender seluruh master sekaligus.
   masterMatches.splice(100);
 }
-if (hint) hint.textContent = query.length >= 2 ? masterMatches.length + ' nama/ID ditemukan.' :
-  'Cari dari master Jamaah Tetap. Hanya Jamaah yang memenuhi kelayakan acara dan sesi aktif yang dapat dipilih.';
+if (hint) hint.textContent = bulkEligibilityLoading ? 'Sedang memeriksa kelayakan jamaah untuk acara dan sesi yang dipilih…' :
+  (query.length >= 2 ? masterMatches.length + ' nama/ID ditemukan.' :
+  'Cari dari master Jamaah Tetap. Hanya Jamaah yang memenuhi kelayakan acara dan sesi aktif yang dapat dipilih.');
 if (!masterMatches.length) {
   list.innerHTML = '<div class="small text-muted p-3">Tidak ada Jamaah yang cocok dengan pencarian atau filter.</div>';
   updateBulkCounts(jamaahData.filter(person => bulkEligibleIds.has(person.id)));
@@ -808,7 +829,7 @@ masterMatches.forEach(person => {
   const status = String(bulkAttendanceStatuses[person.id] || '');
   const isEligible = bulkEligibleIds.has(person.id);
   const hasEvent = !!eventContext;
-  const canSelect = hasEvent && !expired() && isEligible && !status && !isSavingBulkAttendance;
+  const canSelect = hasEvent && !expired() && !bulkEligibilityLoading && isEligible && !status && !isSavingBulkAttendance;
   const row = document.createElement('label');
   row.className = 'd-flex align-items-center gap-2 p-2 border-bottom mb-0';
   row.style.cursor = canSelect ? 'pointer' : 'default';
@@ -839,9 +860,13 @@ masterMatches.forEach(person => {
   } else if (!hasEvent || expired()) {
     badge.className = 'badge text-bg-secondary';
     badge.textContent = 'Pilih acara / buka akses';
+  } else if (bulkEligibilityLoading) {
+    badge.className = 'badge text-bg-info';
+    badge.textContent = 'Memuat kelayakan…';
   } else if (!isEligible) {
     badge.className = 'badge text-bg-secondary';
-    badge.textContent = 'Tidak memenuhi kriteria';
+    badge.textContent = bulkEligibilityReasons[person.id] || 'Tidak memenuhi kriteria';
+    badge.title = badge.textContent;
   } else {
     badge.className = 'badge text-bg-success';
     badge.textContent = 'Memenuhi syarat';
@@ -2086,9 +2111,20 @@ function downloadCustomRecap() {
 }
 
 /* --- KALENDER AMRIN JAMI': PUBLIK BACA, PIN UNTUK MUTASI --- */
+function selectAmrinRegion(region) {
+  const select = $('amrinRegionSelect');
+  if (!select || ![...select.options].some(option => option.value === region)) return;
+  select.value = region;
+  onAmrinRegionChange();
+}
 function onAmrinRegionChange() {
   const region = $('amrinRegionSelect').value;
   amrinUnlockedRegion = region;
+  document.querySelectorAll('.amrin-region-chip').forEach(button => {
+    const active = button.dataset.region === region;
+    button.classList.toggle('active', active);
+    button.setAttribute('aria-pressed', active ? 'true' : 'false');
+  });
   $('amrinCalendarCard').classList.toggle('hidden', !region);
   if (!region) return;
   $('amrinActiveRegionTitle').textContent = 'Jadwal: ' + region;
@@ -2100,21 +2136,28 @@ function fetchAndRenderCalendar() {
   gas.run.withSuccessHandler(data => { amrinEventsData = data || []; renderCalendar(); })
     .withFailureHandler(e => showToast('Jadwal gagal dimuat', e.message || 'Periksa koneksi lalu coba kembali.', 'danger')).getJadwalAmrin(amrinUnlockedRegion);
 }
-function changeMonth(offset) { currentCalDate.setMonth(currentCalDate.getMonth() + offset); renderCalendar(); }
+function changeMonth(offset) { currentCalDate.setDate(1); currentCalDate.setMonth(currentCalDate.getMonth() + offset); renderCalendar(); }
 function renderCalendar() {
   const year=currentCalDate.getFullYear(), month=currentCalDate.getMonth();
   const firstDay=new Date(year,month,1).getDay(), daysInMonth=new Date(year,month+1,0).getDate();
   const monthNames=['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
   $('calendarMonthYear').textContent=monthNames[month]+' '+year;
   const body=$('calendarDays'); body.innerHTML='';
-  for(let i=0;i<firstDay;i++){const d=document.createElement('div');d.className='calendar-day bg-light border-0';body.appendChild(d);}
-  for(let day=1;day<=daysInMonth;day++){
+  const today = getTodayJakartaDate();
+  // Selalu render enam baris (42 kotak) agar kalender tampil penuh dan stabil.
+  for(let slot=0;slot<42;slot++){
+    const day=slot-firstDay+1;
+    const cell=document.createElement('div');
+    if(day<1 || day>daysInMonth){cell.className='calendar-day calendar-day-empty';cell.setAttribute('aria-hidden','true');body.appendChild(cell);continue;}
     const dateStr=`${year}-${String(month+1).padStart(2,'0')}-${String(day).padStart(2,'0')}`;
-    const cell=document.createElement('div');cell.className='calendar-day';
+    cell.className='calendar-day'+(dateStr===today?' calendar-day-today':'');
     const num=document.createElement('div');num.className='day-num';num.textContent=day;cell.appendChild(num);
     const dayEvents=amrinEventsData.filter(e=>e.tanggal===dateStr);
-    dayEvents.forEach(ev=>{const badge=document.createElement('span');badge.className='calendar-event-badge';badge.textContent=ev.namaAcara;cell.appendChild(badge);});
-    cell.addEventListener('click',()=>openAmrinModal(dateStr,dayEvents));body.appendChild(cell);
+    dayEvents.forEach(ev=>{const badge=document.createElement('span');badge.className='calendar-event-badge';badge.textContent=(ev.waktuMulai?ev.waktuMulai+' ':'')+ev.namaAcara;cell.appendChild(badge);});
+    cell.setAttribute('role','button');cell.setAttribute('tabindex','0');cell.setAttribute('aria-label',dateStr+', '+dayEvents.length+' agenda');
+    cell.addEventListener('click',()=>openAmrinModal(dateStr,dayEvents));
+    cell.addEventListener('keydown',event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();openAmrinModal(dateStr,dayEvents);}});
+    body.appendChild(cell);
   }
 }
 function openAmrinModal(dateStr, dayEvents) {
@@ -2249,6 +2292,96 @@ function saveAmrinSchedule(){
   const id=$('amrinModalScheduleId').value;
   if(id) runner.updateJadwalAmrin({...p,id}); else runner.saveJadwalAmrin(p);
 }
+// --- JADWAL OTOMATIS: template server-side + preview sebelum simpan ---
+let amrinAutoPreview = [];
+let amrinAutoTemplates = [];
+const AMRIN_WEEKDAY_NAMES = ['Minggu','Senin','Selasa','Rabu','Kamis','Jumat','Sabtu'];
+function openAmrinAutoModal() {
+  if (!amrinUnlockedRegion) return;
+  if (!events) { showToast('Data acara belum siap','Tunggu sampai pilihan acara selesai dimuat.','warning'); return; }
+  const today = getTodayJakartaDate();
+  $('autoStartDate').value = today;
+  const end = new Date(today+'T12:00:00'); end.setDate(end.getDate()+30);
+  $('autoEndDate').value = `${end.getFullYear()}-${String(end.getMonth()+1).padStart(2,'0')}-${String(end.getDate()).padStart(2,'0')}`;
+  document.querySelectorAll('.auto-weekday').forEach(x=>x.checked=false);
+  const defaultDay = amrinUnlockedRegion === 'Desa Indihiang' ? 0 : 1;
+  const defaultCheck = document.querySelector('.auto-weekday[value="'+defaultDay+'"]'); if(defaultCheck) defaultCheck.checked=true;
+  $('autoSaveTemplate').checked=false; $('autoTemplateName').value='';$('autoTemplateNameWrap').classList.add('hidden'); $('autoTemplateSelect').innerHTML='<option value="">Buat pola baru</option>'; 
+  $('autoStartTime').value='';$('autoEndTime').value='';$('autoMateri').value='';$('autoPlace').value='';$('autoNote').value='';
+  $('autoPreviewList').innerHTML='';$('autoPreviewSummary').textContent='Belum ada preview.';$('autoGenerateButton').disabled=true;amrinAutoPreview=[];
+  updateAmrinAutoEventFields();
+  gas.run.withSuccessHandler(list=>{
+    amrinAutoTemplates=Array.isArray(list)?list:[];
+    $('autoTemplateSelect').innerHTML='<option value="">Buat pola baru</option>'+amrinAutoTemplates.map(t=>`<option value="${esc(t.id)}">${esc(t.namaTemplate)}${t.namaAcara?' — '+esc(t.namaAcara):''}</option>`).join('');
+  }).withFailureHandler(e=>showToast('Template belum dapat dimuat',e.message||'Silakan lanjutkan dengan pola baru.','warning')).getAmrinScheduleTemplates(amrinUnlockedRegion);
+  bootstrap.Modal.getOrCreateInstance($('amrinAutoModal')).show();
+}
+function updateAmrinAutoEventFields() {
+  const village=amrinUnlockedRegion==='Desa Indihiang';
+  $('autoKindWrap').classList.toggle('hidden',!village);
+  $('autoKind').innerHTML='<option value="">Pilih jenis kegiatan</option>';
+  if(village)(events.desa||[]).forEach(v=>$('autoKind').add(new Option(v,v)));
+  populateAmrinAutoEvents();
+}
+function populateAmrinAutoEvents() {
+  const target=$('autoEvent');target.innerHTML='<option value="">Pilih nama acara</option>';
+  if(amrinUnlockedRegion==='Desa Indihiang'){
+    Object.keys((events.desaAcara||{})[$('autoKind').value]||{}).forEach(v=>target.add(new Option(v,v)));
+  } else (events.kelompok||[]).forEach(v=>target.add(new Option(v,v)));
+}
+function toggleAutoTemplateName() { $('autoTemplateNameWrap').classList.toggle('hidden',!$('autoSaveTemplate').checked); }
+function applyAmrinTemplate(id) {
+  const t=amrinAutoTemplates.find(x=>x.id===id); if(!t)return;
+  if(t.tingkatKegiatan==='Desa' && amrinUnlockedRegion!=='Desa Indihiang')return;
+  if(t.tingkatKegiatan==='Kelompok' && amrinUnlockedRegion==='Desa Indihiang')return;
+  if(t.tingkatKegiatan==='Desa'){$('autoKind').value=t.jenisKegiatan;populateAmrinAutoEvents();}
+  $('autoEvent').value=t.namaAcara||'';$('autoStartTime').value=t.waktuMulai||'';$('autoEndTime').value=t.waktuSelesai||'';$('autoMateri').value=t.materi||'';$('autoPlace').value=t.tempat||'';$('autoNote').value=t.keterangan||'';
+  const selected=String(t.hariMinggu||'').split(',').map(x=>x.trim());document.querySelectorAll('.auto-weekday').forEach(x=>x.checked=selected.includes(x.value));
+  $('autoSaveTemplate').checked=false;amrinAutoPreview=[];$('autoPreviewList').innerHTML='';$('autoPreviewSummary').textContent='Template dimuat. Tekan Preview Jadwal.';$('autoGenerateButton').disabled=true;
+}
+function buildAmrinAutoPreview() {
+  const start=$('autoStartDate').value,end=$('autoEndDate').value;
+  const days=[...document.querySelectorAll('.auto-weekday:checked')].map(x=>Number(x.value));
+  const level=amrinUnlockedRegion==='Desa Indihiang'?'Desa':'Kelompok';
+  const kind=level==='Desa' ? $('autoKind').value : 'Pengajian';
+  const name=$('autoEvent').value, startTime=$('autoStartTime').value, endTime=$('autoEndTime').value;
+  if(!start||!end||end<start)throw new Error('Periode tanggal tidak valid.');
+  if(days.length===0)throw new Error('Pilih minimal satu hari kegiatan.');
+  if(!name)throw new Error('Pilih nama acara.');
+  if(level==='Desa'&&!kind)throw new Error('Pilih jenis kegiatan Desa.');
+  if(startTime&&endTime&&endTime<=startTime)throw new Error('Waktu selesai harus setelah waktu mulai.');
+  const a=new Date(start+'T12:00:00'),b=new Date(end+'T12:00:00');
+  if((b-a)/86400000>366)throw new Error('Periode maksimal satu tahun.');
+  const rows=[];
+  for(const d=new Date(a);d<=b;d.setDate(d.getDate()+1)){
+    if(!days.includes(d.getDay()))continue;
+    const date=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+    rows.push({tanggal:date,tingkatKegiatan:level,jenisKegiatan:kind,namaAcara:name,waktuMulai:startTime,waktuSelesai:endTime,materi:$('autoMateri').value.trim(),tempat:$('autoPlace').value.trim(),keterangan:$('autoNote').value.trim()});
+  }
+  if(!rows.length)throw new Error('Tidak ada tanggal yang cocok dengan hari pilihan.');
+  if(rows.length>180)throw new Error('Maksimal 180 jadwal dalam satu kali generate. Perpendek periode atau kurangi hari.');
+  return rows;
+}
+function previewAmrinAutoSchedule() {
+  try {
+    amrinAutoPreview=buildAmrinAutoPreview();
+    $('autoPreviewSummary').textContent=amrinAutoPreview.length+' jadwal akan dibuat untuk '+amrinUnlockedRegion+'.';
+    $('autoPreviewList').innerHTML='<div class="table-responsive"><table class="table table-sm table-bordered mb-0"><thead><tr><th>Tanggal</th><th>Hari</th><th>Acara</th><th>Waktu</th></tr></thead><tbody>'+amrinAutoPreview.map(x=>{const d=new Date(x.tanggal+'T12:00:00');return `<tr><td>${esc(x.tanggal)}</td><td>${AMRIN_WEEKDAY_NAMES[d.getDay()]}</td><td>${esc(x.namaAcara)}</td><td>${esc(x.waktuMulai||'-')}${x.waktuSelesai?' – '+esc(x.waktuSelesai):''}</td></tr>`;}).join('')+'</tbody></table></div>';
+    $('autoGenerateButton').disabled=false;
+  } catch(e) { amrinAutoPreview=[];$('autoGenerateButton').disabled=true;showToast('Preview belum dapat dibuat',e.message,'warning'); }
+}
+function saveAmrinAutoSchedule() {
+  if(!amrinAutoPreview.length){previewAmrinAutoSchedule();if(!amrinAutoPreview.length)return;}
+  const pin=getAmrinPin();if(!pin)return;
+  const payload={pin,wilayah:amrinUnlockedRegion,jadwal:amrinAutoPreview,hariMinggu:[...document.querySelectorAll('.auto-weekday:checked')].map(x=>Number(x.value)),simpanTemplate:$('autoSaveTemplate').checked,namaTemplate:$('autoTemplateName').value.trim()};
+  if(payload.simpanTemplate && !payload.namaTemplate){showToast('Nama template belum diisi','Masukkan nama untuk menyimpan pola jadwal.','warning');return;}
+  $('autoGenerateButton').disabled=true;
+  gas.run.withSuccessHandler(result=>{
+    showToast('Jadwal otomatis tersimpan',result.message||`${result.inserted||0} jadwal ditambahkan.`, 'success',5000,true);
+    bootstrap.Modal.getOrCreateInstance($('amrinAutoModal')).hide();fetchAndRenderCalendar();
+  }).withFailureHandler(e=>{ $('autoGenerateButton').disabled=false;showToast('Generate jadwal gagal',e.message||'Jadwal belum berhasil disimpan.','danger'); }).saveJadwalAmrinRecurring(payload);
+}
+
 function editAmrinSchedule(id){
   toggleAmrinBatchMode(false);
   const e=amrinEventsData.find(x=>x.id===id);if(!e)return;
