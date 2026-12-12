@@ -1423,6 +1423,9 @@ function setIzinSubmissionSource(source) { // UPDATE
     : 'Admin/Petugas mengajukan izin/sakit atas nama jamaah menggunakan sesi login petugas.';
   const lockBox = $('izinLockBox');
   if (lockBox) lockBox.classList.add('hidden');
+  // Tombol login hanya relevan pada mode Petugas; jangan tampilkan di formulir Mandiri.
+  const staffLoginButton = $('izinStaffLoginButton');
+  if (staffLoginButton) staffLoginButton.classList.toggle('hidden', mandiri);
   if (mandiri) checkIzinAccess();
   else checkPermissionStaffAccess();
 }
@@ -1447,6 +1450,7 @@ function checkPermissionStaffAccess() { // UPDATE
     }
   }).withFailureHandler(error => {
     if (content) content.classList.add('hidden');
+    const btn = $('izinStaffLoginButton'); if (btn) btn.classList.remove('hidden');
     msg('izinMessage', error.message || 'Sesi petugas tidak dapat diverifikasi.', false);
   }).checkPermissionStaffSession(token());
 }
