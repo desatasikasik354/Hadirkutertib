@@ -1495,11 +1495,27 @@ const button = document.querySelector('#izinFormContent button[onclick="submitPe
 if (button) button.disabled = true;
 gas.run.withSuccessHandler(r => {
   if (button) button.disabled = false;
-  msg('izinMessage', r.message + ' ' + r.nama, true);
+  // Hanya tampilkan modal jika backend mengembalikan konfirmasi sukses secara eksplisit.
+  if (!r || r.success !== true) {
+    msg('izinMessage', (r && r.message) || 'Pengajuan belum dapat dikonfirmasi tersimpan. Silakan periksa kembali.', false);
+    return;
+  }
+  const submittedStatus = p.status === 'Sakit' ? 'Sakit' : 'Izin';
+  const submittedName = r.nama || $('izinName')?.value || '';
+  const successText = submittedStatus === 'Sakit'
+    ? `Pengajuan sakit${submittedName ? ' atas nama ' + submittedName : ''} berhasil dicatat.`
+    : `Pengajuan izin${submittedName ? ' atas nama ' + submittedName : ''} berhasil dicatat.`;
+  const successMessage = $('izinSuccessMessage');
+  if (successMessage) successMessage.textContent = successText;
+  const inlineMessage = $('izinMessage');
+  if (inlineMessage) { inlineMessage.textContent = ''; inlineMessage.className = 'status-message'; }
   resetIzinFields(true);
   $('izinReason').value = '';
   $('izinShodaqoh').value = '';
   $('izinCara').value = '';
+  const modalElement = $('izinSuccessModal');
+  if (modalElement && window.bootstrap) bootstrap.Modal.getOrCreateInstance(modalElement).show();
+  else msg('izinMessage', successText, true);
 }).withFailureHandler(e => {
   if (button) button.disabled = false;
   msg('izinMessage', e.message || 'Gagal menyimpan perizinan.', false);

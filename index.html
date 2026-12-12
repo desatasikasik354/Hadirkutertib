@@ -26,35 +26,10 @@
   margin-right: 0.5rem;
   vertical-align: middle;
 }
-
-/* Modal konfirmasi pengajuan Izin/Sakit: fokus tengah dengan latar blur */
-.permission-success-backdrop{position:fixed;inset:0;z-index:20000;display:none;align-items:center;justify-content:center;padding:20px;background:rgba(10,35,27,.38);backdrop-filter:blur(7px);-webkit-backdrop-filter:blur(7px)}
-.permission-success-backdrop.show{display:flex;animation:permissionFadeIn .18s ease-out}
-.permission-success-dialog{position:relative;width:min(100%,520px);padding:34px 28px 26px;background:#fff;border:1px solid rgba(16,120,75,.12);border-radius:22px;box-shadow:0 24px 70px rgba(0,0,0,.2);text-align:center;animation:permissionPopIn .22s ease-out}
-.permission-success-icon{width:76px;height:76px;margin:0 auto 16px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:#dcfce7;color:#15803d;font-size:38px}
-.permission-success-dialog h3{margin:0 0 10px;color:#166534;font-size:1.45rem;font-weight:800}
-.permission-success-message{margin:0 0 14px;color:#26352d;font-weight:650}
-.permission-success-note{margin:0 0 24px;color:#64748b;font-style:italic}
-.permission-success-dialog .btn{min-width:150px;border-radius:10px;font-weight:700}
-@keyframes permissionFadeIn{from{opacity:0}to{opacity:1}}
-@keyframes permissionPopIn{from{opacity:0;transform:translateY(8px) scale(.97)}to{opacity:1;transform:translateY(0) scale(1)}}
-@media(prefers-reduced-motion:reduce){.permission-success-backdrop.show,.permission-success-dialog{animation:none}}
-
 </style>
 
 </head>
 <body>
-
-<div class="permission-success-backdrop" id="permissionSuccessModal" aria-hidden="true">
- <section class="permission-success-dialog" role="dialog" aria-modal="true" aria-labelledby="permissionSuccessTitle">
-  <div class="permission-success-icon"><i class="bi bi-check2-all" aria-hidden="true"></i></div>
-  <h3 id="permissionSuccessTitle">Pengajuan Berhasil</h3>
-  <p class="permission-success-message" id="permissionSuccessMessage">Pengajuan berhasil dicatat.</p>
-  <p class="permission-success-note" id="permissionSuccessNote"></p>
-  <button type="button" class="btn btn-main" onclick="closePermissionSuccessModal()">TUTUP</button>
- </section>
-</div>
-
 <div class="hk-access-backdrop" id="staffAccessModal" aria-hidden="true">
  <section class="hk-access-dialog" role="dialog" aria-modal="true" aria-labelledby="pinLockTitle">
   <button type="button" class="hk-access-close" aria-label="Tutup" onclick="cancelStaffAccess()"><i class="bi bi-x-lg"></i></button>
@@ -578,10 +553,34 @@ border-radius: 0 0 8px 8px;
 </select>
 <div class="small text-muted mt-2">Transfer BSI: 7115091179 a.n. SUGIYANTORO</div>
 <button class="btn btn-main w-100 mt-4" onclick="submitPermission()">KLIK IZIN</button>
-<div id="izinMessage" class="status-message"></div>
+<div id="izinMessage" class="status-message" role="status" aria-live="polite"></div>
 </div>
 </div>
 </section>
+
+<style>
+body:has(#izinSuccessModal.show) .modal-backdrop.show {
+  opacity: .48;
+  -webkit-backdrop-filter: blur(5px);
+  backdrop-filter: blur(5px);
+}
+</style>
+
+<!-- Modal konfirmasi keberhasilan pengajuan Izin/Sakit -->
+<div class="modal fade" id="izinSuccessModal" tabindex="-1" aria-labelledby="izinSuccessTitle" aria-hidden="true">
+ <div class="modal-dialog modal-dialog-centered modal-sm">
+  <div class="modal-content border-0 shadow-lg rounded-4 text-center">
+   <div class="modal-body p-4">
+    <div class="mx-auto mb-3 d-flex align-items-center justify-content-center rounded-circle bg-success-subtle text-success" style="width:76px;height:76px;font-size:2.5rem;">
+     <i class="bi bi-check-circle-fill" aria-hidden="true"></i>
+    </div>
+    <h5 class="fw-bold text-success mb-2" id="izinSuccessTitle">Pengajuan Berhasil</h5>
+    <p class="text-muted mb-4" id="izinSuccessMessage">Pengajuan perizinan berhasil disimpan.</p>
+    <button type="button" class="btn btn-main w-100" data-bs-dismiss="modal">Tutup</button>
+   </div>
+  </div>
+ </div>
+</div>
 
 <!-- TAB JADWAL AMRIN JAMI' (Spesifikasi 4: Menu Baru) -->
 <section class="tab-pane fade" id="tabJadwal">
