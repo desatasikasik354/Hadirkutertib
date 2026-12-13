@@ -277,7 +277,7 @@
 <section class="tab-pane fade" id="tabMakeup">
   <div class="app-card">
     <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
-      <div><h5 class="section-heading mb-1"><i class="bi bi-clock-history"></i> Absensi Susulan</h5><p class="small text-muted mb-0">Gunakan hanya jika peserta benar-benar hadir tetapi terlupa dicatat.</p></div>
+      <div><h5 class="section-heading mb-1"><i class="bi bi-clock-history"></i> Absensi Susulan</h5><p class="small text-muted mb-0">Gunakan untuk mencatat kehadiran yang belum masuk sistem, termasuk kegiatan terdahulu. Status Sesi 1 dan Sesi 2 ditampilkan terpisah.</p></div>
       <span class="badge text-bg-warning">Memerlukan akses petugas</span>
     </div>
     <div id="makeupSessionLocked" class="alert alert-warning"><i class="bi bi-lock-fill"></i> Buka akses petugas terlebih dahulu melalui menu Absensi dan pilih kegiatan yang sesuai.
@@ -287,7 +287,7 @@
       <div class="alert alert-info small"><i class="bi bi-calendar-check"></i> Kegiatan aktif: <b id="makeupActiveEventLabel">Belum dipilih</b>. Pastikan acara dan tanggal sesuai sebelum menyimpan.</div>
       <div class="border rounded-3 p-3 mt-3" id="makeupAttendanceBox">
   <h6 class="fw-bold"><i class="bi bi-clock-history"></i> Absensi Susulan</h6>
-  <p class="small text-muted mb-2">Pilih konteks kegiatan secara mandiri seperti pada form Absensi.</p>
+  <p class="small text-muted mb-2">Pilih konteks kegiatan dan tanggal kegiatan. Status tiap sesi akan dicocokkan dengan jadwal yang dipilih.</p>
   <label class="form-label fw-semibold"><i class="bi bi-diagram-3 form-label-icon-mark" aria-hidden="true"></i> Tingkat Kegiatan</label>
   <select id="makeupEventLevel" class="form-select mb-2" onchange="updateMakeupEventKinds()"><option value="">Pilih tingkat kegiatan</option><option>Kelompok</option><option>Desa</option></select>
   <div id="makeupEventKindWrap" class="hidden">
@@ -319,7 +319,7 @@
   <div class="row g-2">
     <div class="col-6">
       <label class="form-label fw-semibold"><i class="bi bi-calendar-check form-label-icon-mark" aria-hidden="true"></i> Tanggal hadir sebenarnya</label>
-      <input type="date" id="makeupDate" class="form-control">
+      <input type="date" id="makeupDate" class="form-control" onchange="loadMakeupAttendanceStatuses()">
     </div>
     <div class="col-6">
       <label class="form-label fw-semibold"><i class="bi bi-clock form-label-icon-mark" aria-hidden="true"></i> Waktu hadir sebenarnya</label>
@@ -503,6 +503,7 @@ box-shadow: 0 4px 12px rgba(0,0,0,0.1);
 border-radius: 0 0 8px 8px;
 "
 ></div>
+</div>
 </div>
 
 <!-- Auto-fill Fields Jamaah -->

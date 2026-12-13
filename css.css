@@ -4185,3 +4185,16 @@ body.today-stats-modal-open{overflow:hidden}
 #amrinPinModal .modal-title{font-weight:700;font-size:1.05rem;}
 #amrinPinModal .modal-footer{border-top:1px solid var(--line-soft);}
 #amrinPinModal .form-control:focus{border-color:var(--hk-emerald-600);box-shadow:0 0 0 .2rem rgba(17,148,90,.14);}
+
+
+/* UPDATE: Status Absensi Susulan per sesi, konsisten dengan palet Absensi HADIRKUTERTIB. */
+.makeup-person-option{align-items:center;flex-wrap:wrap;gap:8px 10px}
+.makeup-person-main{flex:1 1 260px;min-width:150px}
+.makeup-session-statuses{display:flex;align-items:center;justify-content:flex-end;gap:5px;flex:0 1 auto;flex-wrap:wrap;margin-left:auto}
+.makeup-status-badge{display:inline-flex;align-items:center;justify-content:center;padding:4px 8px;border-radius:999px;border:1px solid #dce6df;background:#f5f8f5;color:#52645a;font-size:10px;font-weight:800;line-height:1.25;white-space:nowrap}
+.makeup-status-badge.status-present{background:#e6f5eb;border-color:#9bd5ad;color:#126b37}
+.makeup-status-badge.status-permission{background:#fff6df;border-color:#f1d28a;color:#8a5b08}
+.makeup-status-badge.status-sick{background:#eaf3ff;border-color:#b8d2f3;color:#245b96}
+.makeup-status-badge.status-absent{background:#fff0f0;border-color:#efb7b7;color:#a12626}
+.makeup-status-badge.status-other{background:#f1f3f2;border-color:#d5ddda;color:#53615b}
+@media(max-width:600px){.makeup-session-statuses{flex:1 1 100%;justify-content:flex-start;padding-left:26px}.makeup-person-main{flex-basis:calc(100% - 40px)}}
