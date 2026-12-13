@@ -776,6 +776,29 @@ body:has(#izinSuccessModal.show) .modal-backdrop.show {
 <label class="form-label fw-semibold form-label-icon"><i class="bi bi-calendar-event form-label-icon-mark" aria-hidden="true"></i> Nama Acara</label>
 <select id="amrinModalEvent" class="form-select mb-2"></select>
 <div class="row g-2"><div class="col-6"><label class="form-label fw-semibold form-label-icon"><i class="bi bi-clock form-label-icon-mark" aria-hidden="true"></i> Waktu Mulai</label><input id="amrinModalStart" type="time" class="form-control"></div><div class="col-6"><label class="form-label fw-semibold form-label-icon"><i class="bi bi-clock-history form-label-icon-mark" aria-hidden="true"></i> Waktu Selesai</label><input id="amrinModalEnd" type="time" class="form-control"></div></div>
+<!-- UPDATE: Pilihan sesi dikembalikan; backend lama tetap menerima mode single sebagai default. -->
+<div class="row g-2 mt-1">
+ <div class="col-md-6">
+  <label class="form-label fw-semibold" for="amrinModalSessionMode">Keterangan Sesi</label>
+  <select id="amrinModalSessionMode" class="form-select" onchange="handleAmrinSessionModeChange()">
+   <option value="single">Satu Sesi</option>
+   <option value="new">Buat Rangkaian — Sesi 1</option>
+   <option value="add">Tambahkan Sesi ke Rangkaian</option>
+  </select>
+ </div>
+ <div class="col-md-6 hidden" id="amrinModalSeriesWrap">
+  <label class="form-label fw-semibold" for="amrinModalSeriesSelect">Rangkaian Jadwal</label>
+  <select id="amrinModalSeriesSelect" class="form-select"><option value="">Pilih rangkaian</option></select>
+ </div>
+ <div class="col-md-6 hidden" id="amrinModalSessionNoWrap">
+  <label class="form-label fw-semibold" for="amrinModalSessionNo">Nomor Sesi</label>
+  <input id="amrinModalSessionNo" type="number" min="2" step="1" class="form-control" value="2">
+ </div>
+</div>
+<div class="form-text mb-2">Gunakan "Buat Rangkaian — Sesi 1" untuk sesi pertama, lalu pilih "Tambahkan Sesi ke Rangkaian" untuk sesi berikutnya (misalnya Sesi 2/Malam). Materi dan keterangan tetap diisi terpisah untuk setiap jadwal.</div>
+<!-- UPDATE: Label sesi dipisahkan dari keterangan tambahan; disimpan kompatibel pada kolom Keterangan lama. -->
+<label class="form-label fw-semibold mt-2" for="amrinModalSessionLabel">Label Sesi (opsional)</label>
+<input id="amrinModalSessionLabel" class="form-control mb-2" placeholder="Contoh: Sesi 1 (Siang) atau Sesi 2 (Malam)">
 <label class="form-label mt-2 field-bullet">Materi</label>
 <input id="amrinModalMateri" class="form-control mb-1" list="amrinMateriOptions" placeholder="Pilih atau ketik materi baru" autocomplete="off">
 <datalist id="amrinMateriOptions"></datalist>
@@ -850,6 +873,7 @@ body:has(#izinSuccessModal.show) .modal-backdrop.show {
      <div class="col-6"><label class="form-label fw-semibold" for="autoEndTime">Waktu selesai</label><input id="autoEndTime" type="time" class="form-control"></div>
      <div class="col-md-6"><label class="form-label fw-semibold" for="autoMateri">Materi</label><input id="autoMateri" class="form-control" placeholder="Materi kegiatan"></div>
      <div class="col-md-6"><label class="form-label fw-semibold" for="autoPlace">Tempat</label><input id="autoPlace" class="form-control" placeholder="Tempat kegiatan"></div>
+     <div class="col-md-6"><label class="form-label fw-semibold" for="autoSessionLabel">Keterangan Sesi</label><input id="autoSessionLabel" class="form-control" placeholder="Contoh: Sesi 1 (Siang)"></div>
      <div class="col-12"><label class="form-label fw-semibold" for="autoNote">Keterangan tambahan</label><textarea id="autoNote" class="form-control" rows="2" placeholder="Keterangan tambahan (opsional)"></textarea></div>
     </div>
     <div class="form-check mt-3">
