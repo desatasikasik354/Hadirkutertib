@@ -85,7 +85,7 @@
   <li class="nav-item"><button class="nav-link" data-bs-toggle="pill" data-bs-target="#tabPetugas"><i class="bi bi-clipboard2-check menu-icon"></i><span>Absensi</span><i class="bi bi-lock-fill menu-lock" id="lockAttendanceMenu" aria-label="Terkunci"></i><b class="menu-arrow">›</b></button></li>
   <li class="nav-item"><button class="nav-link" data-bs-toggle="pill" data-bs-target="#tabSdcReview" type="button" onclick="loadSdcRequests()"><i class="bi bi-camera-video menu-icon"></i><span>Verifikasi SDC</span><i id="sdcNavDot" class="sdc-nav-dot" aria-label="Ada pengajuan SDC menunggu" hidden></i><b class="menu-arrow">›</b></button></li>
   <li class="nav-item"><a class="nav-link" href="/sdc.html" target="_blank" rel="noopener"><i class="bi bi-link-45deg menu-icon"></i><span>Form Pengajuan SDC</span><b class="menu-arrow">↗</b></a></li>
-  <li class="nav-item"><button class="nav-link" data-bs-toggle="pill" data-bs-target="#tabMakeup" type="button"><i class="bi bi-clock-history menu-icon"></i><span>Absensi Susulan</span><b class="menu-arrow">›</b></button></li>
+  <li class="nav-item"><button class="nav-link" data-bs-toggle="pill" data-bs-target="#tabMakeup" type="button"><i class="bi bi-clock-history menu-icon"></i><span>Absensi Susulan</span><i class="bi bi-lock-fill menu-lock" id="lockMakeupMenu" aria-label="Terkunci" title="Memerlukan akses Admin atau Petugas Absensi"></i><b class="menu-arrow">›</b></button></li>
   <li class="nav-item"><button class="nav-link" data-bs-toggle="pill" data-bs-target="#tabGuestRegistration" type="button"><i class="bi bi-person-vcard menu-icon"></i><span>Registrasi Tamu</span><b class="menu-arrow">›</b></button></li>
   <li class="nav-item" id="navAdminManagement"><button class="nav-link" data-bs-toggle="pill" data-bs-target="#tabAdminManagement" onclick="if (guardMenuAccess(event, 'admin')) loadOfficerAccounts()"><i class="bi bi-people-fill menu-icon"></i><span>Pengelolaan Petugas</span><i class="bi bi-lock-fill menu-lock" id="lockAdminMenu" aria-label="Terkunci"></i><b class="menu-arrow">›</b></button></li>
   <li class="nav-item"><button class="nav-link" data-bs-toggle="pill" data-bs-target="#tabIzin"><i class="bi bi-calendar2-plus menu-icon"></i><span>Izin / Sakit</span><i class="bi bi-lock-fill menu-lock-slot" id="lockIzinMenu" aria-label="Terkunci" title="Menu terkunci"></i><b class="menu-arrow">›</b></button></li>
@@ -277,7 +277,7 @@
 <section class="tab-pane fade" id="tabMakeup">
   <div class="app-card">
     <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
-      <div><h5 class="section-heading mb-1"><i class="bi bi-clock-history"></i> Absensi Susulan</h5><p class="small text-muted mb-0">Gunakan untuk mencatat kehadiran yang belum masuk sistem, termasuk kegiatan terdahulu. Status seluruh sesi jadwal ditampilkan terpisah.</p></div>
+      <div><h5 class="section-heading mb-1"><i class="bi bi-clock-history"></i> Absensi Susulan</h5><p class="small text-muted mb-0">Gunakan hanya jika peserta benar-benar hadir tetapi terlupa dicatat.</p></div>
       <span class="badge text-bg-warning">Memerlukan akses petugas</span>
     </div>
     <div id="makeupSessionLocked" class="alert alert-warning"><i class="bi bi-lock-fill"></i> Buka akses petugas terlebih dahulu melalui menu Absensi dan pilih kegiatan yang sesuai.
@@ -287,7 +287,7 @@
       <div class="alert alert-info small"><i class="bi bi-calendar-check"></i> Kegiatan aktif: <b id="makeupActiveEventLabel">Belum dipilih</b>. Pastikan acara dan tanggal sesuai sebelum menyimpan.</div>
       <div class="border rounded-3 p-3 mt-3" id="makeupAttendanceBox">
   <h6 class="fw-bold"><i class="bi bi-clock-history"></i> Absensi Susulan</h6>
-  <p class="small text-muted mb-2">Pilih konteks kegiatan dan tanggal kegiatan. Status tiap sesi akan dicocokkan dengan jadwal yang dipilih.</p>
+  <p class="small text-muted mb-2">Pilih konteks kegiatan secara mandiri seperti pada form Absensi.</p>
   <label class="form-label fw-semibold"><i class="bi bi-diagram-3 form-label-icon-mark" aria-hidden="true"></i> Tingkat Kegiatan</label>
   <select id="makeupEventLevel" class="form-select mb-2" onchange="updateMakeupEventKinds()"><option value="">Pilih tingkat kegiatan</option><option>Kelompok</option><option>Desa</option></select>
   <div id="makeupEventKindWrap" class="hidden">
@@ -297,6 +297,8 @@
   <label class="form-label fw-semibold"><i class="bi bi-calendar-event form-label-icon-mark" aria-hidden="true"></i> Acara</label>
   <select id="makeupEventName" class="form-select mb-3" onchange="updateMakeupEventContext()"><option value="">Pilih nama acara</option></select>
   <div class="small text-success mb-2" id="makeupEventHint">Pilih tingkat kegiatan dan acara terlebih dahulu.</div>
+  <label class="form-label fw-semibold" for="makeupSessionSelect">Sesi Absensi Susulan</label>
+  <select id="makeupSessionSelect" class="form-select mb-3" onchange="updateMakeupEventContext()"><option value="1">Sesi 1</option><option value="2">Sesi 2</option></select>
   <p class="small text-muted mb-2">Gunakan jika petugas lupa mencatat kehadiran. Isi tanggal dan waktu hadir yang sebenarnya, bukan waktu pengisian sekarang. Setiap pencatatan tersimpan dengan nama petugas dan alasan.</p>
   <label class="form-label fw-semibold"><i class="bi bi-people form-label-icon-mark" aria-hidden="true"></i> Jenis Peserta</label>
   <select id="makeupParticipantType" class="form-select mb-2" onchange="updateMakeupParticipantOptions()">
@@ -304,7 +306,7 @@
     <option value="tamu">Tamu</option>
   </select>
   <div class="row g-2 mb-2" id="makeupParticipantFilters">
-    <div class="col-6"><label class="form-label small"><span class="makeup-filter-dot" aria-hidden="true">●</span> Kelompok</label><select id="makeupGroupFilter" class="form-select" onchange="loadMakeupScheduleOptions();renderMakeupParticipantList()"><option value="">Pilih kelompok</option></select></div>
+    <div class="col-6"><label class="form-label small"><span class="makeup-filter-dot" aria-hidden="true">●</span> Kelompok</label><select id="makeupGroupFilter" class="form-select" onchange="renderMakeupParticipantList()"><option value="">Semua kelompok</option></select></div>
     <div class="col-6"><label class="form-label small"><span class="makeup-filter-dot" aria-hidden="true">●</span> Jenjang Usia</label><select id="makeupAgeFilter" class="form-select" onchange="renderMakeupParticipantList()"><option value="">Semua jenjang usia</option></select></div>
   </div>
   <label class="form-label fw-semibold"><i class="bi bi-person-check form-label-icon-mark" aria-hidden="true"></i> Cari dan pilih peserta (bisa lebih dari satu)</label>
@@ -317,15 +319,13 @@
   <div class="row g-2">
     <div class="col-6">
       <label class="form-label fw-semibold"><i class="bi bi-calendar-check form-label-icon-mark" aria-hidden="true"></i> Tanggal hadir sebenarnya</label>
-      <input type="date" id="makeupDate" class="form-control" onchange="loadMakeupScheduleOptions();loadMakeupAttendanceStatuses()">
+      <input type="date" id="makeupDate" class="form-control">
     </div>
     <div class="col-6">
       <label class="form-label fw-semibold"><i class="bi bi-clock form-label-icon-mark" aria-hidden="true"></i> Waktu hadir sebenarnya</label>
       <input type="time" id="makeupTime" class="form-control">
     </div>
   </div>
-  <label class="form-label fw-semibold mt-2" for="makeupScheduleSelect">Jadwal / Sesi yang Dicatat</label>
-  <select id="makeupScheduleSelect" class="form-select mb-2" onchange="updateMakeupEventContext()"><option value="">Pilih tanggal dan acara terlebih dahulu</option></select>
   <label class="form-label fw-semibold mt-2"><i class="bi bi-chat-left-text form-label-icon-mark" aria-hidden="true"></i> Alasan absensi susulan</label>
   <textarea id="makeupReason" class="form-control" rows="2" maxlength="500" placeholder="Contoh: Petugas lupa melakukan pencatatan saat acara berlangsung."></textarea>
   <button type="button" id="btnSubmitMakeup" class="btn btn-outline-primary w-100 mt-3" onclick="submitMakeupAttendance()">SIMPAN ABSENSI SUSULAN</button>
@@ -503,7 +503,6 @@ box-shadow: 0 4px 12px rgba(0,0,0,0.1);
 border-radius: 0 0 8px 8px;
 "
 ></div>
-</div>
 </div>
 
 <!-- Auto-fill Fields Jamaah -->
@@ -772,13 +771,6 @@ body:has(#izinSuccessModal.show) .modal-backdrop.show {
 </div>
 <label class="form-label fw-semibold form-label-icon"><i class="bi bi-calendar-event form-label-icon-mark" aria-hidden="true"></i> Nama Acara</label>
 <select id="amrinModalEvent" class="form-select mb-2"></select>
-<div class="border rounded p-2 mb-2 bg-light">
-<label class="form-label fw-semibold mb-1" for="amrinSeriesMode">Pengaturan Sesi</label>
-<select id="amrinSeriesMode" class="form-select mb-2" onchange="updateAmrinSeriesMode()"><option value="single">Satu Sesi</option><option value="new">Buat Rangkaian Baru (Sesi 1)</option><option value="add">Tambahkan Sesi ke Rangkaian</option></select>
-<div id="amrinSeriesSelectWrap" class="hidden"><label class="form-label small mb-1" for="amrinSeriesSelect">Pilih Rangkaian Kegiatan</label><select id="amrinSeriesSelect" class="form-select" onchange="applyAmrinSeriesSelection()"><option value="">Pilih rangkaian</option></select></div>
-<div id="amrinSeriesSessionWrap" class="hidden mt-2"><label class="form-label small mb-1" for="amrinSeriesSessionNo">Nomor Sesi</label><input id="amrinSeriesSessionNo" type="number" class="form-control" min="1" step="1" value="1" readonly></div>
-<div class="form-text">Rangkaian menghubungkan beberapa jadwal kegiatan yang sama, termasuk jika tanggalnya berbeda. Jadwal lama tidak otomatis digabung.</div>
-</div>
 <div class="row g-2"><div class="col-6"><label class="form-label fw-semibold form-label-icon"><i class="bi bi-clock form-label-icon-mark" aria-hidden="true"></i> Waktu Mulai</label><input id="amrinModalStart" type="time" class="form-control"></div><div class="col-6"><label class="form-label fw-semibold form-label-icon"><i class="bi bi-clock-history form-label-icon-mark" aria-hidden="true"></i> Waktu Selesai</label><input id="amrinModalEnd" type="time" class="form-control"></div></div>
 <label class="form-label mt-2 field-bullet">Materi</label>
 <input id="amrinModalMateri" class="form-control mb-1" list="amrinMateriOptions" placeholder="Pilih atau ketik materi baru" autocomplete="off">
