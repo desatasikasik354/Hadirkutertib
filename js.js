@@ -520,7 +520,7 @@ function loadSdcRequests(silent = false) {
    const card = document.createElement('article'); card.className = 'border rounded p-3 mb-3';
    const title = document.createElement('h6'); title.className = 'fw-bold'; title.textContent = item.nama + ' — ' + item.tanggal;
    const detail = document.createElement('div'); detail.className = 'small';
-   detail.textContent = [item.kelompok, item.jenjang, item.tingkatKegiatan, item.jenisKegiatan, item.namaAcara].filter(Boolean).join(' • ');
+   detail.textContent = [item.kelompok, item.jenjang, item.tingkatKegiatan, item.jenisKegiatan, item.namaAcara, item.jadwalLabel, item.waktuMulai, item.tempat].filter(Boolean).join(' • ');
    const reason = document.createElement('p'); reason.className = 'mt-2 mb-1'; reason.textContent = 'Alasan: ' + item.alasan;
    const submitter = document.createElement('div'); submitter.className = 'small text-muted'; submitter.textContent = 'Diajukan oleh: ' + item.jenisPengaju + ' — ' + item.namaPengaju + (item.hubunganPengaju ? ' (' + item.hubunganPengaju + ')' : '') + (item.keterangan ? ' • ' + item.keterangan : '');
    const actions = document.createElement('div'); actions.className = 'd-flex gap-2 mt-3';
@@ -557,15 +557,16 @@ function renderEventSelection() {
    gas.run.withSuccessHandler(result=>{
      if (selectionRequestId !== eventSelectionRequestId || !eventContext || eventContext.tingkatKegiatan !== level || eventContext.jenisKegiatan !== kind || eventContext.namaAcara !== name) return;
      const current=Number(select.value||selectedSession||1); select.innerHTML='';
+     if(result.ambiguous){ select.innerHTML='<option value="">Jadwal lama perlu diperiksa</option>'; select.disabled=true; $('eventHint').textContent='Ada beberapa jadwal lama tanpa identitas sesi yang jelas untuk wilayah: '+(result.ambiguousRegions||[]).join(', ')+'. Periksa jadwal sebelum absensi.'; return; }
      (result.sessions||[]).forEach(item=>select.add(new Option(item.label,String(item.sesiKe))));
-     if(!result.sessions?.length) select.add(new Option('Sesi belum dijadwalkan','1'));
-     select.value=String(Math.min(current,Math.max(1,(result.sessions||[]).length)));
-     if(!select.value) select.value='1';
-     eventContext.sesiKe=Number(select.value)||1;
+     if(!result.sessions?.length) select.add(new Option('Jadwal belum tersedia',''));
+     const currentOption=Array.from(select.options).some(option=>option.value===String(current));
+     select.value=currentOption?String(current):(result.sessions?.length?String(result.sessions[0].sesiKe):'');
+     eventContext.sesiKe=Number(select.value)||0;
      select.disabled=!(result.sessions||[]).length;
      if(!result.hasSchedule) $('eventHint').textContent='Jadwal acara hari ini belum tersedia. Absensi tidak dapat disimpan sebelum jadwal dibuat.';
      refreshBulkAttendanceData();
-   }).withFailureHandler(e=>{ if (selectionRequestId !== eventSelectionRequestId) return; select.innerHTML='<option value="1">Sesi 1</option>'; $('eventHint').textContent=e.message||'Gagal memuat sesi jadwal.'; }).getAttendanceSessionOptions({token:token(),tingkatKegiatan:level,jenisKegiatan:kind,namaAcara:name});
+   }).withFailureHandler(e=>{ if (selectionRequestId !== eventSelectionRequestId) return; select.innerHTML='<option value="">Jadwal tidak dapat dimuat</option>'; select.disabled=true; eventContext.sesiKe=0; $('eventHint').textContent=e.message||'Gagal memuat sesi jadwal.'; }).getAttendanceSessionOptions({token:token(),tingkatKegiatan:level,jenisKegiatan:kind,namaAcara:name});
  }
  renderLock();
 }
@@ -1207,6 +1208,7 @@ function updateMakeupEventKinds() {
   }
   makeupEventContext = null;
   makeupSelectedIds.clear();
+  if ($('makeupScheduleSelect')) $('makeupScheduleSelect').innerHTML='<option value="">Pilih acara dan tanggal terlebih dahulu</option>';
   $('makeupEventHint').textContent = 'Pilih acara untuk melanjutkan absensi susulan.';
   renderMakeupParticipantList();
   renderLock();
@@ -1219,16 +1221,54 @@ function updateMakeupEventNames() {
   Object.keys((events.desaAcara || {})[kind] || {}).forEach(x => name.add(new Option(x, x)));
   makeupEventContext = null;
   makeupSelectedIds.clear();
+  if ($('makeupScheduleSelect')) $('makeupScheduleSelect').innerHTML='<option value="">Pilih acara dan tanggal terlebih dahulu</option>';
   $('makeupEventHint').textContent = 'Pilih nama acara.';
   renderMakeupParticipantList();
+}
+
+let makeupScheduleRequestId = 0;
+function loadMakeupScheduleOptions() {
+  const requestId = ++makeupScheduleRequestId;
+  const select = $('makeupScheduleSelect');
+  if (!select) return;
+  select.disabled = true;
+  const levelForContext = $('makeupEventLevel')?.value || '';
+  const kindForContext = levelForContext === 'Kelompok' ? 'Pengajian' : ($('makeupEventKind')?.value || '');
+  const nameForContext = $('makeupEventName')?.value || '';
+  makeupEventContext = levelForContext && nameForContext ? {tingkatKegiatan:levelForContext,jenisKegiatan:kindForContext,namaAcara:nameForContext,jadwalId:''} : null;
+  select.innerHTML = '<option value="">Memuat jadwal...</option>';
+  const level = $('makeupEventLevel')?.value || '';
+  const kind = level === 'Kelompok' ? 'Pengajian' : ($('makeupEventKind')?.value || '');
+  const name = $('makeupEventName')?.value || '';
+  const date = $('makeupDate')?.value || '';
+  const participantType = $('makeupParticipantType')?.value || 'jamaah';
+  const group = level === 'Kelompok' ? ($('makeupGroupFilter')?.value || '') : '';
+  if (!level || !name || !date || (level === 'Kelompok' && !group)) {
+    select.innerHTML = ['<option value="">', (level === 'Kelompok' && !group ? 'Pilih kelompok terlebih dahulu' : 'Pilih acara dan tanggal terlebih dahulu'), '</option>'].join('');
+    return;
+  }
+  gas.run.withSuccessHandler(result => {
+    if (requestId !== makeupScheduleRequestId) return;
+    const rows = result?.schedules || [];
+    select.innerHTML = '<option value="">Pilih jadwal / sesi</option>';
+    rows.forEach(row => select.add(new Option(row.display, row.jadwalId)));
+    select.disabled = !rows.length;
+    if (!rows.length) select.innerHTML = '<option value="">Tidak ada jadwal resmi untuk pilihan ini</option>';
+    if (rows.length === 1) { select.value = rows[0].jadwalId; updateMakeupEventContext(); }
+  }).withFailureHandler(error => {
+    if (requestId !== makeupScheduleRequestId) return;
+    select.innerHTML = '<option value="">Gagal memuat jadwal</option>';
+    msg('makeupMessage', error.message || 'Jadwal tidak dapat dimuat.', false);
+  }).getMakeupScheduleOptions({token:token(),tanggal:date,tingkatKegiatan:level,jenisKegiatan:kind,namaAcara:name,kelompok:group,tipePeserta:participantType});
 }
 
 function updateMakeupEventContext() {
   const level = $('makeupEventLevel')?.value || '';
   const kind = level === 'Kelompok' ? 'Pengajian' : ($('makeupEventKind')?.value || '');
   const name = $('makeupEventName')?.value || '';
-  makeupEventContext = level && name ? { tingkatKegiatan: level, jenisKegiatan: kind, namaAcara: name, sesiKe:Number($('makeupSessionSelect')?.value||1) } : null;
+  makeupEventContext = level && name ? { tingkatKegiatan: level, jenisKegiatan: kind, namaAcara: name, jadwalId:$('makeupScheduleSelect')?.value || '' } : null;
   makeupSelectedIds.clear();
+  if (level && name && !$('makeupScheduleSelect')?.value) { loadMakeupScheduleOptions(); }
   $('makeupEventHint').textContent = makeupEventContext
     ? `Acara terpilih: ${name}. Pastikan konteks kegiatan sudah benar.`
     : 'Pilih tingkat kegiatan, jenis kegiatan (untuk Desa), dan acara.';
@@ -1241,7 +1281,7 @@ function populateMakeupParticipantFilters() {
   const group = $('makeupGroupFilter'), age = $('makeupAgeFilter');
   if (!group || !age) return;
   const oldGroup = group.value, oldAge = age.value;
-  group.innerHTML = '<option value="">Semua kelompok</option>';
+  group.innerHTML = '<option value="">' + ($('makeupEventLevel')?.value === 'Kelompok' ? 'Pilih kelompok' : 'Semua kelompok') + '</option>';
   age.innerHTML = '<option value="">Semua jenjang usia</option>';
   const data = jamaahData || [];
   [...new Set(data.map(p => p.kelompok || 'Belum Dikelompokkan'))].sort((a,b)=>a.localeCompare(b,'id')).forEach(v=>group.add(new Option(v,v)));
@@ -1254,8 +1294,9 @@ function updateMakeupParticipantOptions() {
   makeupSelectedIds = new Set();
   if ($('makeupSearch')) $('makeupSearch').value = '';
   const jamaah = $('makeupParticipantType')?.value !== 'tamu';
-  $('makeupParticipantFilters')?.classList.toggle('hidden', !jamaah);
-  if (jamaah) populateMakeupParticipantFilters();
+  const needsGroup = ($('makeupEventLevel')?.value === 'Kelompok');
+  $('makeupParticipantFilters')?.classList.toggle('hidden', !jamaah && !needsGroup);
+  if (jamaah || needsGroup) populateMakeupParticipantFilters();
   loadMakeupAttendanceStatuses();
   renderMakeupParticipantList();
 }
@@ -1271,6 +1312,7 @@ function loadMakeupAttendanceStatuses() {
     token: token(),
     tanggal: $('makeupDate').value,
     tipePeserta: $('makeupParticipantType')?.value || 'jamaah',
+    kelompok: $('makeupGroupFilter')?.value || '',
     ...makeupEventContext
   };
   const list = $('makeupParticipantList');
@@ -1313,7 +1355,7 @@ function renderMakeupParticipantList() {
     empty.textContent = 'Pilih tingkat kegiatan dan acara terlebih dahulu.'; list.appendChild(empty);
   } else if (!$('makeupDate')?.value) {
     const empty = document.createElement('div'); empty.className = 'small text-muted p-2';
-    empty.textContent = 'Pilih tanggal kegiatan untuk menampilkan status Sesi 1 dan Sesi 2.'; list.appendChild(empty);
+    empty.textContent = 'Pilih tanggal kegiatan untuk menampilkan status seluruh jadwal yang tersedia.'; list.appendChild(empty);
   } else if (!matches.length) {
     const empty = document.createElement('div'); empty.className = 'small text-muted p-2';
     empty.textContent = query ? 'Peserta tidak ditemukan.' : 'Belum ada data peserta.'; list.appendChild(empty);
@@ -1330,12 +1372,10 @@ function renderMakeupParticipantList() {
       text.textContent = `${person.nama} — ${person.kelompok || person.asalDesa || '-'}${person.jenjang ? ' • ' + person.jenjang : ''} (${person.id})`;
       const statusWrap = document.createElement('span'); statusWrap.className = 'makeup-session-statuses';
       const statuses = makeupStatusesById[String(person.id)] || [];
-      [1, 2].forEach(sessionNo => {
-        const status = statuses.find(item => Number(item.sesi) === sessionNo);
-        if (!status) return;
+      statuses.forEach(status => {
         const badge = document.createElement('span');
         badge.className = 'makeup-status-badge status-' + (status.tone || 'other');
-        badge.textContent = 'S' + sessionNo + ': ' + status.status;
+        badge.textContent = (status.label || ('S' + status.sesi)) + ': ' + status.status;
         statusWrap.appendChild(badge);
       });
       label.append(checkbox, text, statusWrap); list.appendChild(label);
@@ -1368,6 +1408,7 @@ function submitMakeupAttendance() {
   const tanggalHadir = $('makeupDate').value;
   const waktuHadir = $('makeupTime').value;
   const alasan = $('makeupReason').value.trim();
+  if (!makeupEventContext?.jadwalId) { msg('makeupMessage', 'Pilih jadwal / sesi resmi terlebih dahulu.', false); return; }
   if (!ids.length || !tanggalHadir || !waktuHadir || alasan.length < 5) {
     msg('makeupMessage', 'Pilih minimal satu peserta, lengkapi tanggal, waktu hadir sebenarnya, dan alasan minimal 5 karakter.', false);
     return;
@@ -1403,7 +1444,7 @@ function submitMakeupAttendance() {
       next(); return;
     }
     const payload = { token: token(), id, tipePeserta: personType, tanggalHadir, waktuHadir, alasan,
-      kelompok: person.kelompok || '', ...makeupEventContext };
+      kelompok: person.kelompok || $('makeupGroupFilter')?.value || '', ...makeupEventContext };
     gas.run.withSuccessHandler(result => {
       summary.success.push(result.nama || person.nama);
       msg('makeupMessage', `Memproses absensi susulan ${index} dari ${ids.length} peserta...`, true);
@@ -1875,7 +1916,7 @@ function loadEventDashboard() {
     const inTimeCount=Number(st.inTime||0), onTimeCount=Number(st.onTime||0);
     const inTimePct=totalObligations?inTimeCount/totalObligations*100:0, onTimePct=totalObligations?onTimeCount/totalObligations*100:0;
     const sessions=d.sesi||[]; const people=d.peserta||[];
-    const sessionHeads=sessions.map(x=>`<th>${esc(x.label||x.tanggal||'-')}<br><small>${esc(x.tanggal||'-')}</small><br><small>${esc(x.wilayah||'')}</small></th>`).join('');
+    const sessionHeads=sessions.map(x=>`<th>${esc(x.sesiLabel||x.label||x.tanggal||'-')}<br><small>${esc(x.tanggal||'-')}</small><br><small>${esc(x.wilayah||'')}</small></th>`).join('');
     const personRows=people.map((x,i)=>{
       const map={};(x.statusSesi||[]).forEach(s=>{map[s.jadwalId ? 'JAD:'+s.jadwalId : s.tanggal+'|'+s.wilayah]=s;});
       const cells=sessions.map(s=>{
@@ -1893,11 +1934,11 @@ function loadEventDashboard() {
     }).join('');
     const summaryRows=[['In Time',Number(st.inTime||0),pct(d.persentaseStatus?.inTime)],['On Time',Number(st.onTime||0),pct(d.persentaseStatus?.onTime)],['Terlambat',late,pct(d.persentaseStatus?.hadirTerlambat)],['Hadir via SDC (bagian dari Hadir)',Number(st.hadirSDC||0),pct(d.persentaseStatus?.hadirSDC)],['Izin',st.izin,pct(d.persentaseStatus?.izin)],['Sakit',st.sakit,pct(d.persentaseStatus?.sakit)],['TK — Tanpa Keterangan',st.tk,pct(d.persentaseStatus?.tk)]];
     const summaryHtml=summaryRows.map(x=>`<tr><td>${esc(x[0])}</td><td>${fmt(x[1])}</td><td>${x[2]}</td></tr>`).join('');
-    const info=`<div class="dash-info-line"><span><i class="bi bi-calendar3 me-1"></i> Periode</span><strong>${esc(d.periodeLabel||'-')}</strong></div><div class="dash-info-line"><span><i class="bi bi-diagram-3 me-1"></i> Tingkat</span><strong>${esc(d.tingkat||'-')}</strong></div>${d.kelompok?`<div class="dash-info-line"><span><i class="bi bi-people me-1"></i> Nama Kelompok</span><strong>${esc(d.kelompok)}</strong></div>`:''}<div class="dash-info-line"><span><i class="bi bi-people me-1"></i> Peserta layak</span><strong>${fmt(eligible)}</strong></div><div class="dash-info-line"><span><i class="bi bi-calendar-check me-1"></i> Jumlah sesi</span><strong>${fmt(d.jumlahSesi)}</strong></div><div class="dash-info-line"><span><i class="bi bi-person-check me-1"></i> Jamaah aktif</span><strong>${fmt(d.jumlahAktif)}</strong></div><div class="dash-info-note"><i class="bi bi-info-circle-fill me-1"></i> Perhitungan kelayakan dan penyebut mengikuti data yang dikirim server.</div>`;
+    const info=`<div class="dash-info-line"><span><i class="bi bi-calendar3 me-1"></i> Periode</span><strong>${esc(d.periodeLabel||'-')}</strong></div><div class="dash-info-line"><span><i class="bi bi-diagram-3 me-1"></i> Tingkat</span><strong>${esc(d.tingkat||'-')}</strong></div>${d.kelompok?`<div class="dash-info-line"><span><i class="bi bi-people me-1"></i> Nama Kelompok</span><strong>${esc(d.kelompok)}</strong></div>`:''}<div class="dash-info-line"><span><i class="bi bi-people me-1"></i> Peserta layak</span><strong>${fmt(eligible)}</strong></div><div class="dash-info-line"><span><i class="bi bi-calendar-check me-1"></i> Jumlah sesi</span><strong>${fmt(d.jumlahSesi)}</strong></div><div class="dash-info-line"><span><i class="bi bi-diagram-3 me-1"></i> Jumlah rangkaian</span><strong>${fmt(d.jumlahRangkaian)}</strong></div><div class="dash-info-line"><span><i class="bi bi-person-check me-1"></i> Jamaah aktif</span><strong>${fmt(d.jumlahAktif)}</strong></div><div class="dash-info-note"><i class="bi bi-info-circle-fill me-1"></i> Perhitungan kelayakan dan penyebut mengikuti data yang dikirim server.</div>`;
     const statusChartRows=[['Hadir',Number(st.hadir||0),'#16804d'],['Izin',Number(st.izin||0),'#2877ca'],['Sakit',Number(st.sakit||0),'#d28b12'],['Tanpa Keterangan',Number(st.tk||0),'#d74b40']];
     const statusChartHtml=statusChartRows.map(([label,count,color])=>{const percent=totalObligations?count/totalObligations*100:0;return `<div class="dash-chart-row"><div class="dash-chart-label"><span>${label}</span><strong>${fmt(count)} <small>(${pct(percent)})</small></strong></div><div class="dash-chart-track"><span style="width:${Math.max(0,Math.min(100,percent))}%;background:${color}"></span></div></div>`;}).join('');
     const genderChartHtml=genderRows.map(g=>{const attend=Number(g.jumlah?.hadir||0), obligations=Number(g.totalKewajibanHadir||0), rate=obligations?attend/obligations*100:0;return `<div class="dash-chart-row"><div class="dash-chart-label"><span>${esc(g.gender)}</span><strong>${fmt(attend)} / ${fmt(g.jumlahJamaah||0)} <small>(${pct(rate)} dari kewajiban)</small></strong></div><div class="dash-chart-track"><span style="width:${Math.max(0,Math.min(100,rate))}%;background:${g.gender==='Laki-laki'?'#2877ca':'#d84e83'}"></span></div></div>`;}).join('') || '<div class="small text-muted">Data gender belum tersedia untuk acara ini.</div>';
-    const sessionChartHtml=sessions.length?sessions.map(x=>`<div class="dash-session-chart-row"><div><b>${esc(x.tanggal||'-')}</b><small>${esc(x.wilayah||'')}</small></div><div class="dash-chart-track"><span style="width:${Math.max(0,Math.min(100,Number(x.persentaseHadir||0)))}%"></span></div><strong>${pct(x.persentaseHadir)}</strong></div>`).join(''):'<div class="small text-muted">Belum ada sesi pada periode ini.</div>';
+    const sessionChartHtml=sessions.length?sessions.map(x=>`<div class="dash-session-chart-row"><div><b>${esc(x.sesiLabel||x.label||x.tanggal||'-')}</b><small>${esc(x.tanggal||'-')} • ${esc(x.wilayah||'')}</small></div><div class="dash-chart-track"><span style="width:${Math.max(0,Math.min(100,Number(x.persentaseHadir||0)))}%"></span></div><strong>${pct(x.persentaseHadir)}</strong></div>`).join(''):'<div class="small text-muted">Belum ada sesi pada periode ini.</div>';
     const chartHtml=`<section class="dash-panel dash-chart-panel" id="attendanceChartPanel"><div class="dash-panel-head"><i class="bi bi-bar-chart-line-fill"></i> Grafik Kehadiran</div><div class="dash-panel-body"><div class="dash-chart-grid"><div><h6>Distribusi Status Kehadiran</h6>${statusChartHtml}<small class="text-muted">Persentase dihitung dari seluruh kewajiban hadir.</small></div><div><h6>Kehadiran Menurut Jenis Kelamin</h6>${genderChartHtml}<small class="text-muted">Persentase dihitung dari kewajiban masing-masing kelompok gender.</small></div></div><div class="dash-session-chart"><h6>Persentase Kehadiran per Sesi</h6>${sessionChartHtml}</div></div></section>`;
     el.innerHTML=`<div class="dash-kpi-grid">
       <div class="dash-kpi"><div class="dash-kpi-icon"><i class="bi bi-people-fill"></i></div><div><div class="dash-kpi-value">${pct(overallPct)}</div><div class="dash-kpi-label">Persentase Hadir</div><div class="dash-kpi-note">${fmt(hadir)} dari ${fmt(totalObligations)} kewajiban</div></div></div>
@@ -1940,7 +1981,7 @@ function buildDetailedReportHTML() {
   const d=currentDetailedRecap; if(!d)throw new Error('Tampilkan rekap acara terlebih dahulu.');
   const e= s=>esc(s==null?'':s); const genders=['Laki-laki','Perempuan','Tidak diketahui'];
   let html=`<div class="report-head"><h2>Laporan Rekapitulasi Kehadiran Jamaah — ${e(getRecapPeriodTitle(d))}</h2><h3>${e(d.namaAcara)} — ${e(d.jenis)}</h3><p>Tingkat: ${e(d.tingkat)}${d.kelompok?' | Kelompok: '+e(d.kelompok):''} | Periode: ${e(d.periodeLabel)} | Tanggal dokumen: ${e(d.tanggalUnduh)}</p><p>Materi/Kitab: ${e((d.materi||[]).join('; ')||'Tidak tercatat')}</p></div>`;
-  html+='<div class="summary-grid">'+[['Total Jamaah Terdaftar',d.totalJamaahTerdaftar],['Rata-rata Persentase Kehadiran per Sesi',d.rataRataKehadiranPerSesi+'%'],['Jumlah Jamaah Aktif/Sering Hadir',d.jumlahAktif],['Jumlah Sesi',d.jumlahSesi],['Jumlah Jadwal Amrin Jami’',d.jadwalTerdaftar],['Acara Terlaksana (ada peserta hadir)',d.jumlahTerlaksana],['Jadwal Belum Ada Peserta Hadir',d.jadwalTanpaCatatan],['Total In Time',d.totalStatus.inTime||0],['Total On Time',d.totalStatus.onTime||0],['Total Terlambat',d.totalStatus.hadirTerlambat||0],['Hadir via SDC (termasuk dalam Total Hadir)',d.totalStatus.hadirSDC||0],['Total Hadir',d.totalStatus.hadir],['Total Izin',d.totalStatus.izin],['Total Sakit',d.totalStatus.sakit],['Total TK — Tanpa Keterangan',d.totalStatus.tk]].map(x=>'<div><b>'+e(x[0])+'</b><strong>'+e(x[1])+'</strong></div>').join('')+'</div>';
+  html+='<div class="summary-grid">'+[['Total Jamaah Terdaftar',d.totalJamaahTerdaftar],['Rata-rata Persentase Kehadiran per Sesi',d.rataRataKehadiranPerSesi+'%'],['Jumlah Jamaah Aktif/Sering Hadir',d.jumlahAktif],['Jumlah Sesi',d.jumlahSesi],['Jumlah Rangkaian',d.jumlahRangkaian],['Jumlah Kegiatan (Satu Sesi + Rangkaian)',d.jumlahKegiatan],['Kegiatan Terlaksana (ada peserta hadir)',d.jumlahKegiatanTerlaksana],['Jumlah Jadwal Amrin Jami’',d.jadwalTerdaftar],['Sesi Terlaksana (ada peserta hadir)',d.jumlahTerlaksana],['Jadwal Belum Ada Peserta Hadir',d.jadwalTanpaCatatan],['Total In Time',d.totalStatus.inTime||0],['Total On Time',d.totalStatus.onTime||0],['Total Terlambat',d.totalStatus.hadirTerlambat||0],['Hadir via SDC (termasuk dalam Total Hadir)',d.totalStatus.hadirSDC||0],['Total Hadir',d.totalStatus.hadir],['Total Izin',d.totalStatus.izin],['Total Sakit',d.totalStatus.sakit],['Total TK — Tanpa Keterangan',d.totalStatus.tk]].map(x=>'<div><b>'+e(x[0])+'</b><strong>'+e(x[1])+'</strong></div>').join('')+'</div>';
   html+='<h3>Rekap Menurut Jenis Kelamin</h3><table><thead><tr><th>Jenis Kelamin</th><th>Peserta Layak</th><th>% dari Peserta</th><th>Total Kewajiban</th><th>Hadir</th><th>% Hadir</th></tr></thead><tbody>'+(d.ringkasanGender||[]).map(g=>'<tr><td>'+e(g.gender)+'</td><td>'+e(g.jumlahJamaah)+'</td><td>'+e(g.persentaseJumlah)+'%</td><td>'+e(g.totalKewajibanHadir)+'</td><td>'+e(g.jumlah&&g.jumlah.hadir||0)+'</td><td>'+e(g.persentase&&g.persentase.hadir||0)+'%</td></tr>').join('')+'</tbody></table>';
   html+='<h3>Intensitas Acara</h3><table><thead><tr><th>Pertemuan</th><th>Tanggal</th><th>Waktu Mulai</th><th>Wilayah/Kelompok</th><th>Materi</th><th>Sasaran</th><th>Hadir</th><th>In Time</th><th>On Time</th><th>Terlambat</th><th>% Hadir</th><th>Keterangan</th></tr></thead><tbody>'+(d.sesi||[]).map(x=>'<tr><td>'+e(x.label||'-')+'</td><td>'+e(x.tanggal)+'</td><td>'+e(x.waktuMulai||'-')+'</td><td>'+e(x.wilayah)+'</td><td>'+e(x.materi||'-')+'</td><td>'+x.totalPeserta+'</td><td>'+x.hadir+'</td><td>'+(x.inTime||0)+'</td><td>'+(x.onTime||0)+'</td><td>'+x.hadirTerlambat+'</td><td>'+x.persentaseHadir+'%</td><td>'+(x.tercatat?'Terlaksana: ada peserta hadir':'Belum ada peserta hadir')+'</td></tr>').join('')+'</tbody></table>';
   const matrixSessions=d.sesi||[];
@@ -1978,7 +2019,7 @@ function autoFitExcelColumns(sheet, rows) {
 function downloadDetailedRecapExcel(){
   try{const d=currentDetailedRecap;if(!d)throw new Error('Tampilkan rekap acara terlebih dahulu.');if(!window.XLSX)throw new Error('Pustaka Excel belum termuat. Periksa koneksi internet lalu muat ulang halaman.');
     const wb=XLSX.utils.book_new();
-    const summary=[['LAPORAN REKAPITULASI KEHADIRAN JAMAAH — '+getRecapPeriodTitle(d)],['Nama Acara',d.namaAcara],['Kegiatan',d.jenis],['Tingkat',d.tingkat],...(d.kelompok?[['Nama Kelompok',d.kelompok]]:[]),['Periode',d.periodeLabel],['Tanggal Dokumen',d.tanggalUnduh],['Nama Kitab/Materi',(d.materi||[]).join('; ')||'Tidak tercatat'],[],['Ringkasan','Jumlah'],['Total Jamaah Terdaftar',d.totalJamaahTerdaftar],['Rata-rata Kehadiran per Sesi (%)',d.rataRataKehadiranPerSesi],['Jamaah Aktif/Sering Hadir',d.jumlahAktif],['Jumlah Sesi',d.jumlahSesi],['Jumlah Jadwal Amrin Jami’',d.jadwalTerdaftar],['Acara Terlaksana (ada peserta hadir)',d.jumlahTerlaksana],['Jadwal Belum Ada Peserta Hadir',d.jadwalTanpaCatatan],['Total In Time',d.totalStatus.inTime||0],['Total On Time',d.totalStatus.onTime||0],['Total Terlambat',d.totalStatus.hadirTerlambat||0],['Hadir via SDC (termasuk dalam Total Hadir)',d.totalStatus.hadirSDC||0],['Total Hadir',d.totalStatus.hadir],['Total Izin',d.totalStatus.izin],['Total Sakit',d.totalStatus.sakit],['Total TK — Tanpa Keterangan',d.totalStatus.tk],[],['Rekap Gender','Peserta Layak','% Peserta','Kewajiban','Hadir','% Hadir'],...(d.ringkasanGender||[]).map(g=>[g.gender,g.jumlahJamaah,g.persentaseJumlah/100,g.totalKewajibanHadir,g.jumlah?.hadir||0,(g.persentase?.hadir||0)/100]),[],['Definisi Jamaah Aktif',d.definisiAktif]];
+    const summary=[['LAPORAN REKAPITULASI KEHADIRAN JAMAAH — '+getRecapPeriodTitle(d)],['Nama Acara',d.namaAcara],['Kegiatan',d.jenis],['Tingkat',d.tingkat],...(d.kelompok?[['Nama Kelompok',d.kelompok]]:[]),['Periode',d.periodeLabel],['Tanggal Dokumen',d.tanggalUnduh],['Nama Kitab/Materi',(d.materi||[]).join('; ')||'Tidak tercatat'],[],['Ringkasan','Jumlah'],['Total Jamaah Terdaftar',d.totalJamaahTerdaftar],['Rata-rata Kehadiran per Sesi (%)',d.rataRataKehadiranPerSesi],['Jamaah Aktif/Sering Hadir',d.jumlahAktif],['Jumlah Sesi',d.jumlahSesi],['Jumlah Rangkaian',d.jumlahRangkaian],['Jumlah Kegiatan (Satu Sesi + Rangkaian)',d.jumlahKegiatan],['Kegiatan Terlaksana (ada peserta hadir)',d.jumlahKegiatanTerlaksana],['Jumlah Jadwal Amrin Jami’',d.jadwalTerdaftar],['Sesi Terlaksana (ada peserta hadir)',d.jumlahTerlaksana],['Jadwal Belum Ada Peserta Hadir',d.jadwalTanpaCatatan],['Total In Time',d.totalStatus.inTime||0],['Total On Time',d.totalStatus.onTime||0],['Total Terlambat',d.totalStatus.hadirTerlambat||0],['Hadir via SDC (termasuk dalam Total Hadir)',d.totalStatus.hadirSDC||0],['Total Hadir',d.totalStatus.hadir],['Total Izin',d.totalStatus.izin],['Total Sakit',d.totalStatus.sakit],['Total TK — Tanpa Keterangan',d.totalStatus.tk],[],['Rekap Gender','Peserta Layak','% Peserta','Kewajiban','Hadir','% Hadir'],...(d.ringkasanGender||[]).map(g=>[g.gender,g.jumlahJamaah,g.persentaseJumlah/100,g.totalKewajibanHadir,g.jumlah?.hadir||0,(g.persentase?.hadir||0)/100]),[],['Definisi Jamaah Aktif',d.definisiAktif]];
     const ws0=XLSX.utils.aoa_to_sheet(summary);autoFitExcelColumns(ws0,summary);const genderHeaderRow=summary.findIndex(row=>row[0]==='Rekap Gender')+1;if(genderHeaderRow>0){for(let r=genderHeaderRow+1;r<=genderHeaderRow+3;r++){if(ws0['C'+r])ws0['C'+r].z='0.00%';if(ws0['F'+r])ws0['F'+r].z='0.00%';}}XLSX.utils.book_append_sheet(wb,ws0,'Ringkasan');
     const sess=[['Nama Pertemuan','Tanggal','Waktu Mulai','Wilayah/Kelompok','Materi','Peserta Sasaran','Hadir','In Time','On Time','Terlambat','Persentase Hadir','Status Catatan']];(d.sesi||[]).forEach(x=>sess.push([x.label||'',x.tanggal,x.waktuMulai||'',x.wilayah,x.materi||'',x.totalPeserta,x.hadir,x.inTime||0,x.onTime||0,x.hadirTerlambat,x.persentaseHadir/100,x.tercatat?'Ada catatan':'Belum ada catatan']));
     const ws1=XLSX.utils.aoa_to_sheet(sess);autoFitExcelColumns(ws1,sess);if(sess.length>1)for(let r=2;r<=sess.length;r++)ws1['K'+r].z='0.00%';XLSX.utils.book_append_sheet(wb,ws1,'Intensitas Acara');
@@ -2343,21 +2384,57 @@ function renderCalendar() {
     cell.className='calendar-day'+(dateStr===today?' calendar-day-today':'');
     const num=document.createElement('div');num.className='day-num';num.textContent=day;cell.appendChild(num);
     const dayEvents=amrinEventsData.filter(e=>e.tanggal===dateStr);
-    dayEvents.forEach(ev=>{const badge=document.createElement('span');badge.className='calendar-event-badge';badge.textContent=(ev.waktuMulai?ev.waktuMulai+' ':'')+ev.namaAcara;cell.appendChild(badge);});
+    dayEvents.forEach(ev=>{const badge=document.createElement('span');badge.className='calendar-event-badge';badge.textContent=(ev.tipeSesi==='Rangkaian'&&ev.sesiKe?'S'+ev.sesiKe+' ':'')+(ev.waktuMulai?ev.waktuMulai+' ':'')+ev.namaAcara;cell.appendChild(badge);});
     cell.setAttribute('role','button');cell.setAttribute('tabindex','0');cell.setAttribute('aria-label',dateStr+', '+dayEvents.length+' agenda');
     cell.addEventListener('click',()=>openAmrinModal(dateStr,dayEvents));
     cell.addEventListener('keydown',event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();openAmrinModal(dateStr,dayEvents);}});
     body.appendChild(cell);
   }
 }
+let amrinSeriesOptions = [];
+function updateAmrinSeriesMode() {
+  const mode = $('amrinSeriesMode')?.value || 'single';
+  $('amrinSeriesSelectWrap')?.classList.toggle('hidden', mode !== 'add');
+  $('amrinSeriesSessionWrap')?.classList.toggle('hidden', mode === 'single');
+  if (mode === 'new') $('amrinSeriesSessionNo').value = '1';
+  if (mode === 'add') loadAmrinSeriesOptions();
+}
+function loadAmrinSeriesOptions() {
+  const select = $('amrinSeriesSelect');
+  if (!select || !amrinUnlockedRegion) return;
+  select.innerHTML = '<option value="">Memuat rangkaian...</option>';
+  gas.run.withSuccessHandler(rows => {
+    amrinSeriesOptions = Array.isArray(rows) ? rows : [];
+    select.innerHTML = '<option value="">Pilih rangkaian kegiatan</option>';
+    amrinSeriesOptions.forEach(item => select.add(new Option(item.namaAcara + ' • ' + item.jumlahSesi + ' sesi • ' + item.id, item.id)));
+    if (!amrinSeriesOptions.length) select.innerHTML = '<option value="">Belum ada rangkaian tersimpan</option>';
+  }).withFailureHandler(error => {
+    select.innerHTML = '<option value="">Gagal memuat rangkaian</option>';
+    showToast('Rangkaian belum dapat dimuat', error.message || 'Periksa koneksi.', 'warning');
+  }).getAmrinScheduleSeries(amrinUnlockedRegion);
+}
+function applyAmrinSeriesSelection() {
+  const item = amrinSeriesOptions.find(x => x.id === $('amrinSeriesSelect').value);
+  if (!item) return;
+  $('amrinModalLevel').value = item.tingkatKegiatan;
+  updateAmrinModalEvents();
+  if (item.tingkatKegiatan === 'Desa') {
+    $('amrinModalKind').value = item.jenisKegiatan;
+    populateAmrinModalNames();
+  }
+  $('amrinModalEvent').value = item.namaAcara;
+  $('amrinSeriesSessionNo').value = String(item.nextSessionNo || 2);
+  $('amrinFormHeading').textContent = 'Tambah Sesi ' + (item.nextSessionNo || 2) + ' ke Rangkaian';
+}
 function openAmrinModal(dateStr, dayEvents) {
   $('amrinBatchRows').innerHTML=''; toggleAmrinBatchMode(false);
   $('amrinModalSelectedDate').value=dateStr; $('amrinModalScheduleId').value='';
+  $('amrinSeriesMode').disabled=false; $('amrinSeriesMode').value='single'; $('amrinSeriesSelect').innerHTML='<option value="">Pilih rangkaian</option>'; $('amrinSeriesSessionNo').value='1'; updateAmrinSeriesMode();
   $('amrinModalTitle').textContent='Jadwal '+amrinUnlockedRegion+' ('+dateStr+')';
   let html='';
   if(!dayEvents.length) html='<p class="small text-muted">Belum ada agenda pada tanggal ini.</p>';
   else dayEvents.forEach(e=>{
-    html+=`<div class="border rounded p-2 mb-2"><div class="fw-bold">${esc(e.namaAcara)}</div><div class="small text-muted">${esc(e.tingkatKegiatan)} • ${esc(e.waktuMulai||'Waktu belum diatur')}${e.waktuSelesai?' – '+esc(e.waktuSelesai):''}</div><div class="small">Materi: ${esc(e.materi||'-')}</div><div class="small">Tempat: ${esc(e.tempat||'Belum ditentukan')}</div><div class="small">Keterangan: ${esc(e.keterangan||'-')}</div><div class="mt-2 d-flex gap-2"><button class="btn btn-sm btn-outline-primary" onclick="editAmrinSchedule('${esc(e.id)}')">Edit</button><button class="btn btn-sm btn-outline-danger" onclick="deleteAmrinSchedule('${esc(e.id)}')">Hapus</button></div></div>`;
+    html+=`<div class="border rounded p-2 mb-2"><div class="fw-bold">${esc(e.namaAcara)}</div><div class="small text-muted">${esc(e.tingkatKegiatan)} • ${esc(e.tipeSesi==='Satu Sesi'?'Satu Sesi':(e.sesiKe?'Sesi '+e.sesiKe:'Jadwal lama'))} • ${esc(e.waktuMulai||'Waktu belum diatur')}${e.waktuSelesai?' – '+esc(e.waktuSelesai):''}</div><div class="small">Materi: ${esc(e.materi||'-')}</div><div class="small">Tempat: ${esc(e.tempat||'Belum ditentukan')}</div><div class="small">Keterangan: ${esc(e.keterangan||'-')}</div><div class="mt-2 d-flex gap-2"><button class="btn btn-sm btn-outline-primary" onclick="editAmrinSchedule('${esc(e.id)}')">Edit</button><button class="btn btn-sm btn-outline-danger" onclick="deleteAmrinSchedule('${esc(e.id)}')">Hapus</button></div></div>`;
   });
   $('amrinExistingEvents').innerHTML=html;
   $('amrinFormHeading').textContent='Tambah Jadwal Baru';
@@ -2387,6 +2464,7 @@ function refreshAmrinSuggestions() {
 }
 function resetAmrinForm() {
   $('amrinModalScheduleId').value='';
+  $('amrinSeriesMode').disabled=false; $('amrinSeriesMode').value='single'; $('amrinSeriesSelect').value=''; $('amrinSeriesSessionNo').value='1'; updateAmrinSeriesMode();
   $('amrinModalLevel').value=amrinUnlockedRegion==='Desa Indihiang'?'Desa':'Kelompok';
   updateAmrinModalEvents();
   $('amrinModalStart').value=''; $('amrinModalEnd').value=''; $('amrinModalMateri').value='';
@@ -2473,7 +2551,7 @@ function collectAmrinBatchPayload(pin) {
   return {pin,wilayah:amrinUnlockedRegion,tanggal:$('amrinModalSelectedDate').value,jadwal};
 }
 function getAmrinPin(){const pin=prompt('Masukkan PIN pengelola jadwal '+amrinUnlockedRegion+':');return pin===null?'':pin.trim();}
-function schedulePayload(pin){const level=$('amrinModalLevel').value;return {pin,wilayah:amrinUnlockedRegion,tanggal:$('amrinModalSelectedDate').value,tingkatKegiatan:level,jenisKegiatan:level==='Kelompok'?'Pengajian':$('amrinModalKind').value,namaAcara:$('amrinModalEvent').value,waktuMulai:$('amrinModalStart').value,waktuSelesai:$('amrinModalEnd').value,materi:$('amrinModalMateri').value,tempat:$('amrinModalPlace').value,keterangan:$('amrinModalNote').value};}
+function schedulePayload(pin){const level=$('amrinModalLevel').value;return {pin,wilayah:amrinUnlockedRegion,tanggal:$('amrinModalSelectedDate').value,tingkatKegiatan:level,jenisKegiatan:level==='Kelompok'?'Pengajian':$('amrinModalKind').value,namaAcara:$('amrinModalEvent').value,waktuMulai:$('amrinModalStart').value,waktuSelesai:$('amrinModalEnd').value,materi:$('amrinModalMateri').value,tempat:$('amrinModalPlace').value,keterangan:$('amrinModalNote').value,modeRangkaian:$('amrinSeriesMode')?.value||'single',idRangkaian:$('amrinSeriesSelect')?.value||'',sesiKe:Number($('amrinSeriesSessionNo')?.value||1)};}
 function saveAmrinSchedule(){
   const pin=getAmrinPin();if(!pin)return;
   const runner=gas.run.withSuccessHandler(r=>{showToast('Jadwal tersimpan',r.message||'Jadwal berhasil disimpan.','success',4200,true);bootstrap.Modal.getOrCreateInstance($('amrinScheduleModal')).hide();$('amrinBatchRows').innerHTML='';toggleAmrinBatchMode(false);fetchAndRenderCalendar();}).withFailureHandler(e=>showToast('Jadwal gagal disimpan',e.message||'Gagal menyimpan jadwal.','danger'));
@@ -2576,6 +2654,7 @@ function editAmrinSchedule(id){
   toggleAmrinBatchMode(false);
   const e=amrinEventsData.find(x=>x.id===id);if(!e)return;
   $('amrinModalScheduleId').value=e.id;$('amrinModalSelectedDate').value=e.tanggal;
+  $('amrinSeriesMode').value='single'; updateAmrinSeriesMode(); $('amrinSeriesMode').disabled=true; $('amrinSeriesSelectWrap').classList.add('hidden'); $('amrinSeriesSessionWrap').classList.add('hidden');
   $('amrinModalLevel').value=e.tingkatKegiatan;updateAmrinModalEvents();
   if(e.tingkatKegiatan==='Desa'){$('amrinModalKind').value=e.jenisKegiatan;populateAmrinModalNames();}
   $('amrinModalEvent').value=e.namaAcara;$('amrinModalStart').value=e.waktuMulai||'';$('amrinModalEnd').value=e.waktuSelesai||'';$('amrinModalMateri').value=e.materi||'';$('amrinModalNote').value=e.keterangan||'';
