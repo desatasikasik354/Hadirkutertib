@@ -50,6 +50,7 @@ let izinSubmissionSource = 'mandiri';
 let izinScheduleRequestId = 0;
 let izinSourceRequestId = 0;
 let makeupSelectedIds = new Set(), makeupEventContext = null;
+let makeupStatusesById = {}, makeupStatusRequestId = 0;
 let exportCurrentHeaders = [];
 let exportCurrentTable = null;
 let izinAccessType = INITIAL_PAGE === 'izin' ? 'link' : 'menu';
@@ -274,11 +275,15 @@ if (sessionCard) sessionCard.hidden = locked;
 const welcomeName = $('headerWelcomeName');
 if (welcomeName) welcomeName.textContent = displayName;
 const attendanceLock = $('lockAttendanceMenu');
+const makeupLock = $('lockMakeupMenu');
 const adminLock = $('lockAdminMenu');
 const settingsLock = $('lockSettingsMenu');
 if (attendanceLock) attendanceLock.classList.toggle('hidden', !locked);
+if (makeupLock) makeupLock.classList.toggle('hidden', !locked);
 if (adminLock) adminLock.classList.toggle('hidden', isAdmin);
-if (settingsLock) settingsLock.classList.toggle('hidden', isAdmin || !locked || !!document.querySelector('#tabSettingsManagement.show.active'));
+// Setting tetap khusus Administrator: ikon terkunci untuk pengunjung dan Petugas,
+// dan hanya hilang setelah sesi Administrator aktif.
+if (settingsLock) settingsLock.classList.toggle('hidden', isAdmin);
 
 $('staffWorkspaceCard').classList.toggle('hidden', locked);
 const eventCard=$('eventCard'); if(eventCard) eventCard.classList.toggle('hidden',locked);
@@ -342,7 +347,6 @@ let muslimunSettingData = null, muslimunSettingRows = [];
 let eligibilityCriteriaCache = [], eligibilityDefaultCriteria = [];
 
 function settingAdminReady() { return !!(token() && !expired() && localStorage.getItem(KEY.ROLE)==='admin'); }
-document.addEventListener('shown.bs.tab', ev => { if (ev.target?.getAttribute('data-bs-target') === '#tabSettingsManagement') { const lock=$('lockSettingsMenu'); if(lock) lock.classList.add('hidden'); } });
 function loadSettingManagement() {
  if (!settingAdminReady()) { showToast('Akses terbatas','Menu Setting hanya dapat dibuka oleh Administrator.','warning'); return; }
  gas.run.withSuccessHandler(data=>{
@@ -1232,6 +1236,7 @@ function updateMakeupEventContext() {
     ? `Acara terpilih: ${name}. Pastikan konteks kegiatan sudah benar.`
     : 'Pilih tingkat kegiatan, jenis kegiatan (untuk Desa), dan acara.';
   updateMakeupParticipantOptions();
+  loadMakeupAttendanceStatuses();
   renderLock();
 }
 
@@ -1254,7 +1259,40 @@ function updateMakeupParticipantOptions() {
   const jamaah = $('makeupParticipantType')?.value !== 'tamu';
   $('makeupParticipantFilters')?.classList.toggle('hidden', !jamaah);
   if (jamaah) populateMakeupParticipantFilters();
+  loadMakeupAttendanceStatuses();
   renderMakeupParticipantList();
+}
+
+function loadMakeupAttendanceStatuses() {
+  const requestId = ++makeupStatusRequestId;
+  makeupStatusesById = {};
+  if (!makeupEventContext || !$('makeupDate')?.value) {
+    renderMakeupParticipantList();
+    return;
+  }
+  const payload = {
+    token: token(),
+    tanggal: $('makeupDate').value,
+    tipePeserta: $('makeupParticipantType')?.value || 'jamaah',
+    ...makeupEventContext
+  };
+  const list = $('makeupParticipantList');
+  if (list) list.innerHTML = '<div class="small text-muted p-2">Memuat status kehadiran sesuai tanggal dan sesi...</div>';
+  gas.run.withSuccessHandler(result => {
+    if (requestId !== makeupStatusRequestId) return;
+    makeupStatusesById = result?.statuses || {};
+    renderMakeupParticipantList();
+  }).withFailureHandler(error => {
+    if (requestId !== makeupStatusRequestId) return;
+    makeupStatusesById = {};
+    renderMakeupParticipantList();
+    if (list) {
+      const note = document.createElement('div');
+      note.className = 'small text-danger px-2 pb-2';
+      note.textContent = 'Status belum dapat dimuat: ' + (error.message || 'Periksa koneksi.');
+      list.prepend(note);
+    }
+  }).getMakeupAttendanceStatuses(payload);
 }
 
 function renderMakeupParticipantList() {
@@ -1276,6 +1314,9 @@ function renderMakeupParticipantList() {
   if (!makeupEventContext) {
     const empty = document.createElement('div'); empty.className = 'small text-muted p-2';
     empty.textContent = 'Pilih tingkat kegiatan dan acara terlebih dahulu.'; list.appendChild(empty);
+  } else if (!$('makeupDate')?.value) {
+    const empty = document.createElement('div'); empty.className = 'small text-muted p-2';
+    empty.textContent = 'Pilih tanggal kegiatan untuk menampilkan status Sesi 1 dan Sesi 2.'; list.appendChild(empty);
   } else if (!matches.length) {
     const empty = document.createElement('div'); empty.className = 'small text-muted p-2';
     empty.textContent = query ? 'Peserta tidak ditemukan.' : 'Belum ada data peserta.'; list.appendChild(empty);
@@ -1288,9 +1329,19 @@ function renderMakeupParticipantList() {
         if (checkbox.checked) makeupSelectedIds.add(person.id); else makeupSelectedIds.delete(person.id);
         updateMakeupSelectedCount();
       });
-      const text = document.createElement('span');
+      const text = document.createElement('span'); text.className = 'makeup-person-main';
       text.textContent = `${person.nama} — ${person.kelompok || person.asalDesa || '-'}${person.jenjang ? ' • ' + person.jenjang : ''} (${person.id})`;
-      label.append(checkbox, text); list.appendChild(label);
+      const statusWrap = document.createElement('span'); statusWrap.className = 'makeup-session-statuses';
+      const statuses = makeupStatusesById[String(person.id)] || [];
+      [1, 2].forEach(sessionNo => {
+        const status = statuses.find(item => Number(item.sesi) === sessionNo);
+        if (!status) return;
+        const badge = document.createElement('span');
+        badge.className = 'makeup-status-badge status-' + (status.tone || 'other');
+        badge.textContent = 'S' + sessionNo + ': ' + status.status;
+        statusWrap.appendChild(badge);
+      });
+      label.append(checkbox, text, statusWrap); list.appendChild(label);
     });
   }
   updateMakeupSelectedCount();
@@ -1343,6 +1394,7 @@ function submitMakeupAttendance() {
         if ($('makeupSearch')) $('makeupSearch').value = '';
         renderMakeupParticipantList();
         $('makeupReason').value = '';
+        loadMakeupAttendanceStatuses();
         refreshBulkAttendanceData();
       }
       return;
