@@ -275,15 +275,11 @@ if (sessionCard) sessionCard.hidden = locked;
 const welcomeName = $('headerWelcomeName');
 if (welcomeName) welcomeName.textContent = displayName;
 const attendanceLock = $('lockAttendanceMenu');
-const makeupLock = $('lockMakeupMenu');
 const adminLock = $('lockAdminMenu');
 const settingsLock = $('lockSettingsMenu');
 if (attendanceLock) attendanceLock.classList.toggle('hidden', !locked);
-if (makeupLock) makeupLock.classList.toggle('hidden', !locked);
 if (adminLock) adminLock.classList.toggle('hidden', isAdmin);
-// Setting tetap khusus Administrator: ikon terkunci untuk pengunjung dan Petugas,
-// dan hanya hilang setelah sesi Administrator aktif.
-if (settingsLock) settingsLock.classList.toggle('hidden', isAdmin);
+if (settingsLock) settingsLock.classList.toggle('hidden', isAdmin || !locked || !!document.querySelector('#tabSettingsManagement.show.active'));
 
 $('staffWorkspaceCard').classList.toggle('hidden', locked);
 const eventCard=$('eventCard'); if(eventCard) eventCard.classList.toggle('hidden',locked);
@@ -347,6 +343,7 @@ let muslimunSettingData = null, muslimunSettingRows = [];
 let eligibilityCriteriaCache = [], eligibilityDefaultCriteria = [];
 
 function settingAdminReady() { return !!(token() && !expired() && localStorage.getItem(KEY.ROLE)==='admin'); }
+document.addEventListener('shown.bs.tab', ev => { if (ev.target?.getAttribute('data-bs-target') === '#tabSettingsManagement') { const lock=$('lockSettingsMenu'); if(lock) lock.classList.add('hidden'); } });
 function loadSettingManagement() {
  if (!settingAdminReady()) { showToast('Akses terbatas','Menu Setting hanya dapat dibuka oleh Administrator.','warning'); return; }
  gas.run.withSuccessHandler(data=>{
@@ -1463,7 +1460,7 @@ function loadIzinScheduleOptions() {
       const label = `${item.tanggal}${item.waktuMulai ? ' • ' + item.waktuMulai : ''}${item.waktuSelesai ? '–' + item.waktuSelesai : ''} • ${item.namaAcara}${item.tempat ? ' • ' + item.tempat : ''}`;
       const option = new Option(label, item.id);
       option.dataset.tanggal = item.tanggal || '';
-      option.dataset.namaAcara = item.namaAcara || name;
+      option.dataset.namaAcara = item.namaAcara || payload.namaAcara; // UPDATE: hilangkan referensi variabel name yang tidak didefinisikan.
       select.add(option);
     });
     select.disabled = schedules.length === 0;
@@ -2476,37 +2473,12 @@ function collectAmrinBatchPayload(pin) {
   return {pin,wilayah:amrinUnlockedRegion,tanggal:$('amrinModalSelectedDate').value,jadwal};
 }
 function getAmrinPin(){const pin=prompt('Masukkan PIN pengelola jadwal '+amrinUnlockedRegion+':');return pin===null?'':pin.trim();}
-// UPDATE: Menampilkan pilihan rangkaian tanpa mengubah API atau data sesi lama.
-function handleAmrinSessionModeChange(){
-  const mode=$('amrinModalSessionMode')?.value||'single';
-  $('amrinModalSeriesWrap')?.classList.toggle('hidden',mode!=='add');
-  $('amrinModalSessionNoWrap')?.classList.toggle('hidden',mode!=='add');
-  if(mode==='add') loadAmrinSeriesForForm();
-}
-function loadAmrinSeriesForForm(){
-  if(!amrinUnlockedRegion)return;
-  const select=$('amrinModalSeriesSelect');
-  select.innerHTML='<option value="">Memuat rangkaian...</option>';
-  gas.run.withSuccessHandler(list=>{
-    const rows=Array.isArray(list)?list:[];
-    select.innerHTML='<option value="">Pilih rangkaian</option>'+rows.map(x=>`<option value="${esc(x.id)}">${esc(x.namaAcara)} — ${esc(x.jumlahSesi)} sesi (berikutnya ${esc(x.nextSessionNo)})</option>`).join('');
-    if(!rows.length)select.innerHTML='<option value="">Belum ada rangkaian</option>';
-  }).withFailureHandler(e=>{select.innerHTML='<option value="">Gagal memuat rangkaian</option>';showToast('Rangkaian tidak dapat dimuat',e.message||'Coba lagi.','warning');}).getAmrinScheduleSeries(amrinUnlockedRegion);
-}
-function schedulePayload(pin){
-  const level=$('amrinModalLevel').value, mode=$('amrinModalSessionMode')?.value||'single';
-  const payload={pin,wilayah:amrinUnlockedRegion,tanggal:$('amrinModalSelectedDate').value,tingkatKegiatan:level,jenisKegiatan:level==='Kelompok'?'Pengajian':$('amrinModalKind').value,namaAcara:$('amrinModalEvent').value,waktuMulai:$('amrinModalStart').value,waktuSelesai:$('amrinModalEnd').value,materi:$('amrinModalMateri').value,tempat:$('amrinModalPlace').value,keterangan:[ $('amrinModalSessionLabel')?.value.trim(), $('amrinModalNote').value.trim() ].filter(Boolean).join(' — '),modeRangkaian:mode}; // UPDATE: Label sesi digabung kompatibel ke kolom Keterangan lama.
-  if(mode==='add'){payload.idRangkaian=$('amrinModalSeriesSelect').value;payload.sesiKe=Number($('amrinModalSessionNo').value||2);}
-  return payload;
-}
+function schedulePayload(pin){const level=$('amrinModalLevel').value;return {pin,wilayah:amrinUnlockedRegion,tanggal:$('amrinModalSelectedDate').value,tingkatKegiatan:level,jenisKegiatan:level==='Kelompok'?'Pengajian':$('amrinModalKind').value,namaAcara:$('amrinModalEvent').value,waktuMulai:$('amrinModalStart').value,waktuSelesai:$('amrinModalEnd').value,materi:$('amrinModalMateri').value,tempat:$('amrinModalPlace').value,keterangan:$('amrinModalNote').value};}
 function saveAmrinSchedule(){
   const pin=getAmrinPin();if(!pin)return;
-  // UPDATE: Reset pilihan sesi setelah penyimpanan selesai agar tidak terbawa ke jadwal berikutnya.
-  const runner=gas.run.withSuccessHandler(r=>{showToast('Jadwal tersimpan',r.message||'Jadwal berhasil disimpan.','success',4200,true);bootstrap.Modal.getOrCreateInstance($('amrinScheduleModal')).hide();$('amrinBatchRows').innerHTML='';toggleAmrinBatchMode(false);if($('amrinModalSessionMode'))$('amrinModalSessionMode').value='single';if($('amrinModalSessionLabel'))$('amrinModalSessionLabel').value='';handleAmrinSessionModeChange();fetchAndRenderCalendar();}).withFailureHandler(e=>showToast('Jadwal gagal disimpan',e.message||'Gagal menyimpan jadwal.','danger'));
+  const runner=gas.run.withSuccessHandler(r=>{showToast('Jadwal tersimpan',r.message||'Jadwal berhasil disimpan.','success',4200,true);bootstrap.Modal.getOrCreateInstance($('amrinScheduleModal')).hide();$('amrinBatchRows').innerHTML='';toggleAmrinBatchMode(false);fetchAndRenderCalendar();}).withFailureHandler(e=>showToast('Jadwal gagal disimpan',e.message||'Gagal menyimpan jadwal.','danger'));
   if (amrinBatchMode) { try { runner.saveJadwalAmrinBatch(collectAmrinBatchPayload(pin)); } catch(e) { showToast('Jadwal belum lengkap',e.message,'warning'); } return; }
   const p=schedulePayload(pin);if(!p.namaAcara){showToast('Form jadwal belum lengkap','Pilih nama acara terlebih dahulu.','warning');return;}
-  // UPDATE: Cegah request sesi tambahan tanpa rangkaian dan nomor sesi valid.
-  if(p.modeRangkaian==='add'&&(!p.idRangkaian||!Number.isInteger(p.sesiKe)||p.sesiKe<2)){showToast('Pilihan sesi belum lengkap','Pilih rangkaian dan nomor sesi minimal 2.','warning');return;}
   const id=$('amrinModalScheduleId').value;
   if(id) runner.updateJadwalAmrin({...p,id}); else runner.saveJadwalAmrin(p);
 }
@@ -2525,7 +2497,7 @@ function openAmrinAutoModal() {
   const defaultDay = amrinUnlockedRegion === 'Desa Indihiang' ? 0 : 1;
   const defaultCheck = document.querySelector('.auto-weekday[value="'+defaultDay+'"]'); if(defaultCheck) defaultCheck.checked=true;
   $('autoSaveTemplate').checked=false; $('autoTemplateName').value='';$('autoTemplateNameWrap').classList.add('hidden'); $('autoTemplateSelect').innerHTML='<option value="">Buat pola baru</option>'; 
-  $('autoStartTime').value='';$('autoEndTime').value='';$('autoMateri').value='';$('autoPlace').value='';$('autoNote').value='';$('autoSessionLabel').value=''; // UPDATE: Reset label sesi otomatis.
+  $('autoStartTime').value='';$('autoEndTime').value='';$('autoMateri').value='';$('autoPlace').value='';$('autoNote').value='';
   $('autoPreviewList').innerHTML='';$('autoPreviewSummary').textContent='Belum ada preview.';$('autoGenerateButton').disabled=true;amrinAutoPreview=[];
   updateAmrinAutoEventFields();
   gas.run.withSuccessHandler(list=>{
@@ -2553,7 +2525,7 @@ function applyAmrinTemplate(id) {
   if(t.tingkatKegiatan==='Desa' && amrinUnlockedRegion!=='Desa Indihiang')return;
   if(t.tingkatKegiatan==='Kelompok' && amrinUnlockedRegion==='Desa Indihiang')return;
   if(t.tingkatKegiatan==='Desa'){$('autoKind').value=t.jenisKegiatan;populateAmrinAutoEvents();}
-  $('autoEvent').value=t.namaAcara||'';$('autoStartTime').value=t.waktuMulai||'';$('autoEndTime').value=t.waktuSelesai||'';$('autoMateri').value=t.materi||'';$('autoPlace').value=t.tempat||'';$('autoNote').value=t.keterangan||'';$('autoSessionLabel').value=t.keteranganSesi||''; // UPDATE: Muat label sesi template bila tersedia.
+  $('autoEvent').value=t.namaAcara||'';$('autoStartTime').value=t.waktuMulai||'';$('autoEndTime').value=t.waktuSelesai||'';$('autoMateri').value=t.materi||'';$('autoPlace').value=t.tempat||'';$('autoNote').value=t.keterangan||'';
   const selected=String(t.hariMinggu||'').split(',').map(x=>x.trim());document.querySelectorAll('.auto-weekday').forEach(x=>x.checked=selected.includes(x.value));
   $('autoSaveTemplate').checked=false;amrinAutoPreview=[];$('autoPreviewList').innerHTML='';$('autoPreviewSummary').textContent='Template dimuat. Tekan Preview Jadwal.';$('autoGenerateButton').disabled=true;
 }
@@ -2574,7 +2546,7 @@ function buildAmrinAutoPreview() {
   for(const d=new Date(a);d<=b;d.setDate(d.getDate()+1)){
     if(!days.includes(d.getDay()))continue;
     const date=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
-    rows.push({tanggal:date,tingkatKegiatan:level,jenisKegiatan:kind,namaAcara:name,waktuMulai:startTime,waktuSelesai:endTime,materi:$('autoMateri').value.trim(),tempat:$('autoPlace').value.trim(),keterangan:$('autoNote').value.trim(),keteranganSesi:$('autoSessionLabel').value.trim()}); // UPDATE: Simpan label sesi sebagai metadata payload terpisah.
+    rows.push({tanggal:date,tingkatKegiatan:level,jenisKegiatan:kind,namaAcara:name,waktuMulai:startTime,waktuSelesai:endTime,materi:$('autoMateri').value.trim(),tempat:$('autoPlace').value.trim(),keterangan:$('autoNote').value.trim()});
   }
   if(!rows.length)throw new Error('Tidak ada tanggal yang cocok dengan hari pilihan.');
   if(rows.length>180)throw new Error('Maksimal 180 jadwal dalam satu kali generate. Perpendek periode atau kurangi hari.');
@@ -2583,19 +2555,15 @@ function buildAmrinAutoPreview() {
 function previewAmrinAutoSchedule() {
   try {
     amrinAutoPreview=buildAmrinAutoPreview();
-    $('autoPreviewSummary').textContent=amrinAutoPreview.length+' jadwal akan dibuat untuk '+amrinUnlockedRegion+'. Materi dan keterangan dapat diisi berbeda pada setiap tanggal.';
-    // UPDATE: Preview memuat sesi dan editor materi/keterangan unik untuk setiap tanggal.
-    $('autoPreviewList').innerHTML='<div class="table-responsive"><table class="table table-sm table-bordered align-middle mb-0"><thead><tr><th>Sesi</th><th>Tanggal</th><th>Hari</th><th>Acara & Waktu</th><th>Materi per tanggal</th><th>Keterangan tambahan per tanggal</th></tr></thead><tbody>'+amrinAutoPreview.map((x,i)=>{const d=new Date(x.tanggal+'T12:00:00');return `<tr><td><span class="badge bg-success">Sesi ${i+1}</span></td><td class="text-nowrap">${esc(x.tanggal)}</td><td>${AMRIN_WEEKDAY_NAMES[d.getDay()]}</td><td>${esc(x.namaAcara)}<br><small>${esc(x.waktuMulai||'-')}${x.waktuSelesai?' – '+esc(x.waktuSelesai):''}</small></td><td><textarea class="form-control form-control-sm" rows="2" data-auto-field="materi" data-auto-index="${i}" placeholder="Materi tanggal ini">${esc(x.materi||'')}</textarea></td><td><textarea class="form-control form-control-sm" rows="2" data-auto-field="keterangan" data-auto-index="${i}" placeholder="Keterangan tanggal ini">${esc(x.keterangan||'')}</textarea></td></tr>`;}).join('')+'</tbody></table></div>';
-    // UPDATE: Nilai textarea disimpan ke objek tanggal masing-masing, bukan ke template global.
-    $('autoPreviewList').querySelectorAll('[data-auto-field]').forEach(el=>el.addEventListener('input',()=>{const i=Number(el.dataset.autoIndex);const field=el.dataset.autoField;if(amrinAutoPreview[i] && ['materi','keterangan'].includes(field))amrinAutoPreview[i][field]=el.value;}));
+    $('autoPreviewSummary').textContent=amrinAutoPreview.length+' jadwal akan dibuat untuk '+amrinUnlockedRegion+'.';
+    $('autoPreviewList').innerHTML='<div class="table-responsive"><table class="table table-sm table-bordered mb-0"><thead><tr><th>Tanggal</th><th>Hari</th><th>Acara</th><th>Waktu</th></tr></thead><tbody>'+amrinAutoPreview.map(x=>{const d=new Date(x.tanggal+'T12:00:00');return `<tr><td>${esc(x.tanggal)}</td><td>${AMRIN_WEEKDAY_NAMES[d.getDay()]}</td><td>${esc(x.namaAcara)}</td><td>${esc(x.waktuMulai||'-')}${x.waktuSelesai?' – '+esc(x.waktuSelesai):''}</td></tr>`;}).join('')+'</tbody></table></div>';
     $('autoGenerateButton').disabled=false;
   } catch(e) { amrinAutoPreview=[];$('autoGenerateButton').disabled=true;showToast('Preview belum dapat dibuat',e.message,'warning'); }
 }
 function saveAmrinAutoSchedule() {
   if(!amrinAutoPreview.length){previewAmrinAutoSchedule();if(!amrinAutoPreview.length)return;}
   const pin=getAmrinPin();if(!pin)return;
-  const jadwalDenganLabelSesi=amrinAutoPreview.map(x=>({...x,keterangan:[x.keteranganSesi,x.keterangan].filter(Boolean).join(' — ')})); // UPDATE: Simpan label sesi tanpa kolom database baru.
-  const payload={pin,wilayah:amrinUnlockedRegion,jadwal:jadwalDenganLabelSesi,hariMinggu:[...document.querySelectorAll('.auto-weekday:checked')].map(x=>Number(x.value)),simpanTemplate:$('autoSaveTemplate').checked,namaTemplate:$('autoTemplateName').value.trim()};
+  const payload={pin,wilayah:amrinUnlockedRegion,jadwal:amrinAutoPreview,hariMinggu:[...document.querySelectorAll('.auto-weekday:checked')].map(x=>Number(x.value)),simpanTemplate:$('autoSaveTemplate').checked,namaTemplate:$('autoTemplateName').value.trim()};
   if(payload.simpanTemplate && !payload.namaTemplate){showToast('Nama template belum diisi','Masukkan nama untuk menyimpan pola jadwal.','warning');return;}
   $('autoGenerateButton').disabled=true;
   gas.run.withSuccessHandler(result=>{
@@ -2606,19 +2574,12 @@ function saveAmrinAutoSchedule() {
 
 function editAmrinSchedule(id){
   toggleAmrinBatchMode(false);
-  // UPDATE: Edit jadwal mempertahankan metadata rangkaian/sesi; tidak membuat rangkaian baru.
-  if($('amrinModalSessionMode'))$('amrinModalSessionMode').value='single';
-  handleAmrinSessionModeChange();
   const e=amrinEventsData.find(x=>x.id===id);if(!e)return;
   $('amrinModalScheduleId').value=e.id;$('amrinModalSelectedDate').value=e.tanggal;
   $('amrinModalLevel').value=e.tingkatKegiatan;updateAmrinModalEvents();
   if(e.tingkatKegiatan==='Desa'){$('amrinModalKind').value=e.jenisKegiatan;populateAmrinModalNames();}
   $('amrinModalEvent').value=e.namaAcara;$('amrinModalStart').value=e.waktuMulai||'';$('amrinModalEnd').value=e.waktuSelesai||'';$('amrinModalMateri').value=e.materi||'';$('amrinModalNote').value=e.keterangan||'';
-  $('amrinModalPlace').value=e.tempat||'';$('amrinModalSessionLabel').value='';
-  // UPDATE: Jadwal yang sudah tersimpan ditampilkan sebagai edit biasa agar ID sesi tidak berubah.
-  if($('amrinModalSessionMode'))$('amrinModalSessionMode').value='single';
-  handleAmrinSessionModeChange();
-  $('amrinFormHeading').innerHTML='<i class="bi bi-pencil-square"></i> Edit Jadwal';$('amrinModalTitle').textContent='Ubah Jadwal '+e.tanggal;
+  $('amrinModalPlace').value=e.tempat||'';$('amrinFormHeading').innerHTML='<i class="bi bi-pencil-square"></i> Edit Jadwal';$('amrinModalTitle').textContent='Ubah Jadwal '+e.tanggal;
   $('amrinSaveButton').textContent='Simpan Perubahan';$('amrinCancelEdit').style.display='inline-block';refreshAmrinSuggestions();
   $('amrinExistingEvents').scrollIntoView({behavior:'smooth',block:'nearest'});
 }
