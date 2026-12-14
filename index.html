@@ -251,6 +251,7 @@
   </button>
 </div>
 </div></div></div>
+<div class="mt-3 border-top pt-3"><button type="button" class="btn btn-outline-warning w-100" onclick="openAttendanceStatusEditor()"><i class="bi bi-pencil-square"></i> EDIT STATUS KEHADIRAN (PIN KHUSUS)</button></div>
 </div>
 </section>
 
@@ -330,10 +331,29 @@
   <textarea id="makeupReason" class="form-control" rows="2" maxlength="500" placeholder="Contoh: Petugas lupa melakukan pencatatan saat acara berlangsung."></textarea>
   <button type="button" id="btnSubmitMakeup" class="btn btn-outline-primary w-100 mt-3" onclick="submitMakeupAttendance()">SIMPAN ABSENSI SUSULAN</button>
   <div id="makeupMessage" class="status-message mt-2"></div>
+  <button type="button" class="btn btn-outline-warning w-100 mt-3" onclick="openAttendanceStatusEditor()"><i class="bi bi-pencil-square"></i> EDIT STATUS KEHADIRAN (PIN KHUSUS)</button>
 </div>
     </div>
   </div>
 </section>
+
+
+<!-- UPDATE: Modal bersama untuk edit status dari menu Absensi dan Absensi Susulan. -->
+<div class="modal fade" id="attendanceStatusEditModal" tabindex="-1" aria-hidden="true">
+ <div class="modal-dialog modal-dialog-centered"><div class="modal-content">
+  <div class="modal-header"><h5 class="modal-title"><i class="bi bi-shield-lock"></i> Edit Status Kehadiran</h5><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button></div>
+  <div class="modal-body">
+   <div class="alert alert-warning small">Akses memerlukan sesi Admin/Petugas dan PIN khusus. Gunakan ID Jamaah serta Jadwal_ID dari catatan yang akan dikoreksi.</div>
+   <label class="form-label">ID Jamaah</label><input id="editStatusJamaahId" class="form-control mb-2" placeholder="Contoh: JMH-0001">
+   <label class="form-label">Jadwal_ID</label><input id="editStatusJadwalId" class="form-control mb-2" placeholder="Salin Jadwal_ID dari jadwal resmi">
+   <label class="form-label">Status baru</label><select id="editStatusNew" class="form-select mb-2"><option>Hadir</option><option>Izin</option><option>Sakit</option><option>Tanpa Keterangan</option></select>
+   <label class="form-label">PIN khusus edit status</label><input id="editStatusPin" type="password" class="form-control mb-2" autocomplete="off">
+   <label class="form-label">Alasan perubahan (wajib)</label><textarea id="editStatusReason" class="form-control" rows="3" maxlength="500" placeholder="Jelaskan alasan koreksi status..."></textarea>
+   <div id="attendanceStatusEditMessage" class="status-message mt-2" role="status"></div>
+  </div>
+  <div class="modal-footer"><button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Batal</button><button type="button" id="btnSaveAttendanceStatusEdit" class="btn btn-main" onclick="submitAttendanceStatusEdit()">SIMPAN PERUBAHAN</button></div>
+ </div></div>
+</div>
 
 <!-- TAB VERIFIKASI SDC -->
 <section class="tab-pane fade" id="tabSdcReview">

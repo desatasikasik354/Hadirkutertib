@@ -277,6 +277,8 @@ if (welcomeName) welcomeName.textContent = displayName;
 const attendanceLock = $('lockAttendanceMenu');
 const adminLock = $('lockAdminMenu');
 const settingsLock = $('lockSettingsMenu');
+const izinMenuLock = $('lockIzinMenu'); // UPDATE: sinkronkan ikon Izin/Sakit dengan sesi login petugas.
+if (izinMenuLock && !locked && izinSubmissionSource === 'petugas') izinMenuLock.classList.add('hidden');
 if (attendanceLock) attendanceLock.classList.toggle('hidden', !locked);
 if (adminLock) adminLock.classList.toggle('hidden', isAdmin);
 if (settingsLock) settingsLock.classList.toggle('hidden', isAdmin || !locked || !!document.querySelector('#tabSettingsManagement.show.active'));
@@ -604,7 +606,7 @@ function renderIzinAccess(locked, message) {
 const lockBox = $('izinLockBox');
 const formBox = $('izinFormContent');
 const menuLock = $('lockIzinMenu');
-if (menuLock) menuLock.style.visibility = locked ? 'visible' : 'hidden';
+if (menuLock) menuLock.classList.toggle('hidden', !locked || (izinSubmissionSource === 'petugas' && !expired())); // UPDATE: ikon gembok mengikuti akses aktual, bukan visibility saja.
 if (lockBox) lockBox.classList.toggle('hidden', !locked);
 if (formBox) formBox.classList.toggle('hidden', !!locked);
 if (locked) {
@@ -1424,6 +1426,21 @@ function submitMakeupAttendance() {
   next();
 }
 
+// UPDATE: Editor status dipakai bersama dari tab Absensi dan Absensi Susulan.
+function openAttendanceStatusEditor() {
+  if (expired()) { openStaffAccess(); return; }
+  const modal = $('attendanceStatusEditModal');
+  if (modal && window.bootstrap) bootstrap.Modal.getOrCreateInstance(modal).show();
+}
+function submitAttendanceStatusEdit() {
+  if (expired()) { msg('attendanceStatusEditMessage','Sesi petugas berakhir. Login kembali melalui menu Absensi.',false); return; }
+  const payload = {token:token(), id:$('editStatusJamaahId').value.trim(), jadwalId:$('editStatusJadwalId').value.trim(), editPin:$('editStatusPin').value, status:$('editStatusNew').value, alasan:$('editStatusReason').value.trim()};
+  const button=$('btnSaveAttendanceStatusEdit'); if(button) button.disabled=true;
+  gas.run.withSuccessHandler(result=>{if(button)button.disabled=false;msg('attendanceStatusEditMessage',result.message||'Status berhasil diperbarui.',true);$('editStatusPin').value='';$('editStatusReason').value='';})
+    .withFailureHandler(error=>{if(button)button.disabled=false;msg('attendanceStatusEditMessage',error.message||'Gagal mengubah status.',false);})
+    .editAttendanceStatus(payload);
+}
+
 function registerGuest() { if (expired()) { lockStaffSession('Sesi berakhir.'); return; } const p = { token: token(), nama: $('newGuestName').value, jenisKelamin: $('newGuestGender').value, asalDesa: $('newGuestVillage').value, keterangan: $('newGuestNote').value }; gas.run.withSuccessHandler(r => { msg('guestMessage', 'Tamu tersimpan: ' + r.nama + ' (' + r.id + ').', true); $('newGuestName').value = ''; $('newGuestGender').value = ''; $('newGuestVillage').value = ''; $('newGuestNote').value = ''; gas.run.withSuccessHandler(d => { tamuData = d || []; updateParticipantList(); updateRecapOptions(); updateMakeupParticipantOptions(); }).getTamuList(); }).withFailureHandler(e => msg('guestMessage', e.message, false)).addTamu(p); }
 
 function resetIzinScheduleOptions() {
@@ -1446,7 +1463,8 @@ function loadIzinScheduleOptions() {
     id: selectedPermission.id,
     tingkatKegiatan: $('izinLevel').value,
     jenisKegiatan: $('izinLevel').value === 'Kelompok' ? 'Pengajian' : $('izinKind').value,
-    namaAcara: $('izinEventName').value
+    namaAcara: $('izinEventName').value,
+    source: izinSubmissionSource, token: izinSubmissionSource === 'petugas' ? token() : '' // UPDATE: backend membedakan jadwal hari ini dan koreksi TK lampau.
   };
   select.innerHTML = '<option value="">Memuat jadwal resmi...</option>';
   select.disabled = true;
@@ -1457,13 +1475,14 @@ function loadIzinScheduleOptions() {
     const schedules = Array.isArray(result?.jadwal) ? result.jadwal : [];
     select.innerHTML = '<option value="">Pilih jadwal resmi</option>';
     schedules.forEach(item => {
-      const label = `${item.tanggal}${item.waktuMulai ? ' • ' + item.waktuMulai : ''}${item.waktuSelesai ? '–' + item.waktuSelesai : ''} • ${item.namaAcara}${item.tempat ? ' • ' + item.tempat : ''}`;
+      const label = `${item.pastTk ? 'KOREKSI TK LAMPAU • ' : 'HARI INI • '}${item.tanggal}${item.waktuMulai ? ' • ' + item.waktuMulai : ''}${item.waktuSelesai ? '–' + item.waktuSelesai : ''} • ${item.namaAcara}${item.sesiKe ? ' • Sesi ' + item.sesiKe : ''}${item.tempat ? ' • ' + item.tempat : ''}`; // UPDATE: label jadwal hari ini/koreksi TK lampau.
       const option = new Option(label, item.id);
       option.dataset.tanggal = item.tanggal || '';
       option.dataset.namaAcara = item.namaAcara || payload.namaAcara; // UPDATE: hilangkan referensi variabel name yang tidak didefinisikan.
       select.add(option);
     });
     select.disabled = schedules.length === 0;
+    select.classList.toggle('hk-permission-today-pulse', schedules.some(x => !x.pastTk)); // UPDATE: indikator hijau berkedip untuk jadwal hari ini.
     if (hint) { hint.textContent = result?.message || (schedules.length ? 'Pilih jadwal resmi.' : 'Belum ada jadwal yang cocok.'); hint.classList.remove('hidden'); }
   }).withFailureHandler(error => {
     if (requestId !== izinScheduleRequestId) return;

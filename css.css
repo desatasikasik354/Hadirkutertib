@@ -4198,3 +4198,15 @@ body.today-stats-modal-open{overflow:hidden}
 .makeup-status-badge.status-absent{background:#fff0f0;border-color:#efb7b7;color:#a12626}
 .makeup-status-badge.status-other{background:#f1f3f2;border-color:#d5ddda;color:#53615b}
 @media(max-width:600px){.makeup-session-statuses{flex:1 1 100%;justify-content:flex-start;padding-left:26px}.makeup-person-main{flex-basis:calc(100% - 40px)}}
+
+
+/* UPDATE: Indikator jadwal resmi yang berlangsung hari ini pada form perizinan. */
+.hk-permission-today-pulse {
+  border: 2px solid #16a34a !important;
+  background-color: #ecfdf5 !important;
+  animation: hkPermissionPulse 1.25s ease-in-out infinite;
+}
+@keyframes hkPermissionPulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(22,163,74,.18); border-color: #16a34a; }
+  50% { box-shadow: 0 0 0 5px rgba(22,163,74,.16); border-color: #15803d; }
+}
