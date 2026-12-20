@@ -2510,6 +2510,40 @@ function msg(id, text, ok) {
   }
   showToast(ok ? 'Berhasil' : 'Terjadi kesalahan', cleanText, ok ? 'success' : 'danger');
 }
+// UPDATE: Memuat jadwal kalender dengan indikator ringan dan proteksi respons berurutan.
+function fetchAndRenderCalendar() {
+  if (!amrinUnlockedRegion) return;
+
+  const requestId = ++amrinCalendarRequestId;
+  const loading = $('amrinCalendarLoading');
+  if (loading) {
+    loading.classList.remove('d-none');
+    loading.setAttribute('aria-hidden', 'false');
+  }
+
+  // Kalender yang sudah tampil tidak dikosongkan selama data baru diminta.
+  gas.run.withSuccessHandler(data => {
+    if (requestId !== amrinCalendarRequestId) return;
+    amrinEventsData = Array.isArray(data) ? data : [];
+    renderCalendar();
+    refreshAmrinPlaceOptions();
+    if (loading) {
+      loading.classList.add('d-none');
+      loading.setAttribute('aria-hidden', 'true');
+    }
+  }).withFailureHandler(error => {
+    if (requestId !== amrinCalendarRequestId) return;
+    if (loading) {
+      loading.classList.add('d-none');
+      loading.setAttribute('aria-hidden', 'true');
+    }
+    showToast(
+      'Jadwal gagal dimuat',
+      (error && error.message) || 'Periksa koneksi lalu coba kembali.',
+      'danger'
+    );
+  }).getJadwalAmrin(amrinUnlockedRegion);
+}
 function changeMonth(offset) { currentCalDate.setDate(1); currentCalDate.setMonth(currentCalDate.getMonth() + offset); renderCalendar(); }
 function renderCalendar() {
   const year=currentCalDate.getFullYear(), month=currentCalDate.getMonth();
