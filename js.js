@@ -357,6 +357,55 @@ function loadSettingManagement() {
  gas.run.withSuccessHandler(items=>{settingGuardianCache=items||[];renderSettingGuardianList();}).withFailureHandler(e=>msg('settingGuardianMessage',e.message,false)).getGuardianRelations({token:token()});
  gas.run.withSuccessHandler(data=>{eligibilityCriteriaCache=data.criteria||[];eligibilityDefaultCriteria=data.defaults||[];renderEligibilityCriteria();}).withFailureHandler(e=>msg('settingEligibilityMessage',e.message,false)).getEligibilityCriteria({token:token()});
  loadEligibilityOverview();
+ loadAdminEventRules(); // UPDATE: muat aturan kegiatan yang dapat dikelola Admin.
+}
+
+// UPDATE: editor aturan kelayakan kegiatan. Data disimpan sebagai satu konfigurasi tervalidasi.
+let adminEventRulesCache = null;
+function loadAdminEventRules(){
+ if(!settingAdminReady())return;
+ const list=$('adminEventRulesList');if(list)list.textContent='Memuat aturan kegiatan...';
+ gas.run.withSuccessHandler(data=>{adminEventRulesCache=JSON.parse(JSON.stringify(data.rules||{}));renderAdminEventRules();renderAdminEventRulesHistory(data.history||[]);})
+ .withFailureHandler(e=>{if(list)list.textContent=e.message||'Gagal memuat aturan.';msg('adminEventRulesMessage',e.message,false);})
+ .getAdminEventRules({token:token()});
+}
+function renderAdminEventRules(){
+ const root=$('adminEventRulesList');if(!root||!adminEventRulesCache)return;root.replaceChildren();
+ const groups=[{title:'Kegiatan Tingkat Kelompok',key:'kelompok',kind:''},...Object.keys(adminEventRulesCache.desa||{}).map(kind=>({title:kind+' Tingkat Desa',key:'desa',kind}))];
+ const levels=['Caberawit','APR/AR','Usman','Dewasa'];
+ groups.forEach(group=>{
+  const entries=group.key==='kelompok'?adminEventRulesCache.kelompok:(adminEventRulesCache.desa[group.kind]||{});
+  const card=document.createElement('div');card.className='app-card mb-3';const title=document.createElement('h6');title.className='fw-bold mb-3';title.textContent=group.title;card.append(title);
+  Object.keys(entries||{}).forEach(name=>{
+   const rule=entries[name],box=document.createElement('div');box.className='border rounded-3 p-3 mb-3';
+   const head=document.createElement('div');head.className='d-flex justify-content-between align-items-center gap-2 mb-2';const nm=document.createElement('strong');nm.textContent=name;const active=document.createElement('div');active.className='form-check form-switch';const toggle=document.createElement('input');toggle.type='checkbox';toggle.className='form-check-input';toggle.checked=rule.active!==false;toggle.id='eventRuleActive_'+group.key+'_'+group.kind+'_'+name;toggle.addEventListener('change',()=>rule.active=toggle.checked);const lab=document.createElement('label');lab.className='form-check-label small';lab.htmlFor=toggle.id;lab.textContent='Aktif';active.append(toggle,lab);head.append(nm,active);box.append(head);
+   const lwrap=document.createElement('div');lwrap.className='mb-2';const ll=document.createElement('label');ll.className='form-label small fw-semibold';ll.textContent='Jenjang yang memenuhi syarat';lwrap.append(ll);const checks=document.createElement('div');checks.className='d-flex flex-wrap gap-3';levels.forEach(level=>{const id='lvl_'+group.key+'_'+group.kind+'_'+name+'_'+level;const w=document.createElement('div');w.className='form-check';const cb=document.createElement('input');cb.type='checkbox';cb.className='form-check-input';cb.id=id;cb.checked=(rule.jenjang||[]).includes(level);cb.addEventListener('change',()=>{rule.jenjang=levels.filter(x=>{const el=checks.querySelector('[data-level="'+x+'"]');return el&&el.checked;});});cb.dataset.level=level;const label=document.createElement('label');label.className='form-check-label small';label.htmlFor=id;label.textContent=level;w.append(cb,label);checks.append(w);});lwrap.append(checks);box.append(lwrap);
+   const row=document.createElement('div');row.className='row g-2';const genderCol=document.createElement('div');genderCol.className='col-md-4';const gl=document.createElement('label');gl.className='form-label small fw-semibold';gl.textContent='Jenis kelamin';const gs=document.createElement('select');gs.className='form-select form-select-sm';[['','Semua'],['L','Laki-laki'],['P','Perempuan']].forEach(([v,t])=>gs.add(new Option(t,v)));gs.value=rule.gender||'';gs.addEventListener('change',()=>rule.gender=gs.value);genderCol.append(gl,gs);
+   const roleCol=document.createElement('div');roleCol.className='col-md-8';const rl=document.createElement('label');rl.className='form-label small fw-semibold';rl.textContent='Dapukan yang diizinkan (pisahkan dengan koma; kosong berarti semua dapukan)';const rt=document.createElement('textarea');rt.className='form-control form-control-sm';rt.rows=2;rt.value=(rule.dapukanAny||[]).join(', ');rt.placeholder='Contoh: 995, Wakil 995, Mubaligh Desa';rt.addEventListener('change',()=>rule.dapukanAny=rt.value.split(/[,;\n]+/).map(x=>x.trim()).filter(Boolean));roleCol.append(rl,rt);row.append(genderCol,roleCol);box.append(row);card.append(box);
+  });root.append(card);
+ });
+}
+function renderAdminEventRulesHistory(history){const el=$('adminEventRulesHistory');if(!el)return;el.replaceChildren();if(!history.length){el.textContent='Belum ada perubahan yang disimpan melalui modul ini.';return;}history.forEach(item=>{const row=document.createElement('div');row.className='border-bottom py-2';const strong=document.createElement('strong');strong.textContent='Versi '+item.version+' — '+(item.note||'Pembaruan aturan');const meta=document.createElement('div');meta.className='text-muted';meta.textContent=(item.changedAt?new Date(item.changedAt).toLocaleString('id-ID'):'Waktu tidak tersedia')+' · '+(item.changedBy||'Administrator');row.append(strong,meta);el.append(row);});}
+function addAdminEventRule(){
+ if(!settingAdminReady()||!adminEventRulesCache)return;
+ const level=prompt('Tingkat kegiatan baru: ketik Kelompok atau Desa','Kelompok');if(!level)return;
+ if(!['Kelompok','Desa'].includes(level.trim())){alert('Tingkat harus Kelompok atau Desa.');return;}
+ let kind='';if(level.trim()==='Desa'){kind=prompt('Kategori kegiatan Desa (contoh: Pengajian atau Forum Musyawaroh)','Pengajian');if(!kind)return;kind=kind.trim();if(kind==='Piket'){alert('Kategori Piket dikelola oleh konfigurasi sistem.');return;}adminEventRulesCache.desa[kind]=adminEventRulesCache.desa[kind]||{};}
+ const name=(prompt('Nama kegiatan baru:')||'').trim();if(!name)return;
+ const target=level.trim()==='Kelompok'?adminEventRulesCache.kelompok:adminEventRulesCache.desa[kind];
+ if(target[name]){alert('Nama kegiatan sudah tersedia.');return;}
+ target[name]={jenjang:['Caberawit','APR/AR','Usman','Dewasa'],gender:'',dapukanAny:[],active:true};renderAdminEventRules();
+}
+function saveAdminEventRules(){
+ if(!settingAdminReady()||!adminEventRulesCache)return;
+ // Sinkronkan nilai checkbox jenjang terakhir sebelum dikirim.
+ const root=$('adminEventRulesList');root.querySelectorAll('.form-check-input[data-level]').forEach(cb=>{const parts=cb.id.split('_');const level=cb.dataset.level;const group=parts[1],kind=parts[2];const name=parts.slice(3,-1).join('_');const target=group==='kelompok'?adminEventRulesCache.kelompok[name]:adminEventRulesCache.desa[kind][name];if(target){target.jenjang=target.jenjang||[];if(cb.checked&&!target.jenjang.includes(level))target.jenjang.push(level);if(!cb.checked)target.jenjang=target.jenjang.filter(x=>x!==level);}});
+ root.querySelectorAll('textarea').forEach((ta,i)=>{const names=[];Object.keys(adminEventRulesCache.kelompok).forEach(n=>names.push(['kelompok','',n,adminEventRulesCache.kelompok[n]]));Object.keys(adminEventRulesCache.desa).forEach(k=>Object.keys(adminEventRulesCache.desa[k]||{}).forEach(n=>names.push(['desa',k,n,adminEventRulesCache.desa[k][n]])));if(names[i])names[i][3].dapukanAny=ta.value.split(/[,;\n]+/).map(x=>x.trim()).filter(Boolean);});
+ if(!confirm('Simpan seluruh perubahan aturan kelayakan? Pastikan jenjang, gender, dan dapukan sudah diperiksa.'))return;
+ const btn=root.closest('.tab-pane')?.querySelector('.btn-main');if(btn){btn.disabled=true;btn.textContent='MENYIMPAN...';}
+ gas.run.withSuccessHandler(r=>{if(btn){btn.disabled=false;btn.textContent='SIMPAN SEMUA ATURAN';}msg('adminEventRulesMessage',r.message,true);loadAdminEventRules();loadEvents();})
+ .withFailureHandler(e=>{if(btn){btn.disabled=false;btn.textContent='SIMPAN SEMUA ATURAN';}msg('adminEventRulesMessage',e.message,false);})
+ .saveAdminEventRules({token:token(),rules:adminEventRulesCache,note:$('adminEventRulesNote')?.value||''});
 }
 
 function renderEligibilityCriteria(){
