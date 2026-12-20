@@ -4217,3 +4217,36 @@ body.today-stats-modal-open{overflow:hidden}
 .amrin-region-chip:hover,.amrin-region-chip.active{background:#ecfdf5;border-color:#059669;box-shadow:0 5px 16px rgba(5,150,105,.12)}
 .amrin-region-chip-icon{display:grid;place-items:center;width:36px;height:36px;border-radius:11px;background:#d1fae5;font-size:1.1rem}
 .amrin-session-card{border:1px solid #d1fae5;background:#f8fffc;border-radius:14px;padding:1rem}
+
+/* UPDATE: Penyelarasan warna hijau dan keterbacaan preview Jadwal Otomatis */
+.amrin-auto-info{
+  background:#ecfdf5!important;
+  border:1px solid #a7f3d0!important;
+  color:#065f46!important;
+  border-left:4px solid #059669!important;
+}
+.amrin-auto-info::before{content:"";display:inline-block}
+.amrin-preview-table-wrap{max-height:340px;overflow:auto;border-radius:10px}
+.amrin-preview-table-wrap table{min-width:900px;background:#fff}
+.amrin-preview-table-wrap thead th{
+  position:sticky;top:0;z-index:2;background:#065f46!important;color:#fff!important;
+  white-space:nowrap;border-color:#047857!important
+}
+.amrin-preview-table-wrap tbody tr:nth-child(even){background:#f0fdf4}
+.amrin-preview-table-wrap tbody tr:hover{background:#dcfce7}
+.amrin-preview-session{
+  display:inline-block;padding:.2rem .55rem;border-radius:999px;
+  background:#d1fae5;color:#065f46;font-weight:700;white-space:nowrap
+}
+.amrin-color-swatch{
+  display:inline-block;width:17px;height:17px;border-radius:5px;
+  border:1px solid rgba(15,23,42,.18);vertical-align:middle;margin-right:6px
+}
+.amrin-session-card{
+  border:1px solid #a7f3d0;background:#f0fdf8;border-radius:14px;padding:1rem
+}
+@media(max-width:767.98px){
+  #amrinAutoModal .modal-body{padding:.85rem}
+  #amrinAutoModal .amrin-session-card{padding:.8rem}
+  .amrin-preview-table-wrap{max-height:280px}
+}

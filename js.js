@@ -2556,6 +2556,7 @@ function toggleAmrinAutoSession2() {
   const enabled = $('autoEnableSession2').checked;
   $('autoSession2Fields').classList.toggle('hidden', !enabled);
 }
+// UPDATE: Preview memuat keterangan setiap sesi dan data visual secara lengkap.
 function buildAmrinAutoPreview() {
   const start=$('autoStartDate').value,end=$('autoEndDate').value;
   const days=[...document.querySelectorAll('.auto-weekday:checked')].map(x=>Number(x.value));
@@ -2566,17 +2567,21 @@ function buildAmrinAutoPreview() {
   if(days.length===0)throw new Error('Pilih minimal satu hari kegiatan.');
   if(!name)throw new Error('Pilih nama acara.');
   if(level==='Desa'&&!kind)throw new Error('Pilih jenis kegiatan Desa.');
+  const note=$('autoNote').value.trim();
   const sessions=[{
     sesiKe:1,waktuMulai:$('autoStartTime').value,waktuSelesai:$('autoEndTime').value,
-    materi:$('autoMateri').value.trim(),warna:$('autoColor1').value
+    materi:$('autoMateri').value.trim(),keteranganSesi:$('autoSessionLabel1').value.trim(),
+    warna:$('autoColor1').value
   }];
   if($('autoEnableSession2').checked){
     sessions.push({sesiKe:2,waktuMulai:$('autoS2StartTime').value,waktuSelesai:$('autoS2EndTime').value,
-      materi:$('autoS2Materi').value.trim(),warna:$('autoColor2').value});
+      materi:$('autoS2Materi').value.trim(),keteranganSesi:$('autoSessionLabel2').value.trim(),
+      warna:$('autoColor2').value});
   }
   sessions.forEach((s,i)=>{
     if(!s.waktuMulai||!s.waktuSelesai)throw new Error('Waktu mulai dan selesai sesi '+(i+1)+' wajib diisi.');
     if(s.waktuSelesai<=s.waktuMulai)throw new Error('Waktu selesai sesi '+(i+1)+' harus setelah waktu mulai.');
+    if(!s.keteranganSesi)throw new Error('Keterangan sesi '+(i+1)+' wajib diisi.');
     if(i&&s.waktuMulai===sessions[0].waktuMulai)throw new Error('Waktu mulai Sesi 1 dan Sesi 2 harus berbeda.');
   });
   const a=new Date(start+'T12:00:00'),b=new Date(end+'T12:00:00');
@@ -2587,7 +2592,9 @@ function buildAmrinAutoPreview() {
     const date=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
     sessions.forEach(s=>rows.push({tanggal:date,tingkatKegiatan:level,jenisKegiatan:kind,namaAcara:name,
       waktuMulai:s.waktuMulai,waktuSelesai:s.waktuSelesai,materi:s.materi,tempat:$('autoPlace').value.trim(),
-      keterangan:$('autoNote').value.trim(),sesiKe:s.sesiKe,warna:s.warna}));
+      // Keterangan sesi disimpan bersama keterangan tambahan pada kolom Keterangan yang sudah ada.
+      keterangan:[s.keteranganSesi,note].filter(Boolean).join(' | '),keteranganSesi:s.keteranganSesi,
+      sesiKe:s.sesiKe,warna:s.warna}));
   }
   if(!rows.length)throw new Error('Tidak ada tanggal yang cocok dengan hari pilihan.');
   if(rows.length>180)throw new Error('Maksimal 180 baris jadwal termasuk seluruh sesi. Perpendek periode atau kurangi hari.');
@@ -2596,10 +2603,21 @@ function buildAmrinAutoPreview() {
 function previewAmrinAutoSchedule() {
   try {
     amrinAutoPreview=buildAmrinAutoPreview();
-    $('autoPreviewSummary').textContent=amrinAutoPreview.length+' jadwal akan dibuat untuk '+amrinUnlockedRegion+'.';
-    $('autoPreviewList').innerHTML='<div class="table-responsive"><table class="table table-sm table-bordered mb-0"><thead><tr><th>Tanggal</th><th>Hari</th><th>Acara</th><th>Sesi</th><th>Materi</th><th>Waktu</th><th>Warna</th></tr></thead><tbody>'+amrinAutoPreview.map(x=>{const d=new Date(x.tanggal+'T12:00:00');return `<tr><td>${esc(x.tanggal)}</td><td>${AMRIN_WEEKDAY_NAMES[d.getDay()]}</td><td>${esc(x.namaAcara)}</td><td>${esc(x.waktuMulai||'-')}${x.waktuSelesai?' – '+esc(x.waktuSelesai):''}</td></tr>`;}).join('')+'</tbody></table></div>';
+    const dates=new Set(amrinAutoPreview.map(x=>x.tanggal)).size;
+    $('autoPreviewSummary').textContent=amrinAutoPreview.length+' sesi jadwal pada '+dates+' tanggal untuk '+amrinUnlockedRegion+'. Periksa setiap sesi sebelum menyimpan.';
+    $('autoPreviewList').innerHTML='<div class="table-responsive amrin-preview-table-wrap"><table class="table table-sm table-bordered align-middle mb-0"><thead><tr><th>Tanggal</th><th>Hari</th><th>Acara</th><th>Sesi</th><th>Keterangan Sesi</th><th>Materi</th><th>Waktu</th><th>Warna</th></tr></thead><tbody>'+amrinAutoPreview.map(x=>{
+      const d=new Date(x.tanggal+'T12:00:00');
+      const dateLabel=new Intl.DateTimeFormat('id-ID',{day:'2-digit',month:'short',year:'numeric'}).format(d);
+      const color=/^#[0-9a-fA-F]{6}$/.test(x.warna||'')?x.warna:'#047857';
+      return `<tr><td class="text-nowrap">${esc(dateLabel)}</td><td>${AMRIN_WEEKDAY_NAMES[d.getDay()]}</td><td>${esc(x.namaAcara)}</td><td><span class="amrin-preview-session">Sesi ${Number(x.sesiKe)||1}</span></td><td>${esc(x.keteranganSesi||'-')}</td><td>${esc(x.materi||'-')}</td><td class="text-nowrap">${esc(x.waktuMulai||'-')}${x.waktuSelesai?' – '+esc(x.waktuSelesai):''}</td><td><span class="amrin-color-swatch" style="background-color:${color}"></span><span class="small">${esc(color)}</span></td></tr>`;
+    }).join('')+'</tbody></table></div>';
     $('autoGenerateButton').disabled=false;
-  } catch(e) { amrinAutoPreview=[];$('autoGenerateButton').disabled=true;showToast('Preview belum dapat dibuat',e.message,'warning'); }
+  } catch(e) {
+    amrinAutoPreview=[];$('autoGenerateButton').disabled=true;
+    $('autoPreviewSummary').textContent=e.message||'Periksa kembali data jadwal.';
+    $('autoPreviewList').innerHTML='';
+    showToast('Preview belum dapat dibuat',e.message,'warning');
+  }
 }
 function saveAmrinAutoSchedule() {
   if(!amrinAutoPreview.length){previewAmrinAutoSchedule();if(!amrinAutoPreview.length)return;}

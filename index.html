@@ -853,9 +853,9 @@ body:has(#izinSuccessModal.show) .modal-backdrop.show {
     <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Tutup"></button>
    </div>
    <div class="modal-body">
-    <div class="alert alert-info small">Buat jadwal berulang berdasarkan rentang tanggal dan hari kegiatan. Periksa preview sebelum menyimpan. Jadwal yang sudah ada akan ditangani oleh pemeriksaan duplikasi di server.</div>
+    <div class="alert amrin-auto-info small">Buat jadwal berulang berdasarkan rentang tanggal dan hari kegiatan. Periksa preview sebelum menyimpan. Jadwal yang sudah ada akan ditangani oleh pemeriksaan duplikasi di server.</div>
     <div class="row g-2 mb-3">
-     <div class="col-md-6">
+     <div class="col-12">
       <label class="form-label fw-semibold" for="autoTemplateSelect">Gunakan template tersimpan</label>
       <select id="autoTemplateSelect" class="form-select" onchange="applyAmrinTemplate(this.value)">
        <option value="">Buat pola baru</option>
@@ -893,6 +893,7 @@ body:has(#izinSuccessModal.show) .modal-backdrop.show {
       <div class="col-6"><label class="form-label" for="autoStartTime">Waktu mulai</label><input id="autoStartTime" type="time" class="form-control"></div>
       <div class="col-6"><label class="form-label" for="autoEndTime">Waktu selesai</label><input id="autoEndTime" type="time" class="form-control"></div>
       <div class="col-md-6"><label class="form-label" for="autoMateri">Materi sesi 1</label><input id="autoMateri" class="form-control" placeholder="Materi sesi pertama"></div>
+      <div class="col-md-6"><label class="form-label" for="autoSessionLabel1">Keterangan sesi 1</label><input id="autoSessionLabel1" class="form-control" placeholder="Contoh: Sesi siang"></div>
       <div class="col-md-6"><label class="form-label" for="autoColor1">Warna jadwal</label><select id="autoColor1" class="form-select"><option value="#047857">Emerald</option><option value="#2563eb">Biru</option><option value="#7c3aed">Ungu</option><option value="#d97706">Amber</option><option value="#e11d48">Merah muda</option></select></div>
      </div></div></div>
      <div class="col-12"><div class="amrin-session-card"><div class="form-check mb-2"><input id="autoEnableSession2" class="form-check-input" type="checkbox" onchange="toggleAmrinAutoSession2()"><label class="form-check-label fw-semibold" for="autoEnableSession2">Tambahkan Sesi 2 pada tanggal yang sama</label></div>
@@ -900,10 +901,10 @@ body:has(#izinSuccessModal.show) .modal-backdrop.show {
        <div class="col-6"><label class="form-label" for="autoS2StartTime">Waktu mulai sesi 2</label><input id="autoS2StartTime" type="time" class="form-control"></div>
        <div class="col-6"><label class="form-label" for="autoS2EndTime">Waktu selesai sesi 2</label><input id="autoS2EndTime" type="time" class="form-control"></div>
        <div class="col-md-6"><label class="form-label" for="autoS2Materi">Materi sesi 2</label><input id="autoS2Materi" class="form-control" placeholder="Materi sesi kedua"></div>
+       <div class="col-md-6"><label class="form-label" for="autoSessionLabel2">Keterangan sesi 2</label><input id="autoSessionLabel2" class="form-control" placeholder="Contoh: Sesi malam"></div>
        <div class="col-md-6"><label class="form-label" for="autoColor2">Warna jadwal</label><select id="autoColor2" class="form-select"><option value="#2563eb">Biru</option><option value="#047857">Emerald</option><option value="#7c3aed">Ungu</option><option value="#d97706">Amber</option><option value="#e11d48">Merah muda</option></select></div>
       </div></div></div>
      <div class="col-md-6"><label class="form-label fw-semibold" for="autoPlace">Tempat</label><input id="autoPlace" class="form-control" placeholder="Tempat kegiatan"></div>
-     <div class="col-md-6"><label class="form-label fw-semibold" for="autoSessionLabel">Keterangan Sesi</label><input id="autoSessionLabel" class="form-control" placeholder="Contoh: Sesi pagi / sesi siang"></div>
      <div class="col-12"><label class="form-label fw-semibold" for="autoNote">Keterangan tambahan</label><textarea id="autoNote" class="form-control" rows="2" placeholder="Keterangan tambahan (opsional)"></textarea></div>
     </div>
     <div class="form-check mt-3">
