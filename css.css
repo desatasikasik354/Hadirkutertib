@@ -4210,3 +4210,10 @@ body.today-stats-modal-open{overflow:hidden}
   0%, 100% { box-shadow: 0 0 0 0 rgba(22,163,74,.18); border-color: #16a34a; }
   50% { box-shadow: 0 0 0 5px rgba(22,163,74,.16); border-color: #15803d; }
 }
+
+/* UPDATE: Kartu pemilih wilayah dan panel sesi generate Jadwal Amrin */
+.amrin-region-picker{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:.75rem}
+.amrin-region-chip{display:flex;align-items:center;gap:.65rem;text-align:left;border:1px solid #d1fae5;background:#fff;border-radius:14px;padding:.85rem 1rem;color:#065f46;font-weight:600;transition:all .18s ease}
+.amrin-region-chip:hover,.amrin-region-chip.active{background:#ecfdf5;border-color:#059669;box-shadow:0 5px 16px rgba(5,150,105,.12)}
+.amrin-region-chip-icon{display:grid;place-items:center;width:36px;height:36px;border-radius:11px;background:#d1fae5;font-size:1.1rem}
+.amrin-session-card{border:1px solid #d1fae5;background:#f8fffc;border-radius:14px;padding:1rem}
