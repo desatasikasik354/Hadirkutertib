@@ -4291,3 +4291,48 @@ input[type="checkbox"], input[type="radio"], .form-check-input, input[type="rang
 .form-switch .form-check-input:checked { background-color:#047857!important; border-color:#047857!important; }
 .hk-gender-filter { min-width:150px; max-width:220px; }
 @media(max-width:576px){ .hk-notice-content{padding:24px 20px 20px}.hk-gender-filter{max-width:none;width:100%} }
+
+
+/* UPDATE: indikator loading kalender mengikuti tema Emerald HADIRKUTERTIB. */
+.hk-calendar-loading {
+  display: flex;
+  align-items: center;
+  gap: .65rem;
+  padding: .65rem .85rem;
+  margin: 0 0 .65rem;
+  color: #065f46;
+  background: #ecfdf5;
+  border: 1px solid #a7f3d0;
+  border-radius: .65rem;
+  font-size: .9rem;
+}
+.hk-calendar-loading .spinner-border { color: #047857; }
+.hk-calendar-loading.d-none { display: none !important; }
+
+/* UPDATE: elemen informasi yang tersisa memakai Emerald, bukan biru generik. */
+.notification-item-icon,
+.notification-item-icon.level-info { color: #047857; }
+
+/* UPDATE: fokus kontrol dan tombol primer konsisten dengan palet Emerald. */
+:root {
+  --bs-primary: #047857;
+  --bs-primary-rgb: 4, 120, 87;
+  --bs-link-color: #047857;
+  --bs-link-hover-color: #065f46;
+}
+.btn-primary {
+  --bs-btn-bg: #047857;
+  --bs-btn-border-color: #047857;
+  --bs-btn-hover-bg: #065f46;
+  --bs-btn-hover-border-color: #065f46;
+  --bs-btn-active-bg: #064e3b;
+  --bs-btn-active-border-color: #064e3b;
+}
+.btn-outline-primary {
+  --bs-btn-color: #047857;
+  --bs-btn-border-color: #047857;
+  --bs-btn-hover-bg: #047857;
+  --bs-btn-hover-border-color: #047857;
+  --bs-btn-active-bg: #065f46;
+  --bs-btn-active-border-color: #065f46;
+}

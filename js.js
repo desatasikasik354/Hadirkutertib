@@ -65,6 +65,8 @@ let graphPageInitialized = false;
 let currentCalDate = new Date();
 let amrinUnlockedRegion = '';
 let amrinEventsData = [];
+// UPDATE: mencegah respons jadwal lama menimpa permintaan terbaru.
+let amrinCalendarRequestId = 0;
 
 function $(id) { return document.getElementById(id); }
 
@@ -187,10 +189,18 @@ function hideToast() {
 }
 function showBanner(title,message,level='warning',record=true) { showToast(title,message,level,0,record); }
 function hideBanner() { hideToast(); }
+// UPDATE: status-message lama tidak lagi membuat bar inline ganda.
+// Pesan kosong hanya membersihkan status; pesan nyata tampil satu kali di dialog pusat.
 function msg(id, text, ok) {
   const e = $(id);
-  if (e) { e.style.display = 'block'; e.className = 'status-message alert ' + (ok ? 'alert-success' : 'alert-danger'); e.textContent = text; flashNotification(e); }
-  showToast(ok?'Berhasil':'Terjadi kesalahan',text,ok?'success':'danger');
+  const cleanText = String(text == null ? '' : text).trim();
+  if (e) {
+    e.textContent = '';
+    e.style.display = 'none';
+    e.classList.remove('alert-success', 'alert-danger', 'alert-warning', 'alert-info');
+  }
+  if (!cleanText) return;
+  showToast(ok ? 'Berhasil' : 'Terjadi kesalahan', cleanText, ok ? 'success' : 'danger');
 }
 // UPDATE: alert native diarahkan ke notifikasi terpusat; confirm/prompt tetap native
 // karena pemanggil lama membutuhkan hasil sinkron untuk menjaga alur keputusan.
@@ -1276,7 +1286,7 @@ function processExternalScanAttendance(raw) {
     isProcessingScan = false;
     touch();
     const detail = r.nama + ' (' + r.id + ') tercatat hadir di ' + r.acara + ' pukul ' + r.waktu + ' WIB.';
-    msg('staffMessage', detail, true);
+    // UPDATE: satu dialog terpusat dengan judul spesifik; hindari notifikasi ganda.
     showToast('Absensi QR Berhasil', detail, 'success', 3500, true);
     playAttendanceSound('scan');
     returnToStaffPage(true, 'Berhasil Discan', detail);
@@ -1319,8 +1329,7 @@ function submitManualAttendance() {
         return;
       }
       const successText = result.nama + ' berhasil dicatat HADIR pada ' + result.acara + '.';
-      msg('staffMessage', successText, true);
-      flashNotification($('staffMessage'));
+      // UPDATE: satu dialog terpusat dengan judul spesifik; hindari notifikasi ganda.
       showToast('Absensi Manual Berhasil', successText, 'success', 4500, true);
       playAttendanceSound('manual');
       resetManualFields(true);
@@ -2481,10 +2490,25 @@ function onAmrinRegionChange() {
   fetchAndRenderCalendar();
 }
 function unlockAmrinRegion() { onAmrinRegionChange(); }
-function fetchAndRenderCalendar() {
-  if (!amrinUnlockedRegion) return;
-  gas.run.withSuccessHandler(data => { amrinEventsData = data || []; renderCalendar(); })
-    .withFailureHandler(e => showToast('Jadwal gagal dimuat', e.message || 'Periksa koneksi lalu coba kembali.', 'danger')).getJadwalAmrin(amrinUnlockedRegion);
+// UPDATE: status-message tidak lagi menggandakan dialog umum.
+// Pesan kosong hanya membersihkan status; progres bertahap tetap inline;
+// hasil akhir/error tampil satu kali melalui dialog pusat.
+function msg(id, text, ok) {
+  const e = $(id);
+  const cleanText = String(text == null ? '' : text).trim();
+  if (e) {
+    e.textContent = '';
+    e.style.display = 'none';
+    e.classList.remove('alert-success', 'alert-danger', 'alert-warning', 'alert-info');
+  }
+  if (!cleanText) return;
+  if (/^Memproses\b/i.test(cleanText) && e) {
+    e.textContent = cleanText;
+    e.className = 'status-message text-success small';
+    e.style.display = 'block';
+    return;
+  }
+  showToast(ok ? 'Berhasil' : 'Terjadi kesalahan', cleanText, ok ? 'success' : 'danger');
 }
 function changeMonth(offset) { currentCalDate.setDate(1); currentCalDate.setMonth(currentCalDate.getMonth() + offset); renderCalendar(); }
 function renderCalendar() {
