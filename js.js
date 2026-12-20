@@ -410,34 +410,84 @@ function saveAdminEventRules(){
 
 function renderEligibilityCriteria(){
  const el=$('settingEligibilityCriteriaList');if(!el)return;el.replaceChildren();
- eligibilityCriteriaCache.forEach((name,index)=>{const row=document.createElement('div');row.className='d-flex align-items-center gap-2 border-bottom py-2';const input=document.createElement('input');input.className='form-control form-control-sm';input.maxLength=80;input.value=name;input.disabled=eligibilityDefaultCriteria.includes(name);input.addEventListener('change',()=>{const value=input.value.trim();if(!value||eligibilityCriteriaCache.some((x,i)=>i!==index&&x.toLowerCase()===value.toLowerCase())){input.value=name;showToast('Kriteria tidak valid','Nama kriteria kosong atau sudah digunakan.','warning');return;}eligibilityCriteriaCache[index]=value;});const note=document.createElement('span');note.className='small text-muted text-nowrap';note.textContent=eligibilityDefaultCriteria.includes(name)?'Bawaan':'Tambahan';const del=document.createElement('button');del.type='button';del.className='btn btn-sm btn-outline-danger';del.textContent='Hapus';del.disabled=eligibilityDefaultCriteria.includes(name);del.onclick=()=>{eligibilityCriteriaCache.splice(index,1);renderEligibilityCriteria();};row.append(input,note,del);el.append(row);});
+ eligibilityCriteriaCache.forEach((name,index)=>{const row=document.createElement('div');row.className='d-flex align-items-center gap-2 border-bottom py-2';const input=document.createElement('input');input.className='form-control form-control-sm';input.maxLength=80;input.value=name;input.disabled=eligibilityDefaultCriteria.includes(name);input.addEventListener('change',()=>{const value=input.value.trim();if(!value||eligibilityCriteriaCache.some((x,i)=>i!==index&&x.toLowerCase()===value.toLowerCase())){input.value=name;showToast('Kriteria tidak valid','Nama kriteria kosong atau sudah digunakan.','warning');return;}eligibilityCriteriaCache[index]=value;});const note=document.createElement('span');note.className='small text-muted text-nowrap';note.textContent=AUTO_DAPUKAN_CRITERIA_UI_.some(x=>x.toLowerCase()===name.toLowerCase())?'Otomatis dari dapukan':(eligibilityDefaultCriteria.includes(name)?'Manual bawaan':'Manual tambahan');const del=document.createElement('button');del.type='button';del.className='btn btn-sm btn-outline-danger';del.textContent='Hapus';del.disabled=eligibilityDefaultCriteria.includes(name);del.onclick=()=>{eligibilityCriteriaCache.splice(index,1);renderEligibilityCriteria();};row.append(input,note,del);el.append(row);});
 }
-function addEligibilityCriterion(){const name=(prompt('Nama kriteria kelayakan peserta baru:')||'').trim();if(!name)return;if(name.length>80||eligibilityCriteriaCache.some(x=>x.toLowerCase()===name.toLowerCase())){showToast('Kriteria tidak valid','Nama terlalu panjang atau sudah ada.','warning');return;}eligibilityCriteriaCache.push(name);renderEligibilityCriteria();}
+function addEligibilityCriterion(){const name=(prompt('Nama kriteria manual baru (tanpa dapukan):')||'').trim();if(!name)return;if(name.length>80||eligibilityCriteriaCache.some(x=>x.toLowerCase()===name.toLowerCase())){showToast('Kriteria tidak valid','Nama terlalu panjang atau sudah ada.','warning');return;}if(AUTO_DAPUKAN_CRITERIA_UI_.some(x=>x.toLowerCase()===name.toLowerCase())){showToast('Kriteria otomatis','Kriteria berdapukan diambil otomatis dari Data Jamaah Tetap.','warning');return;}eligibilityCriteriaCache.push(name);renderEligibilityCriteria();}
 function saveEligibilityCriteria(){if(!settingAdminReady())return;gas.run.withSuccessHandler(r=>{eligibilityCriteriaCache=r.criteria||eligibilityCriteriaCache;renderEligibilityCriteria();msg('settingEligibilityMessage',r.message,true);}).withFailureHandler(e=>msg('settingEligibilityMessage',e.message,false)).saveEligibilityCriteria({token:token(),criteria:eligibilityCriteriaCache});}
 
+// UPDATE: muat snapshot otomatis dan daftar kriteria manual secara terpisah.
 function loadMuslimunAssignment(){
- const scheduleId=$('settingMuslimunSchedule')?.value; if(!scheduleId)return;
+ const scheduleId=$('settingMuslimunSchedule')?.value;if(!scheduleId)return;
  gas.run.withSuccessHandler(data=>{
-  muslimunSettingData=data; muslimunSettingRows=(data.assignments||[]).map(x=>({criteria:x.criteria,id:x.id,nama:x.nama}));
-  const dl=$('settingMuslimunNameOptions'); if(dl){dl.replaceChildren();(data.people||[]).forEach(x=>dl.append(new Option(x.nama+' — '+x.id)));}
-  $('settingMuslimunCopyNotice').textContent=data.copiedFromPrevious?'Daftar peserta dari jadwal MUSLIMUN sebelumnya dimuat sebagai saran. Silakan sesuaikan.':'';
+  muslimunSettingData=data||{};
+  muslimunSettingRows=(data.assignments||[]).map(x=>({criteria:x.criteria,id:x.id,nama:x.nama}));
+  const dl=$('settingMuslimunNameOptions');if(dl){dl.replaceChildren();(data.people||[]).forEach(x=>dl.append(new Option(x.nama+' — '+x.id)));}
+  const notices=[];
+  if(data.copiedFromPrevious)notices.push('Kriteria manual dari jadwal sebelumnya dimuat sebagai saran. Periksa kembali sebelum menyimpan.');
+  if(data.legacySnapshot)notices.push('Jadwal ini memiliki penetapan versi lama. Daftar tersimpan dipertahankan sebagai snapshot sampai Admin menyimpan penyesuaian baru.');
+  $('settingMuslimunCopyNotice').textContent=notices.join(' ');
   renderMuslimunAssignmentRows();
  }).withFailureHandler(e=>msg('settingMuslimunMessage',e.message,false)).getMuslimunAssignmentData({token:token(),jadwalId:scheduleId});
 }
+// UPDATE: tampilkan peserta otomatis read-only dan peserta tanpa dapukan dalam editor manual.
 function renderMuslimunAssignmentRows(){
  const el=$('settingMuslimunAssignments');if(!el)return;el.replaceChildren();
- if(!muslimunSettingData?.criteria?.length){el.textContent='Tidak ada kriteria.';return;}
- const people=muslimunSettingData.people||[];
- muslimunSettingData.criteria.forEach(criteria=>{
+ if(!muslimunSettingData){el.textContent='Pilih jadwal untuk mulai mengatur peserta.';return;}
+ const auto=muslimunSettingData.autoAssignments||[];
+ const uniqueAuto=new Map(auto.map(x=>[x.id,x]));
+ const autoCard=document.createElement('div');autoCard.className='border rounded-3 p-3 mb-3';
+ const autoHead=document.createElement('div');autoHead.className='d-flex justify-content-between align-items-center flex-wrap gap-2 mb-2';
+ const autoTitle=document.createElement('strong');autoTitle.textContent=muslimunSettingData.legacySnapshot?'A. Peserta dari penetapan lama (snapshot)':'A. Peserta otomatis dari aturan kelayakan dan dapukan';
+ const autoCount=document.createElement('span');autoCount.className='badge bg-success';autoCount.textContent=uniqueAuto.size+' jamaah';autoHead.append(autoTitle,autoCount);autoCard.append(autoHead);
+ const autoHelp=document.createElement('p');autoHelp.className='small text-muted mb-2';autoHelp.textContent=muslimunSettingData.legacySnapshot?'Daftar lama ditampilkan apa adanya untuk menjaga riwayat. Jadwal baru akan memakai hasil otomatis dari aturan kegiatan.':'Daftar ini dibuat dari jenjang, gender, wilayah, dan dapukan sesuai aturan kegiatan. Tidak perlu memasukkan nama yang sama secara manual.';autoCard.append(autoHelp);
+ if(!uniqueAuto.size){const empty=document.createElement('div');empty.className='small text-muted';empty.textContent='Belum ada jamaah yang memenuhi aturan otomatis pada jadwal ini.';autoCard.append(empty);}
+ else{
+  const list=document.createElement('div');list.className='table-responsive';const table=document.createElement('table');table.className='table table-sm align-middle mb-0';
+  const thead=document.createElement('thead');thead.innerHTML='<tr><th>Nama Jamaah</th><th>Kelompok</th><th>Dapukan</th></tr>';table.append(thead);
+  const tbody=document.createElement('tbody');
+  Array.from(uniqueAuto.values()).sort((a,b)=>(a.nama||'').localeCompare(b.nama||'')).forEach(person=>{const tr=document.createElement('tr');[person.nama,person.kelompok||muslimunSettingData.group||'-',person.dapukan||'Tanpa dapukan'].forEach(value=>{const td=document.createElement('td');td.textContent=value;tr.append(td);});tbody.append(tr);});
+  table.append(tbody);list.append(table);autoCard.append(list);
+ }
+ el.append(autoCard);
+ const manualCard=document.createElement('div');manualCard.className='border rounded-3 p-3';
+ const manualTitle=document.createElement('strong');manualTitle.textContent='B. Peserta manual dari Master Kriteria';manualCard.append(manualTitle);
+ const manualHelp=document.createElement('p');manualHelp.className='small text-muted mt-1';manualHelp.textContent='Gunakan bagian ini hanya untuk kriteria yang tidak berasal dari dapukan, seperti Pakar Pendidik, BK Kelompok, BK Desa, atau Perwakilan Orang Tua.';manualCard.append(manualHelp);
+ const criteriaList=muslimunSettingData.manualCriteria||muslimunSettingData.criteria||[];
+ if(!criteriaList.length){const empty=document.createElement('div');empty.className='small text-muted';empty.textContent='Belum ada kriteria manual. Tambahkan melalui Master Kriteria Peserta.';manualCard.append(empty);}
+ criteriaList.forEach(criteria=>{
   const wrap=document.createElement('div');wrap.className='border rounded p-2 mb-2';
-  const head=document.createElement('div');head.className='d-flex justify-content-between align-items-center mb-2';const label=document.createElement('strong');label.className='small';label.textContent=criteria;head.append(label);
+  const head=document.createElement('div');head.className='d-flex justify-content-between align-items-center mb-2';
+  const label=document.createElement('strong');label.className='small';label.textContent=criteria;head.append(label);
+  const rows=muslimunSettingRows.filter(x=>x.criteria===criteria);
   const add=document.createElement('button');add.type='button';add.className='btn btn-sm btn-outline-secondary';add.textContent='+ Nama';add.onclick=()=>{muslimunSettingRows.push({criteria,id:'',nama:''});renderMuslimunAssignmentRows();};head.append(add);wrap.append(head);
-  let rows=muslimunSettingRows.filter(x=>x.criteria===criteria); if(!rows.length){rows=[{criteria,id:'',nama:''}];muslimunSettingRows.push(rows[0]);}
-  rows.forEach((entry)=>{const row=document.createElement('div');row.className='d-flex gap-2 mb-2';const input=document.createElement('input');input.className='form-control form-control-sm';input.setAttribute('list','settingMuslimunNameOptions');input.placeholder='Ketik nama Jamaah...';input.value=entry.nama?entry.nama+' — '+entry.id:'';input.addEventListener('change',()=>{const match=people.find(x=>(x.nama+' — '+x.id)===input.value);entry.id=match?match.id:'';entry.nama=match?match.nama:'';});input.addEventListener('input',()=>{const match=people.find(x=>(x.nama+' — '+x.id)===input.value);entry.id=match?match.id:'';entry.nama=match?match.nama:'';});const remove=document.createElement('button');remove.type='button';remove.className='btn btn-sm btn-outline-danger';remove.textContent='Hapus';remove.onclick=()=>{muslimunSettingRows=muslimunSettingRows.filter(x=>x!==entry);renderMuslimunAssignmentRows();};row.append(input,remove);wrap.append(row);});
-  el.append(wrap);
+  rows.forEach(entry=>{
+   const row=document.createElement('div');row.className='d-flex gap-2 mb-2';
+   const input=document.createElement('input');input.className='form-control form-control-sm';input.setAttribute('list','settingMuslimunNameOptions');input.placeholder='Ketik nama Jamaah...';input.value=entry.nama?entry.nama+' — '+entry.id:'';
+   input.addEventListener('change',()=>{const match=(muslimunSettingData.people||[]).find(x=>(x.nama+' — '+x.id)===input.value);entry.id=match?match.id:'';entry.nama=match?match.nama:'';});
+   input.addEventListener('input',()=>{const match=(muslimunSettingData.people||[]).find(x=>(x.nama+' — '+x.id)===input.value);entry.id=match?match.id:'';entry.nama=match?match.nama:'';});
+   const remove=document.createElement('button');remove.type='button';remove.className='btn btn-sm btn-outline-danger';remove.textContent='Hapus';remove.onclick=()=>{muslimunSettingRows=muslimunSettingRows.filter(x=>x!==entry);renderMuslimunAssignmentRows();};
+   row.append(input,remove);wrap.append(row);
+  });
+  manualCard.append(wrap);
  });
+ if(criteriaList.includes('Perwakilan Orang Tua')){
+  const parentNote=document.createElement('div');parentNote.className='alert alert-info small mb-0';parentNote.textContent='MUSLIMUN: hanya satu orang tua/wali ditetapkan untuk memenuhi kewajiban seluruh orang tua. Jika orang tua lain hadir, Petugas tetap boleh mencatat semuanya; kehadiran nyata tetap tercatat.';manualCard.append(parentNote);
+ }
+ el.append(manualCard);
 }
-function addMuslimunCriterion(){const name=(prompt('Nama kriteria peserta tambahan:')||'').trim();if(!name)return;if(name.length>80){alert('Maksimal 80 karakter.');return;}if(!muslimunSettingData)muslimunSettingData={criteria:[],people:[]};if(!muslimunSettingData.criteria.includes(name))muslimunSettingData.criteria.push(name);if(!eligibilityCriteriaCache.some(x=>x.toLowerCase()===name.toLowerCase()))eligibilityCriteriaCache.push(name);renderMuslimunAssignmentRows();}
+
+// UPDATE: kriteria tambahan hanya boleh berupa kriteria manual, bukan dapukan.
+function addMuslimunCriterion(){
+ const name=(prompt('Nama kriteria manual baru (tanpa dapukan):')||'').trim();if(!name)return;
+ if(name.length>80){alert('Maksimal 80 karakter.');return;}
+ if(AUTO_DAPUKAN_CRITERIA_UI_.some(x=>x.toLowerCase()===name.toLowerCase())){alert('Kriteria berdapukan dikelola otomatis dari Data Jamaah Tetap.');return;}
+ if(!muslimunSettingData)muslimunSettingData={manualCriteria:[],people:[],autoAssignments:[]};
+ if(!eligibilityCriteriaCache.some(x=>x.toLowerCase()===name.toLowerCase()))eligibilityCriteriaCache.push(name);
+ if(!muslimunSettingData.manualCriteria.includes(name))muslimunSettingData.manualCriteria.push(name);
+ renderMuslimunAssignmentRows();
+}
+// UPDATE: daftar dapukan yang ditangani otomatis di frontend.
+const AUTO_DAPUKAN_CRITERIA_UI_=['993','Wakil 993','994','Wakil 994','995','Wakil 995','Penerobos Desa','Mubaligh Desa','Agnia Desa','KU Desa','Penulis KU Desa','Penerobos Kelompok','Mubaligh Kelompok','Mubalighot Kelompok','Agnia Kelompok','KU Kelompok','Penulis KU Kelompok','KMM Desa','Wakil KMM Desa','KMM Kelompok'];
 function saveMuslimunAssignment(){
  if(!settingAdminReady())return;const jadwalId=$('settingMuslimunSchedule')?.value;if(!jadwalId){msg('settingMuslimunMessage','Pilih jadwal MUSLIMUN terlebih dahulu.',false);return;}
  const assignments=muslimunSettingRows.filter(x=>x.id).map(x=>({criteria:x.criteria,id:x.id}));
@@ -456,7 +506,7 @@ function renderEligibilityOverview(){
  const q=String($('eligibilityOverviewSearch')?.value||'').trim().toLowerCase();
  const level=String($('eligibilityOverviewLevel')?.value||''); const status=String($('eligibilityOverviewStatus')?.value||'');
  const rows=(eligibilityOverviewData.rows||[]).filter(x=>(!level||x.tingkat===level)&&(!status||x.statusJamaah===status)&&(!q||[x.tanggal,x.namaAcara,x.jenisKegiatan,x.kelompok,x.kriteria,x.nama,x.id].join(' ').toLowerCase().includes(q)));
- const summary=$('eligibilityOverviewSummary'); if(summary)summary.textContent=rows.length+' penetapan ditampilkan dari '+(eligibilityOverviewData.total||0)+' penetapan tersimpan pada '+(eligibilityOverviewData.schedules||[]).length+' jadwal.';
+ const summary=$('eligibilityOverviewSummary'); if(summary)summary.textContent=rows.length+' baris penetapan ditampilkan ('+new Set(rows.map(x=>x.jadwalId+'|'+x.id)).size+' jamaah unik) dari '+(eligibilityOverviewData.total||0)+' baris tersimpan pada '+(eligibilityOverviewData.schedules||[]).length+' jadwal.';
  if(!rows.length){const tr=document.createElement('tr'),td=document.createElement('td');td.colSpan=5;td.className='text-muted text-center py-3';td.textContent='Belum ada penetapan yang sesuai filter.';tr.append(td);body.append(tr);return;}
  rows.sort((a,b)=>(b.tanggal||'').localeCompare(a.tanggal||'')||a.namaAcara.localeCompare(b.namaAcara));
  rows.forEach(x=>{const tr=document.createElement('tr');[`${x.tanggal||'-'} · ${x.namaAcara||x.jenisKegiatan||'Acara'}`,`${x.tingkat||'-'}${x.kelompok?' · '+x.kelompok:''}`,x.kriteria,`${x.nama} (${x.id})`,x.statusJamaah].forEach((v,i)=>{const td=document.createElement('td');td.textContent=v; if(i===4)td.className=x.statusJamaah==='Aktif'?'text-success small':'text-warning small';tr.append(td);});body.append(tr);});
