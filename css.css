@@ -4250,3 +4250,44 @@ body.today-stats-modal-open{overflow:hidden}
   #amrinAutoModal .amrin-session-card{padding:.8rem}
   .amrin-preview-table-wrap{max-height:280px}
 }
+
+
+/* // UPDATE: Notifikasi terpusat dengan backdrop blur dan tema Emerald HADIRKUTERTIB */
+.hk-notice-overlay {
+  position: fixed; inset: 0; z-index: 25000; display: none;
+  align-items: center; justify-content: center; padding: 20px;
+  background: rgba(3, 32, 23, .38); backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+.hk-notice-overlay.is-open { display: flex; animation: hkNoticeFade .18s ease-out; }
+.hk-notice-dialog {
+  position: relative; width: min(440px, 100%); overflow: hidden;
+  border: 1px solid rgba(4,120,87,.22); border-radius: 20px;
+  background: #fff; box-shadow: 0 24px 80px rgba(3,32,23,.28);
+  transform: translateY(8px); animation: hkNoticePop .2s ease-out forwards;
+}
+.hk-notice-accent { height: 7px; background: #047857; }
+.hk-notice-content { padding: 28px 28px 24px; text-align: center; }
+.hk-notice-icon { width: 58px; height: 58px; margin: 0 auto 14px; display:grid; place-items:center;
+  border-radius: 50%; background:#d1fae5; color:#047857; font-size:27px; }
+.hk-notice-dialog[data-level="danger"] .hk-notice-accent { background:#b91c1c; }
+.hk-notice-dialog[data-level="danger"] .hk-notice-icon { background:#fee2e2; color:#b91c1c; }
+.hk-notice-dialog[data-level="warning"] .hk-notice-accent { background:#b7791f; }
+.hk-notice-dialog[data-level="warning"] .hk-notice-icon { background:#fef3c7; color:#a16207; }
+.hk-notice-dialog[data-level="info"] .hk-notice-accent { background:#047857; }
+.hk-notice-content h5 { color:#064e3b; font-weight:800; margin:0 0 9px; }
+.hk-notice-content p { color:#475569; margin:0 0 22px; white-space:pre-wrap; overflow-wrap:anywhere; }
+.hk-notice-close { min-width:140px; background:#047857!important; border-color:#047857!important; }
+.hk-notice-close:hover { background:#065f46!important; border-color:#065f46!important; }
+body.hk-notice-locked { overflow:hidden!important; }
+@keyframes hkNoticeFade { from{opacity:0} to{opacity:1} }
+@keyframes hkNoticePop { to{transform:translateY(0)} }
+/* // UPDATE: Kontrol aktif menggunakan warna utama Emerald, bukan biru browser */
+input[type="checkbox"], input[type="radio"], .form-check-input, input[type="range"] { accent-color:#047857; }
+.form-check-input:checked { background-color:#047857!important; border-color:#047857!important; }
+.form-check-input:focus, .form-control:focus, .form-select:focus {
+  border-color:#34a783!important; box-shadow:0 0 0 .2rem rgba(4,120,87,.16)!important;
+}
+.form-switch .form-check-input:checked { background-color:#047857!important; border-color:#047857!important; }
+.hk-gender-filter { min-width:150px; max-width:220px; }
+@media(max-width:576px){ .hk-notice-content{padding:24px 20px 20px}.hk-gender-filter{max-width:none;width:100%} }
