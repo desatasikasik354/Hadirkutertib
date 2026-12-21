@@ -65,6 +65,8 @@ let graphPageInitialized = false;
 let currentCalDate = new Date();
 let amrinUnlockedRegion = '';
 let amrinEventsData = [];
+// UPDATE: tanggal aktif pada panel agenda kalender.
+let selectedAmrinDate = '';
 // UPDATE: mencegah respons jadwal lama menimpa permintaan terbaru.
 let amrinCalendarRequestId = 0;
 
@@ -2554,7 +2556,51 @@ function fetchAndRenderCalendar() {
     );
   }).getJadwalAmrin(amrinUnlockedRegion);
 }
-function changeMonth(offset) { currentCalDate.setDate(1); currentCalDate.setMonth(currentCalDate.getMonth() + offset); renderCalendar(); }
+function changeMonth(offset) {
+  currentCalDate.setDate(1);
+  currentCalDate.setMonth(currentCalDate.getMonth() + offset);
+  const selectedParts = String(selectedAmrinDate || '').split('-');
+  if (selectedParts.length !== 3 || Number(selectedParts[0]) !== currentCalDate.getFullYear() || Number(selectedParts[1]) !== currentCalDate.getMonth() + 1) {
+    selectedAmrinDate = `${currentCalDate.getFullYear()}-${String(currentCalDate.getMonth()+1).padStart(2,'0')}-01`;
+  }
+  renderCalendar();
+}
+// UPDATE: klik tanggal hanya memilih tanggal dan memperbarui panel agenda di bawah kalender.
+function selectAmrinCalendarDate(dateStr) {
+  selectedAmrinDate = dateStr;
+  renderCalendar();
+  renderAmrinSelectedAgenda();
+}
+function renderAmrinSelectedAgenda() {
+  const label = $('amrinSelectedDateLabel');
+  const list = $('amrinSelectedAgendaList');
+  if (!label || !list || !selectedAmrinDate) return;
+  const parts = selectedAmrinDate.split('-').map(Number);
+  const date = new Date(parts[0], parts[1]-1, parts[2]);
+  const dateLabel = date.toLocaleDateString('id-ID', { weekday:'long', day:'numeric', month:'long', year:'numeric' });
+  label.textContent = dateLabel;
+  const events = (amrinEventsData || []).filter(event => event.tanggal === selectedAmrinDate)
+    .sort((a,b) => String(a.waktuMulai || '').localeCompare(String(b.waktuMulai || '')) || String(a.sesiKe || '').localeCompare(String(b.sesiKe || '')));
+  if (!events.length) {
+    list.innerHTML = '<div class="amrin-agenda-empty"><i class="bi bi-calendar2-plus"></i><span>Belum ada kegiatan pada tanggal ini.</span><span class="small">Gunakan tombol Tambah Jadwal untuk membuat agenda.</span></div>';
+    return;
+  }
+  list.innerHTML = events.map(event => {
+    const color = /^#[0-9a-fA-F]{6}$/.test(event.warna || '') ? event.warna : '#059669';
+    const time = `${esc(event.waktuMulai || 'Waktu belum diatur')}${event.waktuSelesai ? ' – ' + esc(event.waktuSelesai) : ''}`;
+    return `<article class="amrin-agenda-item" style="--agenda-color:${color}">
+      <div class="amrin-agenda-time">${time}${event.sesiKe ? ` <span class="amrin-agenda-session">Sesi ${esc(event.sesiKe)}</span>` : ''}</div>
+      <div class="amrin-agenda-event-title">${esc(event.namaAcara || 'Kegiatan')}</div>
+      <div class="amrin-agenda-meta">${esc(event.tingkatKegiatan || '-')} · ${esc(event.tempat || 'Tempat belum ditentukan')}</div>
+      ${event.materi ? `<div class="amrin-agenda-meta">Materi: ${esc(event.materi)}</div>` : ''}
+      <div class="amrin-agenda-actions"><button type="button" class="btn btn-sm btn-outline-success" onclick="editAmrinSchedule('${esc(event.id)}')"><i class="bi bi-pencil"></i> Edit</button><button type="button" class="btn btn-sm btn-outline-danger" onclick="deleteAmrinSchedule('${esc(event.id)}')"><i class="bi bi-trash"></i> Hapus</button></div>
+    </article>`;
+  }).join('');
+}
+function addAmrinScheduleForSelectedDate() {
+  if (!selectedAmrinDate) return;
+  openAmrinModal(selectedAmrinDate, []);
+}
 function renderCalendar() {
   const year=currentCalDate.getFullYear(), month=currentCalDate.getMonth();
   const firstDay=new Date(year,month,1).getDay(), daysInMonth=new Date(year,month+1,0).getDate();
@@ -2562,21 +2608,28 @@ function renderCalendar() {
   $('calendarMonthYear').textContent=monthNames[month]+' '+year;
   const body=$('calendarDays'); body.innerHTML='';
   const today = getTodayJakartaDate();
+  if (!selectedAmrinDate || !selectedAmrinDate.startsWith(`${year}-${String(month+1).padStart(2,'0')}-`)) selectedAmrinDate = today.startsWith(`${year}-${String(month+1).padStart(2,'0')}-`) ? today : `${year}-${String(month+1).padStart(2,'0')}-01`;
   // Selalu render enam baris (42 kotak) agar kalender tampil penuh dan stabil.
   for(let slot=0;slot<42;slot++){
     const day=slot-firstDay+1;
     const cell=document.createElement('div');
     if(day<1 || day>daysInMonth){cell.className='calendar-day calendar-day-empty';cell.setAttribute('aria-hidden','true');body.appendChild(cell);continue;}
     const dateStr=`${year}-${String(month+1).padStart(2,'0')}-${String(day).padStart(2,'0')}`;
-    cell.className='calendar-day'+(dateStr===today?' calendar-day-today':'');
+    cell.className='calendar-day'+(dateStr===today?' calendar-day-today':'')+(dateStr===selectedAmrinDate?' calendar-day-selected':'');
     const num=document.createElement('div');num.className='day-num';num.textContent=day;cell.appendChild(num);
     const dayEvents=amrinEventsData.filter(e=>e.tanggal===dateStr);
-    dayEvents.forEach(ev=>{const badge=document.createElement('span');badge.className='calendar-event-badge';badge.style.setProperty('--amrin-event-color',/^#[0-9a-fA-F]{6}$/.test(ev.warna||'')?ev.warna:'#059669');badge.style.backgroundColor=badge.style.getPropertyValue('--amrin-event-color');badge.textContent=(ev.waktuMulai?ev.waktuMulai+' ':'')+(ev.sesiKe?'S'+ev.sesiKe+' ':'')+ev.namaAcara;cell.appendChild(badge);});
-    cell.setAttribute('role','button');cell.setAttribute('tabindex','0');cell.setAttribute('aria-label',dateStr+', '+dayEvents.length+' agenda');
-    cell.addEventListener('click',()=>openAmrinModal(dateStr,dayEvents));
-    cell.addEventListener('keydown',event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();openAmrinModal(dateStr,dayEvents);}});
+    if (dayEvents.length) {
+      const markers=document.createElement('div'); markers.className='calendar-event-markers';
+      dayEvents.slice(0,4).forEach(ev=>{const marker=document.createElement('span');marker.className='calendar-event-marker';marker.style.backgroundColor=/^#[0-9a-fA-F]{6}$/.test(ev.warna||'')?ev.warna:'#059669';markers.appendChild(marker);});
+      cell.appendChild(markers);
+      const count=document.createElement('span');count.className='calendar-event-count';count.textContent=dayEvents.length+' agenda';cell.appendChild(count);
+    }
+    cell.setAttribute('role','button');cell.setAttribute('tabindex','0');cell.setAttribute('aria-pressed',dateStr===selectedAmrinDate?'true':'false');cell.setAttribute('aria-label',dateStr+', '+dayEvents.length+' agenda');
+    cell.addEventListener('click',()=>selectAmrinCalendarDate(dateStr));
+    cell.addEventListener('keydown',event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();selectAmrinCalendarDate(dateStr);}});
     body.appendChild(cell);
   }
+  renderAmrinSelectedAgenda();
 }
 function openAmrinModal(dateStr, dayEvents) {
   $('amrinBatchRows').innerHTML=''; toggleAmrinBatchMode(false);
