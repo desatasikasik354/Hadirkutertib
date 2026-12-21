@@ -4210,3 +4210,156 @@ body.today-stats-modal-open{overflow:hidden}
   0%, 100% { box-shadow: 0 0 0 0 rgba(22,163,74,.18); border-color: #16a34a; }
   50% { box-shadow: 0 0 0 5px rgba(22,163,74,.16); border-color: #15803d; }
 }
+
+/* UPDATE: Kartu pemilih wilayah dan panel sesi generate Jadwal Amrin */
+.amrin-region-picker{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:.75rem}
+.amrin-region-chip{display:flex;align-items:center;gap:.65rem;text-align:left;border:1px solid #d1fae5;background:#fff;border-radius:14px;padding:.85rem 1rem;color:#065f46;font-weight:600;transition:all .18s ease}
+.amrin-region-chip:hover,.amrin-region-chip.active{background:#ecfdf5;border-color:#059669;box-shadow:0 5px 16px rgba(5,150,105,.12)}
+.amrin-region-chip-icon{display:grid;place-items:center;width:36px;height:36px;border-radius:11px;background:#d1fae5;font-size:1.1rem}
+.amrin-session-card{border:1px solid #d1fae5;background:#f8fffc;border-radius:14px;padding:1rem}
+
+/* UPDATE: Penyelarasan warna hijau dan keterbacaan preview Jadwal Otomatis */
+.amrin-auto-info{
+  background:#ecfdf5!important;
+  border:1px solid #a7f3d0!important;
+  color:#065f46!important;
+  border-left:4px solid #059669!important;
+}
+.amrin-auto-info::before{content:"";display:inline-block}
+.amrin-preview-table-wrap{max-height:340px;overflow:auto;border-radius:10px}
+.amrin-preview-table-wrap table{min-width:900px;background:#fff}
+.amrin-preview-table-wrap thead th{
+  position:sticky;top:0;z-index:2;background:#065f46!important;color:#fff!important;
+  white-space:nowrap;border-color:#047857!important
+}
+.amrin-preview-table-wrap tbody tr:nth-child(even){background:#f0fdf4}
+.amrin-preview-table-wrap tbody tr:hover{background:#dcfce7}
+.amrin-preview-session{
+  display:inline-block;padding:.2rem .55rem;border-radius:999px;
+  background:#d1fae5;color:#065f46;font-weight:700;white-space:nowrap
+}
+.amrin-color-swatch{
+  display:inline-block;width:17px;height:17px;border-radius:5px;
+  border:1px solid rgba(15,23,42,.18);vertical-align:middle;margin-right:6px
+}
+.amrin-session-card{
+  border:1px solid #a7f3d0;background:#f0fdf8;border-radius:14px;padding:1rem
+}
+@media(max-width:767.98px){
+  #amrinAutoModal .modal-body{padding:.85rem}
+  #amrinAutoModal .amrin-session-card{padding:.8rem}
+  .amrin-preview-table-wrap{max-height:280px}
+}
+
+
+/* // UPDATE: Notifikasi terpusat dengan backdrop blur dan tema Emerald HADIRKUTERTIB */
+.hk-notice-overlay {
+  position: fixed; inset: 0; z-index: 25000; display: none;
+  align-items: center; justify-content: center; padding: 20px;
+  background: rgba(3, 32, 23, .38); backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+.hk-notice-overlay.is-open { display: flex; animation: hkNoticeFade .18s ease-out; }
+.hk-notice-dialog {
+  position: relative; width: min(440px, 100%); overflow: hidden;
+  border: 1px solid rgba(4,120,87,.22); border-radius: 20px;
+  background: #fff; box-shadow: 0 24px 80px rgba(3,32,23,.28);
+  transform: translateY(8px); animation: hkNoticePop .2s ease-out forwards;
+}
+.hk-notice-accent { height: 7px; background: #047857; }
+.hk-notice-content { padding: 28px 28px 24px; text-align: center; }
+.hk-notice-icon { width: 58px; height: 58px; margin: 0 auto 14px; display:grid; place-items:center;
+  border-radius: 50%; background:#d1fae5; color:#047857; font-size:27px; }
+.hk-notice-dialog[data-level="danger"] .hk-notice-accent { background:#b91c1c; }
+.hk-notice-dialog[data-level="danger"] .hk-notice-icon { background:#fee2e2; color:#b91c1c; }
+.hk-notice-dialog[data-level="warning"] .hk-notice-accent { background:#b7791f; }
+.hk-notice-dialog[data-level="warning"] .hk-notice-icon { background:#fef3c7; color:#a16207; }
+.hk-notice-dialog[data-level="info"] .hk-notice-accent { background:#047857; }
+.hk-notice-content h5 { color:#064e3b; font-weight:800; margin:0 0 9px; }
+.hk-notice-content p { color:#475569; margin:0 0 22px; white-space:pre-wrap; overflow-wrap:anywhere; }
+.hk-notice-close { min-width:140px; background:#047857!important; border-color:#047857!important; }
+.hk-notice-close:hover { background:#065f46!important; border-color:#065f46!important; }
+body.hk-notice-locked { overflow:hidden!important; }
+@keyframes hkNoticeFade { from{opacity:0} to{opacity:1} }
+@keyframes hkNoticePop { to{transform:translateY(0)} }
+/* // UPDATE: Kontrol aktif menggunakan warna utama Emerald, bukan biru browser */
+input[type="checkbox"], input[type="radio"], .form-check-input, input[type="range"] { accent-color:#047857; }
+.form-check-input:checked { background-color:#047857!important; border-color:#047857!important; }
+.form-check-input:focus, .form-control:focus, .form-select:focus {
+  border-color:#34a783!important; box-shadow:0 0 0 .2rem rgba(4,120,87,.16)!important;
+}
+.form-switch .form-check-input:checked { background-color:#047857!important; border-color:#047857!important; }
+.hk-gender-filter { min-width:150px; max-width:220px; }
+@media(max-width:576px){ .hk-notice-content{padding:24px 20px 20px}.hk-gender-filter{max-width:none;width:100%} }
+
+
+/* UPDATE: indikator loading kalender mengikuti tema Emerald HADIRKUTERTIB. */
+.hk-calendar-loading {
+  display: flex;
+  align-items: center;
+  gap: .65rem;
+  padding: .65rem .85rem;
+  margin: 0 0 .65rem;
+  color: #065f46;
+  background: #ecfdf5;
+  border: 1px solid #a7f3d0;
+  border-radius: .65rem;
+  font-size: .9rem;
+}
+.hk-calendar-loading .spinner-border { color: #047857; }
+.hk-calendar-loading.d-none { display: none !important; }
+
+/* UPDATE: elemen informasi yang tersisa memakai Emerald, bukan biru generik. */
+.notification-item-icon,
+.notification-item-icon.level-info { color: #047857; }
+
+/* UPDATE: fokus kontrol dan tombol primer konsisten dengan palet Emerald. */
+:root {
+  --bs-primary: #047857;
+  --bs-primary-rgb: 4, 120, 87;
+  --bs-link-color: #047857;
+  --bs-link-hover-color: #065f46;
+}
+.btn-primary {
+  --bs-btn-bg: #047857;
+  --bs-btn-border-color: #047857;
+  --bs-btn-hover-bg: #065f46;
+  --bs-btn-hover-border-color: #065f46;
+  --bs-btn-active-bg: #064e3b;
+  --bs-btn-active-border-color: #064e3b;
+}
+.btn-outline-primary {
+  --bs-btn-color: #047857;
+  --bs-btn-border-color: #047857;
+  --bs-btn-hover-bg: #047857;
+  --bs-btn-hover-border-color: #047857;
+  --bs-btn-active-bg: #065f46;
+  --bs-btn-active-border-color: #065f46;
+}
+
+
+/* UPDATE: Dashboard & Rekap — kolom identitas tetap dan tabel jenjang responsif. */
+#tabDashboard .dash-person-table { min-width: max-content; border-collapse: separate; border-spacing: 0; }
+#tabDashboard .dash-person-table th:nth-child(1),
+#tabDashboard .dash-person-table td:nth-child(1) { position: sticky; left: 0; min-width: 48px; width: 48px; z-index: 3; background: #f0faf4; }
+#tabDashboard .dash-person-table th:nth-child(2),
+#tabDashboard .dash-person-table td:nth-child(2) { position: sticky; left: 48px; min-width: 54px; width: 54px; z-index: 3; background: #f0faf4; }
+#tabDashboard .dash-person-table th:nth-child(3),
+#tabDashboard .dash-person-table td:nth-child(3) { position: sticky; left: 102px; min-width: 190px; width: 190px; z-index: 3; background: #f0faf4; }
+#tabDashboard .dash-person-table th:nth-child(4),
+#tabDashboard .dash-person-table td:nth-child(4) { position: sticky; left: 292px; min-width: 130px; width: 130px; z-index: 3; background: #f0faf4; }
+#tabDashboard .dash-person-table thead th:nth-child(-n+4) { z-index: 6; background: #e4f5eb; }
+#tabDashboard .dash-person-table tbody tr:nth-child(even) td:nth-child(-n+4) { background: #f7fcf9; }
+#tabDashboard .dash-person-table tbody tr:hover td:nth-child(-n+4) { background: #e9f7ef; }
+#tabDashboard .dash-person-table td:nth-child(3) { font-weight: 600; box-shadow: 2px 0 3px rgba(12,75,52,.06); }
+#tabDashboard .dash-age-panel { margin: 14px 0; }
+#tabDashboard .dash-age-table { min-width: 680px; }
+#tabDashboard .dash-age-table th, #tabDashboard .dash-age-table td { white-space: nowrap; }
+#tabDashboard .dash-age-table tbody tr:last-child { background: #e5f6ec; font-weight: 700; }
+@media (max-width: 700px) {
+  #tabDashboard .dash-person-table th:nth-child(3),
+  #tabDashboard .dash-person-table td:nth-child(3) { min-width: 150px; width: 150px; left: 102px; }
+  #tabDashboard .dash-person-table th:nth-child(4),
+  #tabDashboard .dash-person-table td:nth-child(4) { min-width: 110px; width: 110px; left: 252px; }
+  #tabDashboard .dash-person-table th, #tabDashboard .dash-person-table td { padding: 8px 7px; font-size: 11px; }
+}

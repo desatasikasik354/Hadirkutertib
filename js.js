@@ -65,6 +65,8 @@ let graphPageInitialized = false;
 let currentCalDate = new Date();
 let amrinUnlockedRegion = '';
 let amrinEventsData = [];
+// UPDATE: mencegah respons jadwal lama menimpa permintaan terbaru.
+let amrinCalendarRequestId = 0;
 
 function $(id) { return document.getElementById(id); }
 
@@ -162,11 +164,47 @@ function renderNotificationCenter() { const list=$('notificationList');if(!list)
 function openNotificationCenter() { markNotificationsRead(false);renderNotificationCenter();const modal=$('notificationCenterModal');if(modal&&window.bootstrap)bootstrap.Modal.getOrCreateInstance(modal).show(); }
 function markNotificationsRead(refresh=true) { saveNotifications(readNotifications().map(x=>({...x,read:true})));if(refresh)renderNotificationCenter(); }
 function clearNotifications() { saveNotifications([]);renderNotificationCenter(); }
-function showToast(title,message,level='success',duration=4200,record=false) { const box=$('appToast');if(!box)return;if(appToastTimer)clearTimeout(appToastTimer);const styles={success:['alert-success','bi-check-circle-fill'],danger:['alert-danger','bi-x-circle-fill'],warning:['alert-warning','bi-exclamation-triangle-fill'],info:['alert-info','bi-info-circle-fill']};const style=styles[level]||styles.info;box.className='app-toast alert '+style[0]+' shadow';$('appToastIcon').className='bi '+style[1]+' mt-1';$('appToastTitle').textContent=title||'Informasi';$('appToastBody').textContent=message||'';box.style.display='block';if(record)addNotification(title,message,level);appToastTimer=setTimeout(hideToast,duration); }
-function hideToast() { const box=$('appToast');if(box)box.style.display='none';if(appToastTimer)clearTimeout(appToastTimer);appToastTimer=null; }
-function showBanner(title,message,level='warning',record=true) { const box=$('appAlertBanner');if(!box)return;box.className='app-alert-banner'+(level==='danger'?' banner-danger':level==='info'?' banner-info':'');$('appAlertIcon').className='bi '+(level==='danger'?'bi-shield-exclamation':level==='info'?'bi-info-circle-fill':'bi-exclamation-triangle-fill')+' mt-1';$('appAlertTitle').textContent=title||'Informasi penting';$('appAlertBody').textContent=message||'';box.classList.remove('hidden');if(record)addNotification(title,message,level); }
-function hideBanner() { const box=$('appAlertBanner');if(box)box.classList.add('hidden'); }
-function msg(id, text, ok) { const e = $(id); if (!e) return; e.style.display = 'block'; e.className = 'status-message alert ' + (ok ? 'alert-success' : 'alert-danger'); e.textContent = text; flashNotification(e); }
+// UPDATE: Semua notifikasi aplikasi dipusatkan di dialog tengah dengan backdrop blur.
+function showToast(title,message,level='success',duration=4200,record=false) {
+  if(appToastTimer)clearTimeout(appToastTimer);
+  const overlay=$('hkNoticeOverlay'),dialog=$('hkNoticeDialog');
+  const styles={success:'bi-check-circle-fill',danger:'bi-x-circle-fill',warning:'bi-exclamation-triangle-fill',info:'bi-info-circle-fill'};
+  const safeLevel=styles[level]?level:'info';
+  if(overlay&&dialog){
+    dialog.dataset.level=safeLevel;
+    $('hkNoticeIcon').innerHTML='<i class="bi '+styles[safeLevel]+'"></i>';
+    $('hkNoticeTitle').textContent=title||'Informasi';
+    $('hkNoticeBody').textContent=message||'';
+    overlay.classList.add('is-open');overlay.setAttribute('aria-hidden','false');
+    document.body.classList.add('hk-notice-locked');
+    setTimeout(()=>{$('hkNoticeClose')?.focus();},0);
+  }
+  if(record)addNotification(title,message,level);
+}
+function hideToast() {
+  const overlay=$('hkNoticeOverlay');
+  if(overlay){overlay.classList.remove('is-open');overlay.setAttribute('aria-hidden','true');}
+  document.body.classList.remove('hk-notice-locked');
+  if(appToastTimer)clearTimeout(appToastTimer);appToastTimer=null;
+}
+function showBanner(title,message,level='warning',record=true) { showToast(title,message,level,0,record); }
+function hideBanner() { hideToast(); }
+// UPDATE: status-message lama tidak lagi membuat bar inline ganda.
+// Pesan kosong hanya membersihkan status; pesan nyata tampil satu kali di dialog pusat.
+function msg(id, text, ok) {
+  const e = $(id);
+  const cleanText = String(text == null ? '' : text).trim();
+  if (e) {
+    e.textContent = '';
+    e.style.display = 'none';
+    e.classList.remove('alert-success', 'alert-danger', 'alert-warning', 'alert-info');
+  }
+  if (!cleanText) return;
+  showToast(ok ? 'Berhasil' : 'Terjadi kesalahan', cleanText, ok ? 'success' : 'danger');
+}
+// UPDATE: alert native diarahkan ke notifikasi terpusat; confirm/prompt tetap native
+// karena pemanggil lama membutuhkan hasil sinkron untuk menjaga alur keputusan.
+window.alert = function(message) { showToast('Perhatian',String(message||''),'warning'); };
 function hide(id) { if($(id))$(id).style.display = 'none'; }
 function clock() { const d = new Date(); $('tanggalJamRealtime').textContent = d.toLocaleString('id-ID', { timeZone: 'Asia/Jakarta', dateStyle: 'full', timeStyle: 'medium' }) + ' WIB'; }
 function refreshFieldMarquee(control) {
@@ -353,44 +391,143 @@ function loadSettingManagement() {
   const warningBox=$('settingDataIntegrityWarnings'); if(warningBox){warningBox.replaceChildren();(data.integrityWarnings||[]).forEach(t=>{const a=document.createElement('div');a.className='alert alert-warning small py-2 mb-2';a.textContent=t;warningBox.append(a);});}
   renderSettingJamaahList(); renderSettingArchiveList(); populateSettingGuardianSelects();
  }).withFailureHandler(e=>msg('settingJamaahMessage',e.message,false)).getSettingJamaahData({token:token()});
- gas.run.withSuccessHandler(data=>{muslimunSettingData=data||{};const sel=$('settingMuslimunSchedule');if(sel){sel.replaceChildren(new Option('Pilih jadwal MUSLIMUN',''));(data.schedules||[]).forEach(x=>sel.add(new Option(x.tanggal+' — '+x.tingkatKegiatan+' — '+x.namaAcara+' — '+x.kelompok,x.id)));}}).withFailureHandler(e=>msg('settingMuslimunMessage',e.message,false)).getMuslimunAssignmentData({token:token()});
+ gas.run.withSuccessHandler(data=>{muslimunSettingData=data||{};const sel=$('settingMuslimunSchedule');if(sel){sel.replaceChildren(new Option('Pilih Jadwal Amrin Jami',''));const today=getTodayJakartaDate();const schedules=(data.schedules||[]).slice().sort((a,b)=>{const da=String(a.tanggal||'').slice(0,10),db=String(b.tanggal||'').slice(0,10);const rank=d=>d===today?0:(d>today?1:2);const ra=rank(da),rb=rank(db);if(ra!==rb)return ra-rb;if(ra===1)return da.localeCompare(db);return db.localeCompare(da);});schedules.forEach(x=>sel.add(new Option(x.tanggal+' — '+x.tingkatKegiatan+' — '+x.namaAcara+' — '+x.kelompok,x.id)));}}).withFailureHandler(e=>msg('settingMuslimunMessage',e.message,false)).getMuslimunAssignmentData({token:token()});
  gas.run.withSuccessHandler(items=>{settingGuardianCache=items||[];renderSettingGuardianList();}).withFailureHandler(e=>msg('settingGuardianMessage',e.message,false)).getGuardianRelations({token:token()});
  gas.run.withSuccessHandler(data=>{eligibilityCriteriaCache=data.criteria||[];eligibilityDefaultCriteria=data.defaults||[];renderEligibilityCriteria();}).withFailureHandler(e=>msg('settingEligibilityMessage',e.message,false)).getEligibilityCriteria({token:token()});
  loadEligibilityOverview();
+ loadAdminEventRules(); // UPDATE: muat aturan kegiatan yang dapat dikelola Admin.
+}
+
+// UPDATE: editor aturan kelayakan kegiatan. Data disimpan sebagai satu konfigurasi tervalidasi.
+let adminEventRulesCache = null;
+function loadAdminEventRules(){
+ if(!settingAdminReady())return;
+ const list=$('adminEventRulesList');if(list)list.textContent='Memuat aturan kegiatan...';
+ gas.run.withSuccessHandler(data=>{adminEventRulesCache=JSON.parse(JSON.stringify(data.rules||{}));renderAdminEventRules();renderAdminEventRulesHistory(data.history||[]);})
+ .withFailureHandler(e=>{if(list)list.textContent=e.message||'Gagal memuat aturan.';msg('adminEventRulesMessage',e.message,false);})
+ .getAdminEventRules({token:token()});
+}
+function renderAdminEventRules(){
+ const root=$('adminEventRulesList');if(!root||!adminEventRulesCache)return;root.replaceChildren();
+ const groups=[{title:'Kegiatan Tingkat Kelompok',key:'kelompok',kind:''},...Object.keys(adminEventRulesCache.desa||{}).map(kind=>({title:kind+' Tingkat Desa',key:'desa',kind}))];
+ const levels=['Caberawit','APR/AR','Usman','Dewasa'];
+ groups.forEach(group=>{
+  const entries=group.key==='kelompok'?adminEventRulesCache.kelompok:(adminEventRulesCache.desa[group.kind]||{});
+  const card=document.createElement('div');card.className='app-card mb-3';const title=document.createElement('h6');title.className='fw-bold mb-3';title.textContent=group.title;card.append(title);
+  Object.keys(entries||{}).forEach(name=>{
+   const rule=entries[name],box=document.createElement('div');box.className='border rounded-3 p-3 mb-3';
+   const head=document.createElement('div');head.className='d-flex justify-content-between align-items-center gap-2 mb-2';const nm=document.createElement('strong');nm.textContent=name;const active=document.createElement('div');active.className='form-check form-switch';const toggle=document.createElement('input');toggle.type='checkbox';toggle.className='form-check-input';toggle.checked=rule.active!==false;toggle.id='eventRuleActive_'+group.key+'_'+group.kind+'_'+name;toggle.addEventListener('change',()=>rule.active=toggle.checked);const lab=document.createElement('label');lab.className='form-check-label small';lab.htmlFor=toggle.id;lab.textContent='Aktif';active.append(toggle,lab);head.append(nm,active);box.append(head);
+   const lwrap=document.createElement('div');lwrap.className='mb-2';const ll=document.createElement('label');ll.className='form-label small fw-semibold';ll.textContent='Jenjang yang memenuhi syarat';lwrap.append(ll);const checks=document.createElement('div');checks.className='d-flex flex-wrap gap-3';levels.forEach(level=>{const id='lvl_'+group.key+'_'+group.kind+'_'+name+'_'+level;const w=document.createElement('div');w.className='form-check';const cb=document.createElement('input');cb.type='checkbox';cb.className='form-check-input';cb.id=id;cb.checked=(rule.jenjang||[]).includes(level);cb.addEventListener('change',()=>{rule.jenjang=levels.filter(x=>{const el=checks.querySelector('[data-level="'+x+'"]');return el&&el.checked;});});cb.dataset.level=level;const label=document.createElement('label');label.className='form-check-label small';label.htmlFor=id;label.textContent=level;w.append(cb,label);checks.append(w);});lwrap.append(checks);box.append(lwrap);
+   const row=document.createElement('div');row.className='row g-2';const genderCol=document.createElement('div');genderCol.className='col-md-4';const gl=document.createElement('label');gl.className='form-label small fw-semibold';gl.textContent='Jenis kelamin';const gs=document.createElement('select');gs.className='form-select form-select-sm';[['','Semua'],['L','Laki-laki'],['P','Perempuan']].forEach(([v,t])=>gs.add(new Option(t,v)));gs.value=rule.gender||'';gs.addEventListener('change',()=>rule.gender=gs.value);genderCol.append(gl,gs);
+   const roleCol=document.createElement('div');roleCol.className='col-md-8';const rl=document.createElement('label');rl.className='form-label small fw-semibold';rl.textContent='Dapukan yang diizinkan (pisahkan dengan koma; kosong berarti semua dapukan)';const rt=document.createElement('textarea');rt.className='form-control form-control-sm';rt.rows=2;rt.value=(rule.dapukanAny||[]).join(', ');rt.placeholder='Contoh: 995, Wakil 995, Mubaligh Desa';rt.addEventListener('change',()=>rule.dapukanAny=rt.value.split(/[,;\n]+/).map(x=>x.trim()).filter(Boolean));roleCol.append(rl,rt);row.append(genderCol,roleCol);box.append(row);card.append(box);
+  });root.append(card);
+ });
+}
+function renderAdminEventRulesHistory(history){const el=$('adminEventRulesHistory');if(!el)return;el.replaceChildren();if(!history.length){el.textContent='Belum ada perubahan yang disimpan melalui modul ini.';return;}history.forEach(item=>{const row=document.createElement('div');row.className='border-bottom py-2';const strong=document.createElement('strong');strong.textContent='Versi '+item.version+' — '+(item.note||'Pembaruan aturan');const meta=document.createElement('div');meta.className='text-muted';meta.textContent=(item.changedAt?new Date(item.changedAt).toLocaleString('id-ID'):'Waktu tidak tersedia')+' · '+(item.changedBy||'Administrator');row.append(strong,meta);el.append(row);});}
+function addAdminEventRule(){
+ if(!settingAdminReady()||!adminEventRulesCache)return;
+ const level=prompt('Tingkat kegiatan baru: ketik Kelompok atau Desa','Kelompok');if(!level)return;
+ if(!['Kelompok','Desa'].includes(level.trim())){alert('Tingkat harus Kelompok atau Desa.');return;}
+ let kind='';if(level.trim()==='Desa'){kind=prompt('Kategori kegiatan Desa (contoh: Pengajian atau Forum Musyawaroh)','Pengajian');if(!kind)return;kind=kind.trim();if(kind==='Piket'){alert('Kategori Piket dikelola oleh konfigurasi sistem.');return;}adminEventRulesCache.desa[kind]=adminEventRulesCache.desa[kind]||{};}
+ const name=(prompt('Nama kegiatan baru:')||'').trim();if(!name)return;
+ const target=level.trim()==='Kelompok'?adminEventRulesCache.kelompok:adminEventRulesCache.desa[kind];
+ if(target[name]){alert('Nama kegiatan sudah tersedia.');return;}
+ target[name]={jenjang:['Caberawit','APR/AR','Usman','Dewasa'],gender:'',dapukanAny:[],active:true};renderAdminEventRules();
+}
+function saveAdminEventRules(){
+ if(!settingAdminReady()||!adminEventRulesCache)return;
+ // Sinkronkan nilai checkbox jenjang terakhir sebelum dikirim.
+ const root=$('adminEventRulesList');root.querySelectorAll('.form-check-input[data-level]').forEach(cb=>{const parts=cb.id.split('_');const level=cb.dataset.level;const group=parts[1],kind=parts[2];const name=parts.slice(3,-1).join('_');const target=group==='kelompok'?adminEventRulesCache.kelompok[name]:adminEventRulesCache.desa[kind][name];if(target){target.jenjang=target.jenjang||[];if(cb.checked&&!target.jenjang.includes(level))target.jenjang.push(level);if(!cb.checked)target.jenjang=target.jenjang.filter(x=>x!==level);}});
+ root.querySelectorAll('textarea').forEach((ta,i)=>{const names=[];Object.keys(adminEventRulesCache.kelompok).forEach(n=>names.push(['kelompok','',n,adminEventRulesCache.kelompok[n]]));Object.keys(adminEventRulesCache.desa).forEach(k=>Object.keys(adminEventRulesCache.desa[k]||{}).forEach(n=>names.push(['desa',k,n,adminEventRulesCache.desa[k][n]])));if(names[i])names[i][3].dapukanAny=ta.value.split(/[,;\n]+/).map(x=>x.trim()).filter(Boolean);});
+ if(!confirm('Simpan seluruh perubahan aturan kelayakan? Pastikan jenjang, gender, dan dapukan sudah diperiksa.'))return;
+ const btn=root.closest('.tab-pane')?.querySelector('.btn-main');if(btn){btn.disabled=true;btn.textContent='MENYIMPAN...';}
+ gas.run.withSuccessHandler(r=>{if(btn){btn.disabled=false;btn.textContent='SIMPAN SEMUA ATURAN';}msg('adminEventRulesMessage',r.message,true);loadAdminEventRules();loadEvents();})
+ .withFailureHandler(e=>{if(btn){btn.disabled=false;btn.textContent='SIMPAN SEMUA ATURAN';}msg('adminEventRulesMessage',e.message,false);})
+ .saveAdminEventRules({token:token(),rules:adminEventRulesCache,note:$('adminEventRulesNote')?.value||''});
 }
 
 function renderEligibilityCriteria(){
  const el=$('settingEligibilityCriteriaList');if(!el)return;el.replaceChildren();
- eligibilityCriteriaCache.forEach((name,index)=>{const row=document.createElement('div');row.className='d-flex align-items-center gap-2 border-bottom py-2';const input=document.createElement('input');input.className='form-control form-control-sm';input.maxLength=80;input.value=name;input.disabled=eligibilityDefaultCriteria.includes(name);input.addEventListener('change',()=>{const value=input.value.trim();if(!value||eligibilityCriteriaCache.some((x,i)=>i!==index&&x.toLowerCase()===value.toLowerCase())){input.value=name;showToast('Kriteria tidak valid','Nama kriteria kosong atau sudah digunakan.','warning');return;}eligibilityCriteriaCache[index]=value;});const note=document.createElement('span');note.className='small text-muted text-nowrap';note.textContent=eligibilityDefaultCriteria.includes(name)?'Bawaan':'Tambahan';const del=document.createElement('button');del.type='button';del.className='btn btn-sm btn-outline-danger';del.textContent='Hapus';del.disabled=eligibilityDefaultCriteria.includes(name);del.onclick=()=>{eligibilityCriteriaCache.splice(index,1);renderEligibilityCriteria();};row.append(input,note,del);el.append(row);});
+ eligibilityCriteriaCache.forEach((name,index)=>{const row=document.createElement('div');row.className='d-flex align-items-center gap-2 border-bottom py-2';const input=document.createElement('input');input.className='form-control form-control-sm';input.maxLength=80;input.value=name;input.disabled=eligibilityDefaultCriteria.includes(name);input.addEventListener('change',()=>{const value=input.value.trim();if(!value||eligibilityCriteriaCache.some((x,i)=>i!==index&&x.toLowerCase()===value.toLowerCase())){input.value=name;showToast('Kriteria tidak valid','Nama kriteria kosong atau sudah digunakan.','warning');return;}eligibilityCriteriaCache[index]=value;});const note=document.createElement('span');note.className='small text-muted text-nowrap';note.textContent=AUTO_DAPUKAN_CRITERIA_UI_.some(x=>x.toLowerCase()===name.toLowerCase())?'Otomatis dari dapukan':(eligibilityDefaultCriteria.includes(name)?'Manual bawaan':'Manual tambahan');const del=document.createElement('button');del.type='button';del.className='btn btn-sm btn-outline-danger';del.textContent='Hapus';del.disabled=eligibilityDefaultCriteria.includes(name);del.onclick=()=>{eligibilityCriteriaCache.splice(index,1);renderEligibilityCriteria();};row.append(input,note,del);el.append(row);});
 }
-function addEligibilityCriterion(){const name=(prompt('Nama kriteria kelayakan peserta baru:')||'').trim();if(!name)return;if(name.length>80||eligibilityCriteriaCache.some(x=>x.toLowerCase()===name.toLowerCase())){showToast('Kriteria tidak valid','Nama terlalu panjang atau sudah ada.','warning');return;}eligibilityCriteriaCache.push(name);renderEligibilityCriteria();}
+function addEligibilityCriterion(){const name=(prompt('Nama kriteria manual baru (tanpa dapukan):')||'').trim();if(!name)return;if(name.length>80||eligibilityCriteriaCache.some(x=>x.toLowerCase()===name.toLowerCase())){showToast('Kriteria tidak valid','Nama terlalu panjang atau sudah ada.','warning');return;}if(AUTO_DAPUKAN_CRITERIA_UI_.some(x=>x.toLowerCase()===name.toLowerCase())){showToast('Kriteria otomatis','Kriteria berdapukan diambil otomatis dari Data Jamaah Tetap.','warning');return;}eligibilityCriteriaCache.push(name);renderEligibilityCriteria();}
 function saveEligibilityCriteria(){if(!settingAdminReady())return;gas.run.withSuccessHandler(r=>{eligibilityCriteriaCache=r.criteria||eligibilityCriteriaCache;renderEligibilityCriteria();msg('settingEligibilityMessage',r.message,true);}).withFailureHandler(e=>msg('settingEligibilityMessage',e.message,false)).saveEligibilityCriteria({token:token(),criteria:eligibilityCriteriaCache});}
 
+// UPDATE: muat snapshot otomatis dan daftar kriteria manual secara terpisah.
 function loadMuslimunAssignment(){
- const scheduleId=$('settingMuslimunSchedule')?.value; if(!scheduleId)return;
+ const scheduleId=$('settingMuslimunSchedule')?.value;if(!scheduleId)return;
  gas.run.withSuccessHandler(data=>{
-  muslimunSettingData=data; muslimunSettingRows=(data.assignments||[]).map(x=>({criteria:x.criteria,id:x.id,nama:x.nama}));
-  const dl=$('settingMuslimunNameOptions'); if(dl){dl.replaceChildren();(data.people||[]).forEach(x=>dl.append(new Option(x.nama+' — '+x.id)));}
-  $('settingMuslimunCopyNotice').textContent=data.copiedFromPrevious?'Daftar peserta dari jadwal MUSLIMUN sebelumnya dimuat sebagai saran. Silakan sesuaikan.':'';
+  muslimunSettingData=data||{};
+  muslimunSettingRows=(data.assignments||[]).map(x=>({criteria:x.criteria,id:x.id,nama:x.nama}));
+  const dl=$('settingMuslimunNameOptions');if(dl){dl.replaceChildren();(data.people||[]).forEach(x=>dl.append(new Option(x.nama+' — '+x.id)));}
+  const notices=[];
+  if(data.copiedFromPrevious)notices.push('Kriteria manual dari jadwal sebelumnya dimuat sebagai saran. Periksa kembali sebelum menyimpan.');
+  if(data.legacySnapshot)notices.push('Jadwal ini memiliki penetapan versi lama. Daftar tersimpan dipertahankan sebagai snapshot sampai Admin menyimpan penyesuaian baru.');
+  $('settingMuslimunCopyNotice').textContent=notices.join(' ');
   renderMuslimunAssignmentRows();
  }).withFailureHandler(e=>msg('settingMuslimunMessage',e.message,false)).getMuslimunAssignmentData({token:token(),jadwalId:scheduleId});
 }
+// UPDATE: tampilkan peserta otomatis read-only dan peserta tanpa dapukan dalam editor manual.
 function renderMuslimunAssignmentRows(){
  const el=$('settingMuslimunAssignments');if(!el)return;el.replaceChildren();
- if(!muslimunSettingData?.criteria?.length){el.textContent='Tidak ada kriteria.';return;}
- const people=muslimunSettingData.people||[];
- muslimunSettingData.criteria.forEach(criteria=>{
+ if(!muslimunSettingData){el.textContent='Pilih jadwal untuk mulai mengatur peserta.';return;}
+ const auto=muslimunSettingData.autoAssignments||[];
+ const uniqueAuto=new Map(auto.map(x=>[x.id,x]));
+ const autoCard=document.createElement('div');autoCard.className='border rounded-3 p-3 mb-3';
+ const autoHead=document.createElement('div');autoHead.className='d-flex justify-content-between align-items-center flex-wrap gap-2 mb-2';
+ const autoTitle=document.createElement('strong');autoTitle.textContent=muslimunSettingData.legacySnapshot?'A. Peserta dari penetapan lama (snapshot)':'A. Peserta otomatis dari aturan kelayakan dan dapukan';
+ const autoCount=document.createElement('span');autoCount.className='badge bg-success';autoCount.textContent=uniqueAuto.size+' jamaah';autoHead.append(autoTitle,autoCount);autoCard.append(autoHead);
+ const autoHelp=document.createElement('p');autoHelp.className='small text-muted mb-2';autoHelp.textContent=muslimunSettingData.legacySnapshot?'Daftar lama ditampilkan apa adanya untuk menjaga riwayat. Jadwal baru akan memakai hasil otomatis dari aturan kegiatan.':'Daftar ini dibuat dari jenjang, gender, wilayah, dan dapukan sesuai aturan kegiatan. Tidak perlu memasukkan nama yang sama secara manual.';autoCard.append(autoHelp);
+ if(!uniqueAuto.size){const empty=document.createElement('div');empty.className='small text-muted';empty.textContent='Belum ada jamaah yang memenuhi aturan otomatis pada jadwal ini.';autoCard.append(empty);}
+ else{
+  const list=document.createElement('div');list.className='table-responsive';const table=document.createElement('table');table.className='table table-sm align-middle mb-0';
+  const thead=document.createElement('thead');thead.innerHTML='<tr><th>Nama Jamaah</th><th>Kelompok</th><th>Dapukan</th></tr>';table.append(thead);
+  const tbody=document.createElement('tbody');
+  Array.from(uniqueAuto.values()).sort((a,b)=>(a.nama||'').localeCompare(b.nama||'')).forEach(person=>{const tr=document.createElement('tr');[person.nama,person.kelompok||muslimunSettingData.group||'-',person.dapukan||'Tanpa dapukan'].forEach(value=>{const td=document.createElement('td');td.textContent=value;tr.append(td);});tbody.append(tr);});
+  table.append(tbody);list.append(table);autoCard.append(list);
+ }
+ el.append(autoCard);
+ const manualCard=document.createElement('div');manualCard.className='border rounded-3 p-3';
+ const manualTitle=document.createElement('strong');manualTitle.textContent='B. Peserta manual dari Master Kriteria';manualCard.append(manualTitle);
+ const manualHelp=document.createElement('p');manualHelp.className='small text-muted mt-1';manualHelp.textContent='Gunakan bagian ini hanya untuk kriteria yang tidak berasal dari dapukan, seperti Pakar Pendidik, BK Kelompok, BK Desa, atau Perwakilan Orang Tua.';manualCard.append(manualHelp);
+ const criteriaList=muslimunSettingData.manualCriteria||muslimunSettingData.criteria||[];
+ if(!criteriaList.length){const empty=document.createElement('div');empty.className='small text-muted';empty.textContent='Belum ada kriteria manual. Tambahkan melalui Master Kriteria Peserta.';manualCard.append(empty);}
+ criteriaList.forEach(criteria=>{
   const wrap=document.createElement('div');wrap.className='border rounded p-2 mb-2';
-  const head=document.createElement('div');head.className='d-flex justify-content-between align-items-center mb-2';const label=document.createElement('strong');label.className='small';label.textContent=criteria;head.append(label);
+  const head=document.createElement('div');head.className='d-flex justify-content-between align-items-center mb-2';
+  const label=document.createElement('strong');label.className='small';label.textContent=criteria;head.append(label);
+  const rows=muslimunSettingRows.filter(x=>x.criteria===criteria);
   const add=document.createElement('button');add.type='button';add.className='btn btn-sm btn-outline-secondary';add.textContent='+ Nama';add.onclick=()=>{muslimunSettingRows.push({criteria,id:'',nama:''});renderMuslimunAssignmentRows();};head.append(add);wrap.append(head);
-  let rows=muslimunSettingRows.filter(x=>x.criteria===criteria); if(!rows.length){rows=[{criteria,id:'',nama:''}];muslimunSettingRows.push(rows[0]);}
-  rows.forEach((entry)=>{const row=document.createElement('div');row.className='d-flex gap-2 mb-2';const input=document.createElement('input');input.className='form-control form-control-sm';input.setAttribute('list','settingMuslimunNameOptions');input.placeholder='Ketik nama Jamaah...';input.value=entry.nama?entry.nama+' — '+entry.id:'';input.addEventListener('change',()=>{const match=people.find(x=>(x.nama+' — '+x.id)===input.value);entry.id=match?match.id:'';entry.nama=match?match.nama:'';});input.addEventListener('input',()=>{const match=people.find(x=>(x.nama+' — '+x.id)===input.value);entry.id=match?match.id:'';entry.nama=match?match.nama:'';});const remove=document.createElement('button');remove.type='button';remove.className='btn btn-sm btn-outline-danger';remove.textContent='Hapus';remove.onclick=()=>{muslimunSettingRows=muslimunSettingRows.filter(x=>x!==entry);renderMuslimunAssignmentRows();};row.append(input,remove);wrap.append(row);});
-  el.append(wrap);
+  rows.forEach(entry=>{
+   const row=document.createElement('div');row.className='d-flex gap-2 mb-2';
+   const input=document.createElement('input');input.className='form-control form-control-sm';input.setAttribute('list','settingMuslimunNameOptions');input.placeholder='Ketik nama Jamaah...';input.value=entry.nama?entry.nama+' — '+entry.id:'';
+   input.addEventListener('change',()=>{const match=(muslimunSettingData.people||[]).find(x=>(x.nama+' — '+x.id)===input.value);entry.id=match?match.id:'';entry.nama=match?match.nama:'';});
+   input.addEventListener('input',()=>{const match=(muslimunSettingData.people||[]).find(x=>(x.nama+' — '+x.id)===input.value);entry.id=match?match.id:'';entry.nama=match?match.nama:'';});
+   const remove=document.createElement('button');remove.type='button';remove.className='btn btn-sm btn-outline-danger';remove.textContent='Hapus';remove.onclick=()=>{muslimunSettingRows=muslimunSettingRows.filter(x=>x!==entry);renderMuslimunAssignmentRows();};
+   row.append(input,remove);wrap.append(row);
+  });
+  manualCard.append(wrap);
  });
+ if(criteriaList.includes('Perwakilan Orang Tua')){
+  const parentNote=document.createElement('div');parentNote.className='alert alert-info small mb-0';parentNote.textContent='MUSLIMUN: hanya satu orang tua/wali ditetapkan untuk memenuhi kewajiban seluruh orang tua. Jika orang tua lain hadir, Petugas tetap boleh mencatat semuanya; kehadiran nyata tetap tercatat.';manualCard.append(parentNote);
+ }
+ el.append(manualCard);
 }
-function addMuslimunCriterion(){const name=(prompt('Nama kriteria peserta tambahan:')||'').trim();if(!name)return;if(name.length>80){alert('Maksimal 80 karakter.');return;}if(!muslimunSettingData)muslimunSettingData={criteria:[],people:[]};if(!muslimunSettingData.criteria.includes(name))muslimunSettingData.criteria.push(name);if(!eligibilityCriteriaCache.some(x=>x.toLowerCase()===name.toLowerCase()))eligibilityCriteriaCache.push(name);renderMuslimunAssignmentRows();}
+
+// UPDATE: kriteria tambahan hanya boleh berupa kriteria manual, bukan dapukan.
+function addMuslimunCriterion(){
+ const name=(prompt('Nama kriteria manual baru (tanpa dapukan):')||'').trim();if(!name)return;
+ if(name.length>80){alert('Maksimal 80 karakter.');return;}
+ if(AUTO_DAPUKAN_CRITERIA_UI_.some(x=>x.toLowerCase()===name.toLowerCase())){alert('Kriteria berdapukan dikelola otomatis dari Data Jamaah Tetap.');return;}
+ if(!muslimunSettingData)muslimunSettingData={manualCriteria:[],people:[],autoAssignments:[]};
+ if(!eligibilityCriteriaCache.some(x=>x.toLowerCase()===name.toLowerCase()))eligibilityCriteriaCache.push(name);
+ if(!muslimunSettingData.manualCriteria.includes(name))muslimunSettingData.manualCriteria.push(name);
+ renderMuslimunAssignmentRows();
+}
+// UPDATE: daftar dapukan yang ditangani otomatis di frontend.
+const AUTO_DAPUKAN_CRITERIA_UI_=['993','Wakil 993','994','Wakil 994','995','Wakil 995','Penerobos Desa','Mubaligh Desa','Agnia Desa','KU Desa','Penulis KU Desa','Penerobos Kelompok','Mubaligh Kelompok','Mubalighot Kelompok','Agnia Kelompok','KU Kelompok','Penulis KU Kelompok','KMM Desa','Wakil KMM Desa','KMM Kelompok'];
 function saveMuslimunAssignment(){
- if(!settingAdminReady())return;const jadwalId=$('settingMuslimunSchedule')?.value;if(!jadwalId){msg('settingMuslimunMessage','Pilih jadwal MUSLIMUN terlebih dahulu.',false);return;}
+ if(!settingAdminReady())return;const jadwalId=$('settingMuslimunSchedule')?.value;if(!jadwalId){msg('settingMuslimunMessage','Pilih jadwal kegiatan terlebih dahulu.',false);return;}
  const assignments=muslimunSettingRows.filter(x=>x.id).map(x=>({criteria:x.criteria,id:x.id}));
  gas.run.withSuccessHandler(()=>{gas.run.withSuccessHandler(r=>{msg('settingMuslimunMessage',r.message,true);loadMuslimunAssignment();}).withFailureHandler(e=>msg('settingMuslimunMessage',e.message,false)).saveMuslimunAssignments({token:token(),jadwalId,assignments,criteria:muslimunSettingData?.criteria||[]});}).withFailureHandler(e=>msg('settingMuslimunMessage',e.message,false)).saveEligibilityCriteria({token:token(),criteria:eligibilityCriteriaCache});
 }
@@ -407,7 +544,7 @@ function renderEligibilityOverview(){
  const q=String($('eligibilityOverviewSearch')?.value||'').trim().toLowerCase();
  const level=String($('eligibilityOverviewLevel')?.value||''); const status=String($('eligibilityOverviewStatus')?.value||'');
  const rows=(eligibilityOverviewData.rows||[]).filter(x=>(!level||x.tingkat===level)&&(!status||x.statusJamaah===status)&&(!q||[x.tanggal,x.namaAcara,x.jenisKegiatan,x.kelompok,x.kriteria,x.nama,x.id].join(' ').toLowerCase().includes(q)));
- const summary=$('eligibilityOverviewSummary'); if(summary)summary.textContent=rows.length+' penetapan ditampilkan dari '+(eligibilityOverviewData.total||0)+' penetapan tersimpan pada '+(eligibilityOverviewData.schedules||[]).length+' jadwal.';
+ const summary=$('eligibilityOverviewSummary'); if(summary)summary.textContent=rows.length+' baris penetapan ditampilkan ('+new Set(rows.map(x=>x.jadwalId+'|'+x.id)).size+' jamaah unik) dari '+(eligibilityOverviewData.total||0)+' baris tersimpan pada '+(eligibilityOverviewData.schedules||[]).length+' jadwal.';
  if(!rows.length){const tr=document.createElement('tr'),td=document.createElement('td');td.colSpan=5;td.className='text-muted text-center py-3';td.textContent='Belum ada penetapan yang sesuai filter.';tr.append(td);body.append(tr);return;}
  rows.sort((a,b)=>(b.tanggal||'').localeCompare(a.tanggal||'')||a.namaAcara.localeCompare(b.namaAcara));
  rows.forEach(x=>{const tr=document.createElement('tr');[`${x.tanggal||'-'} · ${x.namaAcara||x.jenisKegiatan||'Acara'}`,`${x.tingkat||'-'}${x.kelompok?' · '+x.kelompok:''}`,x.kriteria,`${x.nama} (${x.id})`,x.statusJamaah].forEach((v,i)=>{const td=document.createElement('td');td.textContent=v; if(i===4)td.className=x.statusJamaah==='Aktif'?'text-success small':'text-warning small';tr.append(td);});body.append(tr);});
@@ -421,7 +558,7 @@ function saveSettingJamaah(){
  gas.run.withSuccessHandler(r=>{msg('settingJamaahMessage',r.message,true);resetSettingJamaahForm();loadSettingManagement();}).withFailureHandler(e=>msg('settingJamaahMessage',e.message,false)).saveSettingJamaah(p);
 }
 function renderSettingJamaahList(){
- const el=$('settingJamaahList');if(!el)return;const q=String($('settingJamaahSearch')?.value||'').toLowerCase();const rows=settingJamaahCache.filter(x=>(x.id+' '+x.nama+' '+x.kelompok).toLowerCase().includes(q));el.replaceChildren();
+ const el=$('settingJamaahList');if(!el)return;const q=String($('settingJamaahSearch')?.value||'').toLowerCase();const gender=$('settingJamaahGenderFilter')?.value||'';const rows=settingJamaahCache.filter(x=>hkGenderMatches(x,gender)&&(x.id+' '+x.nama+' '+x.kelompok).toLowerCase().includes(q));el.replaceChildren();
  if(!rows.length){el.textContent='Tidak ada data Jamaah yang cocok.';return;}
  rows.forEach(x=>{const row=document.createElement('div');row.className='d-flex flex-wrap justify-content-between align-items-center gap-2 border rounded p-2 mb-2';const info=document.createElement('div');info.className='small';info.textContent=x.id+' — '+x.nama+' | '+x.kelompok+' | '+x.jenjang+(x.whatsapp?' | WA '+x.whatsapp:'')+(x.statusYatimPiatu?' | YATIM PIATU | Wali: '+(x.waliOtomatis?x.waliOtomatis.nama+' ('+x.waliOtomatis.id+')':'BELUM DITEMUKAN'):'');const actions=document.createElement('div');actions.className='d-flex gap-1';const edit=document.createElement('button');edit.className='btn btn-sm btn-outline-primary';edit.textContent='Edit';edit.onclick=()=>{ $('settingJamaahId').value=x.id;$('settingJamaahName').value=x.nama;$('settingJamaahGroup').value=x.kelompok;$('settingJamaahRole').value=x.dapukan;$('settingJamaahLevel').value=x.jenjang;$('settingJamaahGender').value=x.jenisKelamin;$('settingJamaahDob').value=x.tanggalLahir;$('settingJamaahWa').value=x.whatsapp;$('settingJamaahOrphan').checked=!!x.statusYatimPiatu;previewSettingAutomaticGuardian();document.querySelector('#settingInnerTabs button[data-bs-target="#settingJamaah"]').click();$('settingJamaahName').focus();};const arch=document.createElement('button');arch.className='btn btn-sm btn-outline-danger';arch.textContent='Arsipkan';arch.onclick=()=>{if(confirm('Arsipkan '+x.nama+' ('+x.id+')? Riwayat kehadiran tidak dihapus.'))changeSettingArchive(x.id,true);};actions.append(edit,arch);row.append(info,actions);el.append(row);});
 }
@@ -434,7 +571,8 @@ function searchSettingGuardian(kind, query){
  box.replaceChildren(); const q=String(query||'').trim().toLocaleLowerCase('id');
  if(q.length<1){box.classList.remove('show');return;}
  const selected=kind==='father'?$('settingGuardianFatherId').value:kind==='mother'?$('settingGuardianMotherId').value:'';
- const matches=settingJamaahCache.filter(x=>!x.statusYatimPiatu || kind!=='child').filter(x=>String(x.nama||'').toLocaleLowerCase('id').includes(q)||String(x.id||'').toLowerCase().includes(q)).filter(x=>kind!=='child'||!settingGuardianSelectedChildren.some(c=>c.id===x.id)).slice(0,8);
+ const gender=$('settingGuardian'+(kind==='father'?'Father':kind==='mother'?'Mother':'Child')+'GenderFilter')?.value||'';
+ const matches=settingJamaahCache.filter(x=>hkGenderMatches(x,gender)).filter(x=>!x.statusYatimPiatu || kind!=='child').filter(x=>String(x.nama||'').toLocaleLowerCase('id').includes(q)||String(x.id||'').toLowerCase().includes(q)).filter(x=>kind!=='child'||!settingGuardianSelectedChildren.some(c=>c.id===x.id)).slice(0,8);
  if(!matches.length){const empty=document.createElement('div');empty.className='setting-autocomplete-empty';empty.textContent='Tidak ada Jamaah aktif yang cocok.';box.append(empty);box.classList.add('show');return;}
  matches.forEach(x=>{const b=document.createElement('button');b.type='button';b.className='setting-autocomplete-option';const name=document.createElement('strong');name.textContent=x.nama;const meta=document.createElement('small');meta.textContent=(x.id||'')+' · '+(x.kelompok||'Tanpa kelompok');b.append(name,meta);b.addEventListener('click',()=>selectSettingGuardian(kind,x));box.append(b);});box.classList.add('show');
 }
@@ -805,6 +943,14 @@ function handleBulkSearchInput() {
   renderBulkParticipantList();
 }
 
+// UPDATE: Normalisasi jenis kelamin agar filter konsisten untuk nilai L/P maupun label lengkap.
+function hkGenderMatches(person, selected) {
+  if (!selected) return true;
+  const raw=String(person?.jenisKelamin||person?.jenis_kelamin||person?.gender||'').trim().toLowerCase();
+  const normalized=(raw==='l'||raw==='laki-laki'||raw==='laki laki'||raw==='male')?'L':
+    (raw==='p'||raw==='perempuan'||raw==='female')?'P':raw.toUpperCase();
+  return normalized===selected;
+}
 function renderBulkParticipantList() {
 const list = $('bulkParticipantList');
 if (!list) return;
@@ -817,6 +963,7 @@ const masterMatches = jamaahData.filter(person => {
   const id = String(person.id || '').toLocaleLowerCase('id');
   return (!group || (person.kelompok || 'Belum Dikelompokkan') === group) &&
     (!level || (person.jenjang || 'Belum Ditentukan') === level) &&
+    hkGenderMatches(person,$('bulkGenderFilter')?.value||'') &&
     (!query || name.includes(query) || id.includes(query));
 });
 const eligible = masterMatches.filter(person => bulkEligibleIds.has(person.id));
@@ -954,7 +1101,9 @@ dropdown.style.display = 'none';
 return;
 }
 
+const genderFilter=$('staffGenderFilter')?.value||'';
 const matches = dataSet
+.filter(item => hkGenderMatches(item,genderFilter))
 .filter(item => String(item.nama || '').trim().toLowerCase().startsWith(prefix))
 .slice(0, 10);
 
@@ -1137,7 +1286,7 @@ function processExternalScanAttendance(raw) {
     isProcessingScan = false;
     touch();
     const detail = r.nama + ' (' + r.id + ') tercatat hadir di ' + r.acara + ' pukul ' + r.waktu + ' WIB.';
-    msg('staffMessage', detail, true);
+    // UPDATE: satu dialog terpusat dengan judul spesifik; hindari notifikasi ganda.
     showToast('Absensi QR Berhasil', detail, 'success', 3500, true);
     playAttendanceSound('scan');
     returnToStaffPage(true, 'Berhasil Discan', detail);
@@ -1180,8 +1329,7 @@ function submitManualAttendance() {
         return;
       }
       const successText = result.nama + ' berhasil dicatat HADIR pada ' + result.acara + '.';
-      msg('staffMessage', successText, true);
-      flashNotification($('staffMessage'));
+      // UPDATE: satu dialog terpusat dengan judul spesifik; hindari notifikasi ganda.
       showToast('Absensi Manual Berhasil', successText, 'success', 4500, true);
       playAttendanceSound('manual');
       resetManualFields(true);
@@ -1305,6 +1453,7 @@ function renderMakeupParticipantList() {
   const matches = data.filter(person =>
     (!group || (person.kelompok || 'Belum Dikelompokkan') === group) &&
     (!age || (person.jenjang || 'Belum Ditentukan') === age) &&
+    hkGenderMatches(person,$('makeupGenderFilter')?.value||'') &&
     (!query || String(person.nama || '').toLocaleLowerCase('id-ID').includes(query) ||
       String(person.id || '').toLocaleLowerCase('id-ID').includes(query) ||
       String(person.kelompok || person.asalDesa || '').toLocaleLowerCase('id-ID').includes(query))
@@ -1899,7 +2048,10 @@ function loadEventDashboard() {
       const map={};(x.statusSesi||[]).forEach(s=>{map[s.jadwalId ? 'JAD:'+s.jadwalId : s.tanggal+'|'+s.wilayah]=s;});
       const cells=sessions.map(s=>{
         if(level==='Kelompok' && s.wilayah!==x.kelompok) return '<td><span class="dash-status status-dash" title="Bukan kelompok peserta ini">—</span></td>';
-        const item=map[s.jadwalId ? 'JAD:'+s.jadwalId : s.tanggal+'|'+s.wilayah]||{};
+        const item=map[s.jadwalId ? 'JAD:'+s.jadwalId : s.tanggal+'|'+s.wilayah];
+        // UPDATE: sesi tanpa item berarti peserta bukan sasaran jadwal tersebut,
+        // bukan otomatis Tanpa Keterangan.
+        if(!item) return '<td><span class="dash-status status-dash" title="Tidak termasuk peserta wajib pada jadwal ini">—</span></td>';
         const status=item.status||'Tanpa Keterangan';
         let code='TK', label='Tanpa Keterangan', cls='status-T';
         if(status==='Hadir') { code='H'; label=item.metodeKehadiran==='Hadir via SDC'?'Hadir via SDC':(item.ketepatanWaktu||'On Time'); cls=label==='Terlambat'?'status-TK':'status-H'; }
@@ -1912,7 +2064,10 @@ function loadEventDashboard() {
     }).join('');
     const summaryRows=[['In Time',Number(st.inTime||0),pct(d.persentaseStatus?.inTime)],['On Time',Number(st.onTime||0),pct(d.persentaseStatus?.onTime)],['Terlambat',late,pct(d.persentaseStatus?.hadirTerlambat)],['Hadir via SDC (bagian dari Hadir)',Number(st.hadirSDC||0),pct(d.persentaseStatus?.hadirSDC)],['Izin',st.izin,pct(d.persentaseStatus?.izin)],['Sakit',st.sakit,pct(d.persentaseStatus?.sakit)],['TK — Tanpa Keterangan',st.tk,pct(d.persentaseStatus?.tk)]];
     const summaryHtml=summaryRows.map(x=>`<tr><td>${esc(x[0])}</td><td>${fmt(x[1])}</td><td>${x[2]}</td></tr>`).join('');
-    const info=`<div class="dash-info-line"><span><i class="bi bi-calendar3 me-1"></i> Periode</span><strong>${esc(d.periodeLabel||'-')}</strong></div><div class="dash-info-line"><span><i class="bi bi-diagram-3 me-1"></i> Tingkat</span><strong>${esc(d.tingkat||'-')}</strong></div>${d.kelompok?`<div class="dash-info-line"><span><i class="bi bi-people me-1"></i> Nama Kelompok</span><strong>${esc(d.kelompok)}</strong></div>`:''}<div class="dash-info-line"><span><i class="bi bi-people me-1"></i> Peserta layak</span><strong>${fmt(eligible)}</strong></div><div class="dash-info-line"><span><i class="bi bi-calendar-check me-1"></i> Jumlah sesi</span><strong>${fmt(d.jumlahSesi)}</strong></div><div class="dash-info-line"><span><i class="bi bi-person-check me-1"></i> Jamaah aktif</span><strong>${fmt(d.jumlahAktif)}</strong></div><div class="dash-info-note"><i class="bi bi-info-circle-fill me-1"></i> Perhitungan kelayakan dan penyebut mengikuti data yang dikirim server.</div>`;
+    const targetLevels=(d.sasaranJenjang||[]).map(esc).join(', ')||'Tidak ada data jenjang';
+    const info=`<div class="dash-info-line"><span><i class="bi bi-calendar3 me-1"></i> Periode</span><strong>${esc(d.periodeLabel||'-')}</strong></div><div class="dash-info-line"><span><i class="bi bi-diagram-3 me-1"></i> Tingkat</span><strong>${esc(d.tingkat||'-')}</strong></div>${d.kelompok?`<div class="dash-info-line"><span><i class="bi bi-people me-1"></i> Nama Kelompok</span><strong>${esc(d.kelompok)}</strong></div>`:''}<div class="dash-info-line"><span><i class="bi bi-mortarboard me-1"></i> Sasaran Jenjang Usia</span><strong>${targetLevels}</strong></div><div class="dash-info-line"><span><i class="bi bi-people me-1"></i> Peserta unik yang ditetapkan</span><strong>${fmt(eligible)}</strong></div><div class="dash-info-line"><span><i class="bi bi-calendar-check me-1"></i> Jumlah sesi</span><strong>${fmt(d.jumlahSesi)}</strong></div><div class="dash-info-line"><span><i class="bi bi-person-check me-1"></i> Jamaah aktif</span><strong>${fmt(d.jumlahAktif)}</strong></div><div class="dash-info-note"><i class="bi bi-info-circle-fill me-1"></i> Kewajiban dan persentase dihitung dari penetapan peserta pada masing-masing jadwal.</div>`;
+    const ageRows=(d.ringkasanJenjang||[]).map(x=>`<tr><td>${esc(x.jenjang)}</td><td class="text-end">${fmt(x.wajibHadir||0)}</td><td class="text-end">${fmt(x.hadir||0)}</td><td class="text-end">${fmt(x.izin||0)}</td><td class="text-end">${fmt(x.sakit||0)}</td><td class="text-end">${fmt(x.tk||0)}</td><td class="text-end fw-semibold">${pct(x.persentaseHadir||0)}</td></tr>`).join('');
+    const agePanel=`<section class="dash-panel dash-age-panel"><div class="dash-panel-head"><i class="bi bi-mortarboard-fill"></i> Rekap Kehadiran per Jenjang Usia</div><div class="dash-panel-body"><div class="dash-table-wrap"><table class="dash-table dash-age-table"><thead><tr><th>Jenjang Usia</th><th>Wajib Hadir</th><th>Hadir</th><th>Izin</th><th>Sakit</th><th>TK</th><th>Persentase Kehadiran</th></tr></thead><tbody>${ageRows||'<tr><td colspan="7" class="text-center text-muted">Belum ada data kelayakan pada periode ini.</td></tr>'}</tbody></table></div><div class="small text-muted mt-2">Wajib Hadir adalah total kewajiban per sesi, bukan jumlah jamaah unik. Persentase = Hadir ÷ Wajib Hadir × 100%.</div></div></section>`;
     const statusChartRows=[['Hadir',Number(st.hadir||0),'#16804d'],['Izin',Number(st.izin||0),'#2877ca'],['Sakit',Number(st.sakit||0),'#d28b12'],['Tanpa Keterangan',Number(st.tk||0),'#d74b40']];
     const statusChartHtml=statusChartRows.map(([label,count,color])=>{const percent=totalObligations?count/totalObligations*100:0;return `<div class="dash-chart-row"><div class="dash-chart-label"><span>${label}</span><strong>${fmt(count)} <small>(${pct(percent)})</small></strong></div><div class="dash-chart-track"><span style="width:${Math.max(0,Math.min(100,percent))}%;background:${color}"></span></div></div>`;}).join('');
     const genderChartHtml=genderRows.map(g=>{const attend=Number(g.jumlah?.hadir||0), obligations=Number(g.totalKewajibanHadir||0), rate=obligations?attend/obligations*100:0;return `<div class="dash-chart-row"><div class="dash-chart-label"><span>${esc(g.gender)}</span><strong>${fmt(attend)} / ${fmt(g.jumlahJamaah||0)} <small>(${pct(rate)} dari kewajiban)</small></strong></div><div class="dash-chart-track"><span style="width:${Math.max(0,Math.min(100,rate))}%;background:${g.gender==='Laki-laki'?'#2877ca':'#d84e83'}"></span></div></div>`;}).join('') || '<div class="small text-muted">Data gender belum tersedia untuk acara ini.</div>';
@@ -1924,8 +2079,9 @@ function loadEventDashboard() {
       <div class="dash-kpi"><div class="dash-kpi-icon"><i class="bi bi-check-circle-fill"></i></div><div><div class="dash-kpi-value">${fmt(hadir)}</div><div class="dash-kpi-label">Total Hadir</div><div class="dash-kpi-note">${fmt(st.inTime||0)} In Time • ${fmt(st.onTime||0)} On Time • ${fmt(late)} Terlambat</div></div></div>
       <div class="dash-kpi"><div class="dash-kpi-icon"><i class="bi bi-x-circle-fill"></i></div><div><div class="dash-kpi-value">${fmt(absent)}</div><div class="dash-kpi-label">Tidak Hadir</div><div class="dash-kpi-note">${fmt(st.izin)} Izin • ${fmt(st.sakit)} Sakit • ${fmt(st.tk)} TK</div></div></div>
     </div>
+    ${agePanel}
     <div class="dash-main-grid">
-      <section class="dash-panel"><div class="dash-panel-head"><i class="bi bi-list-ul"></i> Rincian Kehadiran Per Jamaah <span class="ms-auto small fw-normal">H (In Time / On Time / Terlambat) • I • S • TK • —</span></div><div class="dash-panel-body"><div class="dash-table-wrap"><table class="dash-table"><thead><tr><th>No.</th><th>L/P</th><th>Nama Jamaah</th><th>Kelompok</th>${sessionHeads}<th>Hadir</th><th>%</th></tr></thead><tbody>${personRows||`<tr><td colspan="${6+sessions.length}" class="text-muted">Belum ada peserta yang memenuhi ketentuan.</td></tr>`}</tbody></table></div><div class="small text-muted mt-2">H = Hadir (langsung atau via SDC), I = Izin, S = Sakit, TK = Tanpa Keterangan, — = bukan sasaran kegiatan. Hadir via SDC ditampilkan sebagai metode kehadiran tersendiri; alasannya dapat dilihat pada sel sesi terkait. Waktu pada sel menunjukkan tanggal lengkap dan jam hadir.</div></div></section>
+      <section class="dash-panel"><div class="dash-panel-head"><i class="bi bi-list-ul"></i> Rincian Kehadiran Per Jamaah <span class="ms-auto small fw-normal">H (In Time / On Time / Terlambat) • I • S • TK • —</span></div><div class="dash-panel-body"><div class="dash-table-wrap"><table class="dash-table dash-person-table"><thead><tr><th>No.</th><th>L/P</th><th>Nama Jamaah</th><th>Kelompok</th>${sessionHeads}<th>Hadir</th><th>%</th></tr></thead><tbody>${personRows||`<tr><td colspan="${6+sessions.length}" class="text-muted">Belum ada peserta yang memenuhi ketentuan.</td></tr>`}</tbody></table></div><div class="small text-muted mt-2">H = Hadir (langsung atau via SDC), I = Izin, S = Sakit, TK = Tanpa Keterangan, — = bukan sasaran kegiatan. Hadir via SDC ditampilkan sebagai metode kehadiran tersendiri; alasannya dapat dilihat pada sel sesi terkait. Waktu pada sel menunjukkan tanggal lengkap dan jam hadir.</div></div></section>
       <section class="dash-panel"><div class="dash-panel-head"><i class="bi bi-people-fill"></i> Rekapitulasi Gender</div><div class="dash-panel-body">${genderHtml}<div class="dash-gender-row total"><div class="dash-gender-icon"><i class="bi bi-people-fill"></i></div><div><div class="dash-gender-top"><strong>Keseluruhan</strong><strong>${fmt(eligible)} orang (100%)</strong></div><div class="dash-progress"><span style="width:100%"></span></div><div class="dash-gender-meta">Hadir: ${fmt(hadir)} (${pct(overallPct)})</div></div></div></div></section>
     </div>
     <div class="dash-lower-grid">
@@ -1961,6 +2117,7 @@ function buildDetailedReportHTML() {
   let html=`<div class="report-head"><h2>Laporan Rekapitulasi Kehadiran Jamaah — ${e(getRecapPeriodTitle(d))}</h2><h3>${e(d.namaAcara)} — ${e(d.jenis)}</h3><p>Tingkat: ${e(d.tingkat)}${d.kelompok?' | Kelompok: '+e(d.kelompok):''} | Periode: ${e(d.periodeLabel)} | Tanggal dokumen: ${e(d.tanggalUnduh)}</p><p>Materi/Kitab: ${e((d.materi||[]).join('; ')||'Tidak tercatat')}</p></div>`;
   html+='<div class="summary-grid">'+[['Total Jamaah Terdaftar',d.totalJamaahTerdaftar],['Rata-rata Persentase Kehadiran per Sesi',d.rataRataKehadiranPerSesi+'%'],['Jumlah Jamaah Aktif/Sering Hadir',d.jumlahAktif],['Jumlah Sesi',d.jumlahSesi],['Jumlah Jadwal Amrin Jami’',d.jadwalTerdaftar],['Acara Terlaksana (ada peserta hadir)',d.jumlahTerlaksana],['Jadwal Belum Ada Peserta Hadir',d.jadwalTanpaCatatan],['Total In Time',d.totalStatus.inTime||0],['Total On Time',d.totalStatus.onTime||0],['Total Terlambat',d.totalStatus.hadirTerlambat||0],['Hadir via SDC (termasuk dalam Total Hadir)',d.totalStatus.hadirSDC||0],['Total Hadir',d.totalStatus.hadir],['Total Izin',d.totalStatus.izin],['Total Sakit',d.totalStatus.sakit],['Total TK — Tanpa Keterangan',d.totalStatus.tk]].map(x=>'<div><b>'+e(x[0])+'</b><strong>'+e(x[1])+'</strong></div>').join('')+'</div>';
   html+='<h3>Rekap Menurut Jenis Kelamin</h3><table><thead><tr><th>Jenis Kelamin</th><th>Peserta Layak</th><th>% dari Peserta</th><th>Total Kewajiban</th><th>Hadir</th><th>% Hadir</th></tr></thead><tbody>'+(d.ringkasanGender||[]).map(g=>'<tr><td>'+e(g.gender)+'</td><td>'+e(g.jumlahJamaah)+'</td><td>'+e(g.persentaseJumlah)+'%</td><td>'+e(g.totalKewajibanHadir)+'</td><td>'+e(g.jumlah&&g.jumlah.hadir||0)+'</td><td>'+e(g.persentase&&g.persentase.hadir||0)+'%</td></tr>').join('')+'</tbody></table>';
+  html+='<h3>Rekap Kehadiran per Jenjang Usia</h3><table><thead><tr><th>Jenjang Usia</th><th>Wajib Hadir (per sesi)</th><th>Hadir</th><th>Izin</th><th>Sakit</th><th>TK</th><th>Persentase Kehadiran</th></tr></thead><tbody>'+(d.ringkasanJenjang||[]).map(x=>'<tr><td>'+e(x.jenjang)+'</td><td>'+e(x.wajibHadir||0)+'</td><td>'+e(x.hadir||0)+'</td><td>'+e(x.izin||0)+'</td><td>'+e(x.sakit||0)+'</td><td>'+e(x.tk||0)+'</td><td>'+e(x.persentaseHadir||0)+'%</td></tr>').join('')+'</tbody></table>';
   html+='<h3>Intensitas Acara</h3><table><thead><tr><th>Pertemuan</th><th>Tanggal</th><th>Waktu Mulai</th><th>Wilayah/Kelompok</th><th>Materi</th><th>Sasaran</th><th>Hadir</th><th>In Time</th><th>On Time</th><th>Terlambat</th><th>% Hadir</th><th>Keterangan</th></tr></thead><tbody>'+(d.sesi||[]).map(x=>'<tr><td>'+e(x.label||'-')+'</td><td>'+e(x.tanggal)+'</td><td>'+e(x.waktuMulai||'-')+'</td><td>'+e(x.wilayah)+'</td><td>'+e(x.materi||'-')+'</td><td>'+x.totalPeserta+'</td><td>'+x.hadir+'</td><td>'+(x.inTime||0)+'</td><td>'+(x.onTime||0)+'</td><td>'+x.hadirTerlambat+'</td><td>'+x.persentaseHadir+'%</td><td>'+(x.tercatat?'Terlaksana: ada peserta hadir':'Belum ada peserta hadir')+'</td></tr>').join('')+'</tbody></table>';
   const matrixSessions=d.sesi||[];
   if(matrixSessions.length){
@@ -1969,7 +2126,8 @@ function buildDetailedReportHTML() {
       const bySession={};(person.statusSesi||[]).forEach(x=>bySession[x.jadwalId ? 'JAD:'+x.jadwalId : x.tanggal+'|'+x.wilayah]=x);
       const cells=matrixSessions.map(session=>{
         if(d.tingkat==='Kelompok' && session.wilayah!==person.kelompok)return '<td>—</td>';
-        const item=bySession[session.jadwalId ? 'JAD:'+session.jadwalId : session.tanggal+'|'+session.wilayah]||{};
+        const item=bySession[session.jadwalId ? 'JAD:'+session.jadwalId : session.tanggal+'|'+session.wilayah];
+        if(!item)return '<td>—</td>';
         if(item.status==='Hadir')return '<td>H — '+e(item.ketepatanWaktu||'On Time')+(item.waktuHadir?'<br>'+e(item.waktuHadir):'')+'</td>';
         if(item.status==='Izin')return '<td>I — Izin</td>';
         if(item.status==='Sakit')return '<td>S — Sakit</td>';
@@ -2012,7 +2170,8 @@ function downloadDetailedRecapExcel(){
       const bySession={};(person.statusSesi||[]).forEach(x=>bySession[x.jadwalId ? 'JAD:'+x.jadwalId : x.tanggal+'|'+x.wilayah]=x);
       const cells=matrixSessions.map(session=>{
         if(d.tingkat==='Kelompok'&&session.wilayah!==person.kelompok)return '—';
-        const item=bySession[session.jadwalId ? 'JAD:'+session.jadwalId : session.tanggal+'|'+session.wilayah]||{};
+        const item=bySession[session.jadwalId ? 'JAD:'+session.jadwalId : session.tanggal+'|'+session.wilayah];
+        if(!item)return '—';
         if(item.status==='Hadir')return 'H • '+(item.ketepatanWaktu||'On Time')+(item.waktuHadir?'\n'+item.waktuHadir:'');
         if(item.status==='Izin')return 'I';
         if(item.status==='Sakit')return 'S';
@@ -2023,7 +2182,7 @@ function downloadDetailedRecapExcel(){
     const wsMatrix=XLSX.utils.aoa_to_sheet(matrix);autoFitExcelColumns(wsMatrix,matrix);if(matrix.length>1){const matrixPctCol=XLSX.utils.encode_col(matrixHeaders.length-1);for(let r=2;r<=matrix.length;r++)if(wsMatrix[matrixPctCol+r])wsMatrix[matrixPctCol+r].z='0.00%';}
     XLSX.utils.book_append_sheet(wb,wsMatrix,'Matriks Kehadiran');
     const groupRows=[['Kelompok','Total Jamaah','Hadir','Izin','Sakit','Tidak Hadir','Jamaah Aktif']];(d.ringkasanKelompok||[]).forEach(x=>groupRows.push([x.kelompok,x.total,x.hadir,x.izin,x.sakit,x.tk,x.aktif]));const ws3=XLSX.utils.aoa_to_sheet(groupRows);autoFitExcelColumns(ws3,groupRows);XLSX.utils.book_append_sheet(wb,ws3,'Rekap Kelompok');
-    const levelRows=[['Jenjang','Total Jamaah','Hadir','Izin','Sakit','Tidak Hadir','Jamaah Aktif']];(d.ringkasanJenjang||[]).forEach(x=>levelRows.push([x.jenjang,x.total,x.hadir,x.izin,x.sakit,x.tk,x.aktif]));const ws4=XLSX.utils.aoa_to_sheet(levelRows);autoFitExcelColumns(ws4,levelRows);XLSX.utils.book_append_sheet(wb,ws4,'Rekap Jenjang');
+    const levelRows=[['Jenjang Usia','Peserta Unik','Wajib Hadir (per sesi)','Hadir','Izin','Sakit','TK','Persentase Kehadiran','Jamaah Aktif']];(d.ringkasanJenjang||[]).forEach(x=>levelRows.push([x.jenjang,x.total,x.wajibHadir||0,x.hadir,x.izin,x.sakit,x.tk,(x.persentaseHadir||0)/100,x.aktif]));const ws4=XLSX.utils.aoa_to_sheet(levelRows);autoFitExcelColumns(ws4,levelRows);for(let r=2;r<=levelRows.length;r++)if(ws4['H'+r])ws4['H'+r].z='0.00%';XLSX.utils.book_append_sheet(wb,ws4,'Rekap Jenjang');
     const filename='HADIRKUTERTIB-Rekap-'+String(d.namaAcara).replace(/[^a-z0-9]+/gi,'-')+'-'+d.tanggalMulai+'-'+d.tanggalSelesai+'.xlsx';XLSX.writeFile(wb,filename);if($('exportMessage'))$('exportMessage').textContent='File Excel berhasil dibuat dengan lebar kolom otomatis dan rumus total.';
   }catch(e){if($('exportMessage'))$('exportMessage').textContent=e.message;}
 }
@@ -2088,10 +2247,11 @@ selectedRecapPerson = null;
 const data = $('recapType').value === 'tamu' ? tamuData : jamaahData;
 dropdown.innerHTML = '';
 if (query.length < 1) { dropdown.style.display = 'none'; return; }
-const matches = data.filter(person =>
+const genderFilter=$('recapGenderFilter')?.value||'';
+const matches = data.filter(person => hkGenderMatches(person,genderFilter) && (
 String(person.nama || '').toLowerCase().includes(query) ||
 String(person.id || '').toLowerCase().includes(query)
-).slice(0, 20);
+)).slice(0, 20);
 if (!matches.length) {
 const empty = document.createElement('div'); empty.className = 'list-group-item small text-muted'; empty.textContent = 'Nama atau ID tidak ditemukan.'; dropdown.appendChild(empty);
 } else {
@@ -2226,7 +2386,7 @@ function loadPermissionRecap() {
   const result=$('permissionRecapResult');
   if (!start || !end || start>end) { result.innerHTML='<div class="alert alert-warning">Periksa tanggal mulai dan tanggal selesai.</div>'; return; }
   result.innerHTML='<div class="text-muted small"><span class="spinner-border spinner-border-sm me-2"></span>Memuat rekap izin dan sakit...</div>';
-  const p={tanggalMulai:start,tanggalSelesai:end,status:$('permRecapStatus').value,jenisPeserta:$('permRecapType').value,tingkat:$('permRecapLevel').value,kelompok:$('permRecapGroup').value,jenisKegiatan:$('permRecapKind').value,namaAcara:$('permRecapEvent').value,cari:$('permRecapSearch').value};
+  const p={tanggalMulai:start,tanggalSelesai:end,status:$('permRecapStatus').value,jenisPeserta:$('permRecapType').value,tingkat:$('permRecapLevel').value,kelompok:$('permRecapGroup').value,jenisKegiatan:$('permRecapKind').value,namaAcara:$('permRecapEvent').value,cari:$('permRecapSearch').value,jenisKelamin:$('permRecapGender')?.value||''};
   gas.run.withSuccessHandler(data=>{permissionRecapData=data||null;renderPermissionRecap();}).withFailureHandler(e=>{permissionRecapData=null;result.innerHTML='<div class="alert alert-danger">'+esc(e&&e.message?e.message:'Gagal memuat rekap izin dan sakit.')+'</div>';}).getPermissionRecapReport(p);
 }
 function renderPermissionRecap() {
@@ -2340,10 +2500,59 @@ function onAmrinRegionChange() {
   fetchAndRenderCalendar();
 }
 function unlockAmrinRegion() { onAmrinRegionChange(); }
+// UPDATE: status-message tidak lagi menggandakan dialog umum.
+// Pesan kosong hanya membersihkan status; progres bertahap tetap inline;
+// hasil akhir/error tampil satu kali melalui dialog pusat.
+function msg(id, text, ok) {
+  const e = $(id);
+  const cleanText = String(text == null ? '' : text).trim();
+  if (e) {
+    e.textContent = '';
+    e.style.display = 'none';
+    e.classList.remove('alert-success', 'alert-danger', 'alert-warning', 'alert-info');
+  }
+  if (!cleanText) return;
+  if (/^Memproses\b/i.test(cleanText) && e) {
+    e.textContent = cleanText;
+    e.className = 'status-message text-success small';
+    e.style.display = 'block';
+    return;
+  }
+  showToast(ok ? 'Berhasil' : 'Terjadi kesalahan', cleanText, ok ? 'success' : 'danger');
+}
+// UPDATE: Memuat jadwal kalender dengan indikator ringan dan proteksi respons berurutan.
 function fetchAndRenderCalendar() {
   if (!amrinUnlockedRegion) return;
-  gas.run.withSuccessHandler(data => { amrinEventsData = data || []; renderCalendar(); })
-    .withFailureHandler(e => showToast('Jadwal gagal dimuat', e.message || 'Periksa koneksi lalu coba kembali.', 'danger')).getJadwalAmrin(amrinUnlockedRegion);
+
+  const requestId = ++amrinCalendarRequestId;
+  const loading = $('amrinCalendarLoading');
+  if (loading) {
+    loading.classList.remove('d-none');
+    loading.setAttribute('aria-hidden', 'false');
+  }
+
+  // Kalender yang sudah tampil tidak dikosongkan selama data baru diminta.
+  gas.run.withSuccessHandler(data => {
+    if (requestId !== amrinCalendarRequestId) return;
+    amrinEventsData = Array.isArray(data) ? data : [];
+    renderCalendar();
+    refreshAmrinPlaceOptions();
+    if (loading) {
+      loading.classList.add('d-none');
+      loading.setAttribute('aria-hidden', 'true');
+    }
+  }).withFailureHandler(error => {
+    if (requestId !== amrinCalendarRequestId) return;
+    if (loading) {
+      loading.classList.add('d-none');
+      loading.setAttribute('aria-hidden', 'true');
+    }
+    showToast(
+      'Jadwal gagal dimuat',
+      (error && error.message) || 'Periksa koneksi lalu coba kembali.',
+      'danger'
+    );
+  }).getJadwalAmrin(amrinUnlockedRegion);
 }
 function changeMonth(offset) { currentCalDate.setDate(1); currentCalDate.setMonth(currentCalDate.getMonth() + offset); renderCalendar(); }
 function renderCalendar() {
@@ -2362,7 +2571,7 @@ function renderCalendar() {
     cell.className='calendar-day'+(dateStr===today?' calendar-day-today':'');
     const num=document.createElement('div');num.className='day-num';num.textContent=day;cell.appendChild(num);
     const dayEvents=amrinEventsData.filter(e=>e.tanggal===dateStr);
-    dayEvents.forEach(ev=>{const badge=document.createElement('span');badge.className='calendar-event-badge';badge.textContent=(ev.waktuMulai?ev.waktuMulai+' ':'')+ev.namaAcara;cell.appendChild(badge);});
+    dayEvents.forEach(ev=>{const badge=document.createElement('span');badge.className='calendar-event-badge';badge.style.setProperty('--amrin-event-color',/^#[0-9a-fA-F]{6}$/.test(ev.warna||'')?ev.warna:'#059669');badge.style.backgroundColor=badge.style.getPropertyValue('--amrin-event-color');badge.textContent=(ev.waktuMulai?ev.waktuMulai+' ':'')+(ev.sesiKe?'S'+ev.sesiKe+' ':'')+ev.namaAcara;cell.appendChild(badge);});
     cell.setAttribute('role','button');cell.setAttribute('tabindex','0');cell.setAttribute('aria-label',dateStr+', '+dayEvents.length+' agenda');
     cell.addEventListener('click',()=>openAmrinModal(dateStr,dayEvents));
     cell.addEventListener('keydown',event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();openAmrinModal(dateStr,dayEvents);}});
@@ -2506,6 +2715,9 @@ let amrinAutoPreview = [];
 let amrinAutoTemplates = [];
 const AMRIN_WEEKDAY_NAMES = ['Minggu','Senin','Selasa','Rabu','Kamis','Jumat','Sabtu'];
 function openAmrinAutoModal() {
+  // UPDATE: Default tetap satu sesi; sesi kedua bersifat opsional.\n  if($('autoEnableSession2')){$('autoEnableSession2').checked=false;toggleAmrinAutoSession2();}
+  if($('autoColor1'))$('autoColor1').value='#047857';if($('autoColor2'))$('autoColor2').value='#2563eb';
+
   if (!amrinUnlockedRegion) return;
   if (!events) { showToast('Data acara belum siap','Tunggu sampai pilihan acara selesai dimuat.','warning'); return; }
   const today = getTodayJakartaDate();
@@ -2548,36 +2760,73 @@ function applyAmrinTemplate(id) {
   const selected=String(t.hariMinggu||'').split(',').map(x=>x.trim());document.querySelectorAll('.auto-weekday').forEach(x=>x.checked=selected.includes(x.value));
   $('autoSaveTemplate').checked=false;amrinAutoPreview=[];$('autoPreviewList').innerHTML='';$('autoPreviewSummary').textContent='Template dimuat. Tekan Preview Jadwal.';$('autoGenerateButton').disabled=true;
 }
+// UPDATE: Generate mendukung satu atau dua sesi pada tanggal yang sama.
+function toggleAmrinAutoSession2() {
+  const enabled = $('autoEnableSession2').checked;
+  $('autoSession2Fields').classList.toggle('hidden', !enabled);
+}
+// UPDATE: Preview memuat keterangan setiap sesi dan data visual secara lengkap.
 function buildAmrinAutoPreview() {
   const start=$('autoStartDate').value,end=$('autoEndDate').value;
   const days=[...document.querySelectorAll('.auto-weekday:checked')].map(x=>Number(x.value));
   const level=amrinUnlockedRegion==='Desa Indihiang'?'Desa':'Kelompok';
   const kind=level==='Desa' ? $('autoKind').value : 'Pengajian';
-  const name=$('autoEvent').value, startTime=$('autoStartTime').value, endTime=$('autoEndTime').value;
+  const name=$('autoEvent').value;
   if(!start||!end||end<start)throw new Error('Periode tanggal tidak valid.');
   if(days.length===0)throw new Error('Pilih minimal satu hari kegiatan.');
   if(!name)throw new Error('Pilih nama acara.');
   if(level==='Desa'&&!kind)throw new Error('Pilih jenis kegiatan Desa.');
-  if(startTime&&endTime&&endTime<=startTime)throw new Error('Waktu selesai harus setelah waktu mulai.');
+  const note=$('autoNote').value.trim();
+  const sessions=[{
+    sesiKe:1,waktuMulai:$('autoStartTime').value,waktuSelesai:$('autoEndTime').value,
+    materi:$('autoMateri').value.trim(),keteranganSesi:$('autoSessionLabel1').value.trim(),
+    warna:$('autoColor1').value
+  }];
+  if($('autoEnableSession2').checked){
+    sessions.push({sesiKe:2,waktuMulai:$('autoS2StartTime').value,waktuSelesai:$('autoS2EndTime').value,
+      materi:$('autoS2Materi').value.trim(),keteranganSesi:$('autoSessionLabel2').value.trim(),
+      warna:$('autoColor2').value});
+  }
+  sessions.forEach((s,i)=>{
+    if(!s.waktuMulai||!s.waktuSelesai)throw new Error('Waktu mulai dan selesai sesi '+(i+1)+' wajib diisi.');
+    if(s.waktuSelesai<=s.waktuMulai)throw new Error('Waktu selesai sesi '+(i+1)+' harus setelah waktu mulai.');
+    if(!s.keteranganSesi)throw new Error('Keterangan sesi '+(i+1)+' wajib diisi.');
+    if(i&&s.waktuMulai===sessions[0].waktuMulai)throw new Error('Waktu mulai Sesi 1 dan Sesi 2 harus berbeda.');
+  });
   const a=new Date(start+'T12:00:00'),b=new Date(end+'T12:00:00');
   if((b-a)/86400000>366)throw new Error('Periode maksimal satu tahun.');
   const rows=[];
   for(const d=new Date(a);d<=b;d.setDate(d.getDate()+1)){
     if(!days.includes(d.getDay()))continue;
-    const date=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
-    rows.push({tanggal:date,tingkatKegiatan:level,jenisKegiatan:kind,namaAcara:name,waktuMulai:startTime,waktuSelesai:endTime,materi:$('autoMateri').value.trim(),tempat:$('autoPlace').value.trim(),keterangan:$('autoNote').value.trim()});
+    const date=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+    sessions.forEach(s=>rows.push({tanggal:date,tingkatKegiatan:level,jenisKegiatan:kind,namaAcara:name,
+      waktuMulai:s.waktuMulai,waktuSelesai:s.waktuSelesai,materi:s.materi,tempat:$('autoPlace').value.trim(),
+      // Keterangan sesi disimpan bersama keterangan tambahan pada kolom Keterangan yang sudah ada.
+      keterangan:[s.keteranganSesi,note].filter(Boolean).join(' | '),keteranganSesi:s.keteranganSesi,
+      sesiKe:s.sesiKe,warna:s.warna}));
   }
   if(!rows.length)throw new Error('Tidak ada tanggal yang cocok dengan hari pilihan.');
-  if(rows.length>180)throw new Error('Maksimal 180 jadwal dalam satu kali generate. Perpendek periode atau kurangi hari.');
+  if(rows.length>180)throw new Error('Maksimal 180 baris jadwal termasuk seluruh sesi. Perpendek periode atau kurangi hari.');
   return rows;
 }
 function previewAmrinAutoSchedule() {
   try {
     amrinAutoPreview=buildAmrinAutoPreview();
-    $('autoPreviewSummary').textContent=amrinAutoPreview.length+' jadwal akan dibuat untuk '+amrinUnlockedRegion+'.';
-    $('autoPreviewList').innerHTML='<div class="table-responsive"><table class="table table-sm table-bordered mb-0"><thead><tr><th>Tanggal</th><th>Hari</th><th>Acara</th><th>Waktu</th></tr></thead><tbody>'+amrinAutoPreview.map(x=>{const d=new Date(x.tanggal+'T12:00:00');return `<tr><td>${esc(x.tanggal)}</td><td>${AMRIN_WEEKDAY_NAMES[d.getDay()]}</td><td>${esc(x.namaAcara)}</td><td>${esc(x.waktuMulai||'-')}${x.waktuSelesai?' – '+esc(x.waktuSelesai):''}</td></tr>`;}).join('')+'</tbody></table></div>';
+    const dates=new Set(amrinAutoPreview.map(x=>x.tanggal)).size;
+    $('autoPreviewSummary').textContent=amrinAutoPreview.length+' sesi jadwal pada '+dates+' tanggal untuk '+amrinUnlockedRegion+'. Periksa setiap sesi sebelum menyimpan.';
+    $('autoPreviewList').innerHTML='<div class="table-responsive amrin-preview-table-wrap"><table class="table table-sm table-bordered align-middle mb-0"><thead><tr><th>Tanggal</th><th>Hari</th><th>Acara</th><th>Sesi</th><th>Keterangan Sesi</th><th>Materi</th><th>Waktu</th><th>Warna</th></tr></thead><tbody>'+amrinAutoPreview.map(x=>{
+      const d=new Date(x.tanggal+'T12:00:00');
+      const dateLabel=new Intl.DateTimeFormat('id-ID',{day:'2-digit',month:'short',year:'numeric'}).format(d);
+      const color=/^#[0-9a-fA-F]{6}$/.test(x.warna||'')?x.warna:'#047857';
+      return `<tr><td class="text-nowrap">${esc(dateLabel)}</td><td>${AMRIN_WEEKDAY_NAMES[d.getDay()]}</td><td>${esc(x.namaAcara)}</td><td><span class="amrin-preview-session">Sesi ${Number(x.sesiKe)||1}</span></td><td>${esc(x.keteranganSesi||'-')}</td><td>${esc(x.materi||'-')}</td><td class="text-nowrap">${esc(x.waktuMulai||'-')}${x.waktuSelesai?' – '+esc(x.waktuSelesai):''}</td><td><span class="amrin-color-swatch" style="background-color:${color}"></span><span class="small">${esc(color)}</span></td></tr>`;
+    }).join('')+'</tbody></table></div>';
     $('autoGenerateButton').disabled=false;
-  } catch(e) { amrinAutoPreview=[];$('autoGenerateButton').disabled=true;showToast('Preview belum dapat dibuat',e.message,'warning'); }
+  } catch(e) {
+    amrinAutoPreview=[];$('autoGenerateButton').disabled=true;
+    $('autoPreviewSummary').textContent=e.message||'Periksa kembali data jadwal.';
+    $('autoPreviewList').innerHTML='';
+    showToast('Preview belum dapat dibuat',e.message,'warning');
+  }
 }
 function saveAmrinAutoSchedule() {
   if(!amrinAutoPreview.length){previewAmrinAutoSchedule();if(!amrinAutoPreview.length)return;}
@@ -3086,3 +3335,12 @@ document.querySelector('#mainTabs button[data-bs-target="#tabIzin"]').click();
     hkInitSpaNavigation();
   }
 })();
+
+// UPDATE: Tutup notifikasi terpusat dengan Escape atau klik area backdrop.
+document.addEventListener('keydown',function(event){
+  if(event.key==='Escape' && $('hkNoticeOverlay')?.classList.contains('is-open')) hideToast();
+});
+document.addEventListener('click',function(event){
+  const overlay=$('hkNoticeOverlay');
+  if(overlay && event.target===overlay && overlay.classList.contains('is-open')) hideToast();
+});
