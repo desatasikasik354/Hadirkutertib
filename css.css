@@ -4336,3 +4336,30 @@ input[type="checkbox"], input[type="radio"], .form-check-input, input[type="rang
   --bs-btn-active-bg: #065f46;
   --bs-btn-active-border-color: #065f46;
 }
+
+
+/* UPDATE: Dashboard & Rekap — kolom identitas tetap dan tabel jenjang responsif. */
+#tabDashboard .dash-person-table { min-width: max-content; border-collapse: separate; border-spacing: 0; }
+#tabDashboard .dash-person-table th:nth-child(1),
+#tabDashboard .dash-person-table td:nth-child(1) { position: sticky; left: 0; min-width: 48px; width: 48px; z-index: 3; background: #f0faf4; }
+#tabDashboard .dash-person-table th:nth-child(2),
+#tabDashboard .dash-person-table td:nth-child(2) { position: sticky; left: 48px; min-width: 54px; width: 54px; z-index: 3; background: #f0faf4; }
+#tabDashboard .dash-person-table th:nth-child(3),
+#tabDashboard .dash-person-table td:nth-child(3) { position: sticky; left: 102px; min-width: 190px; width: 190px; z-index: 3; background: #f0faf4; }
+#tabDashboard .dash-person-table th:nth-child(4),
+#tabDashboard .dash-person-table td:nth-child(4) { position: sticky; left: 292px; min-width: 130px; width: 130px; z-index: 3; background: #f0faf4; }
+#tabDashboard .dash-person-table thead th:nth-child(-n+4) { z-index: 6; background: #e4f5eb; }
+#tabDashboard .dash-person-table tbody tr:nth-child(even) td:nth-child(-n+4) { background: #f7fcf9; }
+#tabDashboard .dash-person-table tbody tr:hover td:nth-child(-n+4) { background: #e9f7ef; }
+#tabDashboard .dash-person-table td:nth-child(3) { font-weight: 600; box-shadow: 2px 0 3px rgba(12,75,52,.06); }
+#tabDashboard .dash-age-panel { margin: 14px 0; }
+#tabDashboard .dash-age-table { min-width: 680px; }
+#tabDashboard .dash-age-table th, #tabDashboard .dash-age-table td { white-space: nowrap; }
+#tabDashboard .dash-age-table tbody tr:last-child { background: #e5f6ec; font-weight: 700; }
+@media (max-width: 700px) {
+  #tabDashboard .dash-person-table th:nth-child(3),
+  #tabDashboard .dash-person-table td:nth-child(3) { min-width: 150px; width: 150px; left: 102px; }
+  #tabDashboard .dash-person-table th:nth-child(4),
+  #tabDashboard .dash-person-table td:nth-child(4) { min-width: 110px; width: 110px; left: 252px; }
+  #tabDashboard .dash-person-table th, #tabDashboard .dash-person-table td { padding: 8px 7px; font-size: 11px; }
+}
