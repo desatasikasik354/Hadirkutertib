@@ -672,6 +672,21 @@ body:has(#izinSuccessModal.show) .modal-backdrop.show {
 <div class="calendar-day-header">Sab</div>
 </div>
 <div id="calendarDays" class="calendar-grid"></div>
+<!-- UPDATE: panel agenda tanggal terpilih, mengikuti pola kalender referensi. -->
+<section id="amrinSelectedAgenda" class="amrin-selected-agenda mt-3" aria-live="polite">
+  <div class="amrin-agenda-heading">
+    <div>
+      <div class="amrin-agenda-eyebrow">AGENDA TANGGAL TERPILIH</div>
+      <h6 id="amrinSelectedDateLabel" class="mb-0 fw-bold">Pilih tanggal</h6>
+    </div>
+    <button type="button" class="btn btn-success btn-sm" id="amrinAddSelectedDateButton" onclick="addAmrinScheduleForSelectedDate()">
+      <i class="bi bi-plus-lg"></i> Tambah Jadwal
+    </button>
+  </div>
+  <div id="amrinSelectedAgendaList" class="amrin-agenda-list">
+    <div class="amrin-agenda-empty">Pilih tanggal untuk melihat agenda.</div>
+  </div>
+</section>
 </div>
 </div>
 </section>
