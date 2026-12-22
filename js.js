@@ -2902,7 +2902,11 @@ function editAmrinSchedule(id){
   $('amrinModalEvent').value=e.namaAcara;$('amrinModalStart').value=e.waktuMulai||'';$('amrinModalEnd').value=e.waktuSelesai||'';$('amrinModalMateri').value=e.materi||'';$('amrinModalNote').value=e.keterangan||'';
   $('amrinModalPlace').value=e.tempat||'';$('amrinFormHeading').innerHTML='<i class="bi bi-pencil-square"></i> Edit Jadwal';$('amrinModalTitle').textContent='Ubah Jadwal '+e.tanggal;
   $('amrinSaveButton').textContent='Simpan Perubahan';$('amrinCancelEdit').style.display='inline-block';refreshAmrinSuggestions();
-  $('amrinExistingEvents').scrollIntoView({behavior:'smooth',block:'nearest'});
+  // UPDATE: Tombol Edit pada panel agenda juga harus membuka modal.
+  // Sebelumnya fungsi hanya mengisi field modal yang masih tersembunyi.
+  bootstrap.Modal.getOrCreateInstance($('amrinScheduleModal')).show();
+  const firstField=$('amrinModalEvent');
+  if(firstField) setTimeout(()=>firstField.focus(),150);
 }
 function deleteAmrinSchedule(id){
   if(!confirm('Yakin ingin menghapus jadwal ini?'))return;const pin=getAmrinPin();if(!pin)return;
