@@ -824,7 +824,7 @@ body:has(#izinSuccessModal.show) .modal-backdrop.show {
 <button type="button" class="btn btn-sm btn-outline-success" id="amrinBatchModeBtn" onclick="toggleAmrinBatchMode()"><i class="bi bi-calendar-plus"></i> Tambah Banyak Jadwal</button>
 </div>
 <div id="amrinSingleForm">
-<input type="hidden" id="amrinModalSelectedDate"><input type="hidden" id="amrinModalScheduleId">
+<div class="mb-2"><label class="form-label fw-semibold" for="amrinModalSelectedDate">Tanggal Jadwal</label><input type="date" id="amrinModalSelectedDate" class="form-control" required><input type="hidden" id="amrinModalScheduleId"></div>
 <label class="form-label fw-semibold form-label-icon"><i class="bi bi-diagram-3 form-label-icon-mark" aria-hidden="true"></i> Tingkat Kegiatan</label>
 <select id="amrinModalLevel" class="form-select mb-2" onchange="updateAmrinModalEvents()">
 <option value="Kelompok">Kelompok</option>

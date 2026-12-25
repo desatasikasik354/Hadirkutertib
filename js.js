@@ -39,6 +39,38 @@ const gas = (() => {
   return { run: runner() };
 })();
 
+// UPDATE: Indikator proses bersama untuk operasi yang menunggu respons server.
+function setActionLoading(button, loading, label) {
+  if (!button) return;
+  if (loading) {
+    if (!button.dataset.originalHtml) { button.dataset.originalHtml = button.innerHTML; button.dataset.originalDisabled = String(button.disabled); }
+    button.disabled = true;
+    button.setAttribute('aria-busy', 'true');
+    button.innerHTML = '<span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>' + (label || 'Memproses...');
+  } else {
+    if (button.dataset.originalHtml) button.innerHTML = button.dataset.originalHtml;
+    delete button.dataset.originalHtml;
+    if (button.dataset.originalDisabled !== undefined) { button.disabled = button.dataset.originalDisabled === 'true'; delete button.dataset.originalDisabled; }
+    button.removeAttribute('aria-busy');
+  }
+}
+
+function showOperationLoading(message) {
+  let overlay = document.getElementById('hkOperationLoading');
+  if (!overlay) {
+    overlay = document.createElement('div');
+    overlay.id = 'hkOperationLoading';
+    overlay.className = 'hk-operation-loading';
+    overlay.setAttribute('role', 'status');
+    overlay.setAttribute('aria-live', 'polite');
+    overlay.innerHTML = '<div class="hk-operation-loading-card"><span class="spinner-border text-success" aria-hidden="true"></span><div class="hk-operation-loading-text"></div></div>';
+    document.body.appendChild(overlay);
+  }
+  overlay.querySelector('.hk-operation-loading-text').textContent = message || 'Sedang memproses...';
+  overlay.classList.add('is-visible');
+  return () => overlay.classList.remove('is-visible');
+}
+
 const PAGE_PARAM = new URLSearchParams(window.location.search).get('page'), IS_DEDICATED_PAGE = PAGE_PARAM === 'petugas' || PAGE_PARAM === 'izin', INITIAL_PAGE = PAGE_PARAM === 'izin' ? 'izin' : 'petugas', EXTERNAL_SCANNER_ORIGIN = 'https://desatasikasik354.github.io', EXTERNAL_SCANNER_URL = 'https://desatasikasik354.github.io/scanner-absensi-pengajian/', TIMEOUT = 10 * 60 * 1000;
 const KEY = { TOKEN: 'hadirkutertib_staff_token', LAST: 'hadirkutertib_staff_last_active', ROLE: 'hadirkutertib_staff_role', USER: 'hadirkutertib_staff_user', DISPLAY: 'hadirkutertib_staff_display_name', SCOPE: 'hadirkutertib_staff_scope' };
 let pendingAttendanceSchedule = null, previousAttendanceRoute = 'beranda', staffAccessModalOpen = false;
@@ -1058,15 +1090,17 @@ const ids = Array.from(selectedBulkIds);
 if (!ids.length) { msg('staffMessage', 'Pilih minimal satu jamaah.', false); return; }
 const button = $('btnSubmitBulk');
 isSavingBulkAttendance = true;
-if (button) button.disabled = true;
+setActionLoading(button, true, 'Menyimpan absensi...');
 renderBulkParticipantList();
 
 function send(confirmWarning) {
   gas.run.withSuccessHandler(result => {
     if (result && result.warning) {
       isSavingBulkAttendance = false;
+      setActionLoading(button, false);
       if (confirm(result.message + '\n\nLanjutkan absensi dengan pilihan ini?')) {
         isSavingBulkAttendance = true;
+        setActionLoading(button, true, 'Menyimpan absensi...');
         send(true);
       } else {
         renderBulkParticipantList();
@@ -1074,6 +1108,7 @@ function send(confirmWarning) {
       return;
     }
     isSavingBulkAttendance = false;
+    setActionLoading(button, false);
     selectedBulkIds.clear();
     touch();
     msg('staffMessage', result.count + ' jamaah berhasil dicatat HADIR pada ' + result.acara + '.', true);
@@ -1081,6 +1116,7 @@ function send(confirmWarning) {
     refreshBulkAttendanceData();
   }).withFailureHandler(error => {
     isSavingBulkAttendance = false;
+    setActionLoading(button, false);
     renderBulkParticipantList();
     msg('staffMessage', error.message || 'Gagal menyimpan absensi massal.', false);
     if (String(error.message || '').toLowerCase().includes('sesi')) lockStaffSession(error.message, false);
@@ -2632,6 +2668,8 @@ function renderCalendar() {
   renderAmrinSelectedAgenda();
 }
 function openAmrinModal(dateStr, dayEvents) {
+  $('amrinModalSessionMode').disabled=false; $('amrinModalSeriesSelect').disabled=false; $('amrinModalSessionNo').disabled=false;
+  $('amrinModalSessionMode').value='single'; $('amrinModalSeriesSelect').value=''; $('amrinModalSessionNo').value='2'; handleAmrinSessionModeChange();
   $('amrinBatchRows').innerHTML=''; toggleAmrinBatchMode(false);
   $('amrinModalSelectedDate').value=dateStr; $('amrinModalScheduleId').value='';
   $('amrinModalTitle').textContent='Jadwal '+amrinUnlockedRegion+' ('+dateStr+')';
@@ -2667,7 +2705,10 @@ function refreshAmrinSuggestions() {
   refreshAmrinMateriOptions();
 }
 function resetAmrinForm() {
+  $('amrinModalSessionMode').disabled=false; $('amrinModalSeriesSelect').disabled=false; $('amrinModalSessionNo').disabled=false;
   $('amrinModalScheduleId').value='';
+  $('amrinModalSessionMode').value='single'; $('amrinModalSeriesSelect').value=''; $('amrinModalSessionNo').value='2';
+  handleAmrinSessionModeChange();
   $('amrinModalLevel').value=amrinUnlockedRegion==='Desa Indihiang'?'Desa':'Kelompok';
   updateAmrinModalEvents();
   $('amrinModalStart').value=''; $('amrinModalEnd').value=''; $('amrinModalMateri').value='';
@@ -2754,14 +2795,74 @@ function collectAmrinBatchPayload(pin) {
   return {pin,wilayah:amrinUnlockedRegion,tanggal:$('amrinModalSelectedDate').value,jadwal};
 }
 function getAmrinPin(){const pin=prompt('Masukkan PIN pengelola jadwal '+amrinUnlockedRegion+':');return pin===null?'':pin.trim();}
-function schedulePayload(pin){const level=$('amrinModalLevel').value;return {pin,wilayah:amrinUnlockedRegion,tanggal:$('amrinModalSelectedDate').value,tingkatKegiatan:level,jenisKegiatan:level==='Kelompok'?'Pengajian':$('amrinModalKind').value,namaAcara:$('amrinModalEvent').value,waktuMulai:$('amrinModalStart').value,waktuSelesai:$('amrinModalEnd').value,materi:$('amrinModalMateri').value,tempat:$('amrinModalPlace').value,keterangan:$('amrinModalNote').value};}
+// UPDATE: Kontrol rangkaian hanya digunakan saat membuat jadwal baru.
+function handleAmrinSessionModeChange() {
+  const mode = $('amrinModalSessionMode') ? $('amrinModalSessionMode').value : 'single';
+  const seriesWrap = $('amrinModalSeriesWrap');
+  const noWrap = $('amrinModalSessionNoWrap');
+  if (seriesWrap) seriesWrap.classList.toggle('hidden', mode !== 'add');
+  if (noWrap) noWrap.classList.toggle('hidden', mode !== 'add');
+  if (mode === 'add') loadAmrinSeriesOptions();
+}
+function loadAmrinSeriesOptions() {
+  const select = $('amrinModalSeriesSelect');
+  if (!select || !amrinUnlockedRegion) return;
+  select.innerHTML = '<option value="">Memuat rangkaian...</option>';
+  gas.run.withSuccessHandler(list => {
+    const rows = Array.isArray(list) ? list : [];
+    select.innerHTML = '<option value="">Pilih rangkaian</option>';
+    rows.forEach(item => {
+      const option = new Option(`${item.namaAcara} — ${item.jumlahSesi} sesi (berikutnya ${item.nextSessionNo})`, item.id);
+      select.add(option);
+    });
+    if (!rows.length) select.innerHTML = '<option value="">Belum ada rangkaian</option>';
+  }).withFailureHandler(error => {
+    select.innerHTML = '<option value="">Gagal memuat rangkaian</option>';
+    showToast('Rangkaian gagal dimuat', error.message || 'Coba kembali.', 'danger');
+  }).getAmrinScheduleSeries(amrinUnlockedRegion);
+}
+function schedulePayload(pin){
+  const level=$('amrinModalLevel').value;
+  const editing=!!$('amrinModalScheduleId').value;
+  const mode=editing?'single':($('amrinModalSessionMode')?.value||'single');
+  return {
+    pin,wilayah:amrinUnlockedRegion,tanggal:$('amrinModalSelectedDate').value,
+    tingkatKegiatan:level,jenisKegiatan:level==='Kelompok'?'Pengajian':$('amrinModalKind').value,
+    namaAcara:$('amrinModalEvent').value,waktuMulai:$('amrinModalStart').value,
+    waktuSelesai:$('amrinModalEnd').value,materi:$('amrinModalMateri').value,
+    tempat:$('amrinModalPlace').value,keterangan:$('amrinModalNote').value,
+    modeRangkaian:mode,
+    idRangkaian:editing?'':(mode==='add'?$('amrinModalSeriesSelect').value:''),
+    sesiKe:mode==='add'?Number($('amrinModalSessionNo').value||2):1
+  };
+}
 function saveAmrinSchedule(){
   const pin=getAmrinPin();if(!pin)return;
-  const runner=gas.run.withSuccessHandler(r=>{showToast('Jadwal tersimpan',r.message||'Jadwal berhasil disimpan.','success',4200,true);bootstrap.Modal.getOrCreateInstance($('amrinScheduleModal')).hide();$('amrinBatchRows').innerHTML='';toggleAmrinBatchMode(false);fetchAndRenderCalendar();}).withFailureHandler(e=>showToast('Jadwal gagal disimpan',e.message||'Gagal menyimpan jadwal.','danger'));
-  if (amrinBatchMode) { try { runner.saveJadwalAmrinBatch(collectAmrinBatchPayload(pin)); } catch(e) { showToast('Jadwal belum lengkap',e.message,'warning'); } return; }
-  const p=schedulePayload(pin);if(!p.namaAcara){showToast('Form jadwal belum lengkap','Pilih nama acara terlebih dahulu.','warning');return;}
-  const id=$('amrinModalScheduleId').value;
-  if(id) runner.updateJadwalAmrin({...p,id}); else runner.saveJadwalAmrin(p);
+  let payload, id='';
+  try {
+    if (amrinBatchMode) payload=collectAmrinBatchPayload(pin);
+    else {
+      payload=schedulePayload(pin);
+      if(!payload.tanggal){showToast('Tanggal belum diisi','Pilih tanggal jadwal terlebih dahulu.','warning');return;}
+      if(!payload.namaAcara){showToast('Form jadwal belum lengkap','Pilih nama acara terlebih dahulu.','warning');return;}
+      if(payload.modeRangkaian==='add'&&!payload.idRangkaian){showToast('Rangkaian belum dipilih','Pilih rangkaian jadwal terlebih dahulu.','warning');return;}
+      id=$('amrinModalScheduleId').value;
+    }
+  } catch(e) { showToast('Jadwal belum lengkap',e.message,'warning'); return; }
+  const button=$('amrinSaveButton');
+  setActionLoading(button,true, id ? 'Menyimpan perubahan...' : 'Menyimpan jadwal...');
+  const finish=()=>setActionLoading(button,false);
+  const runner=gas.run.withSuccessHandler(r=>{
+    finish();
+    showToast('Jadwal tersimpan',r.message||'Jadwal berhasil disimpan.','success',4200,true);
+    bootstrap.Modal.getOrCreateInstance($('amrinScheduleModal')).hide();$('amrinBatchRows').innerHTML='';toggleAmrinBatchMode(false);fetchAndRenderCalendar();
+  }).withFailureHandler(e=>{
+    finish();
+    showToast('Jadwal gagal disimpan',e.message||'Gagal menyimpan jadwal.','danger');
+  });
+  if (amrinBatchMode) runner.saveJadwalAmrinBatch(payload);
+  else if(id) runner.updateJadwalAmrin({...payload,id});
+  else runner.saveJadwalAmrin(payload);
 }
 // --- JADWAL OTOMATIS: template server-side + preview sebelum simpan ---
 let amrinAutoPreview = [];
@@ -2886,31 +2987,52 @@ function saveAmrinAutoSchedule() {
   const pin=getAmrinPin();if(!pin)return;
   const payload={pin,wilayah:amrinUnlockedRegion,jadwal:amrinAutoPreview,hariMinggu:[...document.querySelectorAll('.auto-weekday:checked')].map(x=>Number(x.value)),simpanTemplate:$('autoSaveTemplate').checked,namaTemplate:$('autoTemplateName').value.trim()};
   if(payload.simpanTemplate && !payload.namaTemplate){showToast('Nama template belum diisi','Masukkan nama untuk menyimpan pola jadwal.','warning');return;}
-  $('autoGenerateButton').disabled=true;
+  const autoButton=$('autoGenerateButton');setActionLoading(autoButton,true,'Menyimpan jadwal...');
   gas.run.withSuccessHandler(result=>{
+    setActionLoading(autoButton,false);
     showToast('Jadwal otomatis tersimpan',result.message||`${result.inserted||0} jadwal ditambahkan.`, 'success',5000,true);
     bootstrap.Modal.getOrCreateInstance($('amrinAutoModal')).hide();fetchAndRenderCalendar();
-  }).withFailureHandler(e=>{ $('autoGenerateButton').disabled=false;showToast('Generate jadwal gagal',e.message||'Jadwal belum berhasil disimpan.','danger'); }).saveJadwalAmrinRecurring(payload);
+  }).withFailureHandler(e=>{ setActionLoading(autoButton,false);showToast('Generate jadwal gagal',e.message||'Jadwal belum berhasil disimpan.','danger'); }).saveJadwalAmrinRecurring(payload);
 }
 
 function editAmrinSchedule(id){
   toggleAmrinBatchMode(false);
-  const e=amrinEventsData.find(x=>x.id===id);if(!e)return;
-  $('amrinModalScheduleId').value=e.id;$('amrinModalSelectedDate').value=e.tanggal;
-  $('amrinModalLevel').value=e.tingkatKegiatan;updateAmrinModalEvents();
-  if(e.tingkatKegiatan==='Desa'){$('amrinModalKind').value=e.jenisKegiatan;populateAmrinModalNames();}
-  $('amrinModalEvent').value=e.namaAcara;$('amrinModalStart').value=e.waktuMulai||'';$('amrinModalEnd').value=e.waktuSelesai||'';$('amrinModalMateri').value=e.materi||'';$('amrinModalNote').value=e.keterangan||'';
-  $('amrinModalPlace').value=e.tempat||'';$('amrinFormHeading').innerHTML='<i class="bi bi-pencil-square"></i> Edit Jadwal';$('amrinModalTitle').textContent='Ubah Jadwal '+e.tanggal;
-  $('amrinSaveButton').textContent='Simpan Perubahan';$('amrinCancelEdit').style.display='inline-block';refreshAmrinSuggestions();
-  // UPDATE: Tombol Edit pada panel agenda juga harus membuka modal.
-  // Sebelumnya fungsi hanya mengisi field modal yang masih tersembunyi.
+  const e=(amrinEventsData||[]).find(x=>String(x.id)===String(id));
+  if(!e){showToast('Jadwal tidak ditemukan','Muat ulang kalender lalu coba edit kembali.','warning');return;}
+  $('amrinModalScheduleId').value=e.id;
+  $('amrinModalSelectedDate').value=e.tanggal || '';
+  $('amrinModalLevel').value=e.tingkatKegiatan || (amrinUnlockedRegion==='Desa Indihiang'?'Desa':'Kelompok');
+  updateAmrinModalEvents();
+  if(e.tingkatKegiatan==='Desa'){
+    $('amrinModalKind').value=e.jenisKegiatan || '';
+    populateAmrinModalNames();
+  }
+  $('amrinModalEvent').value=e.namaAcara || '';
+  $('amrinModalStart').value=e.waktuMulai || '';
+  $('amrinModalEnd').value=e.waktuSelesai || '';
+  $('amrinModalMateri').value=e.materi || '';
+  $('amrinModalNote').value=e.keterangan || '';
+  $('amrinModalPlace').value=e.tempat || '';
+  // UPDATE: Jangan mengubah ID_Rangkaian/Sesi_Ke saat edit.
+  // Backend updateJadwalAmrin mempertahankan metadata sesi yang sudah ada.
+  $('amrinModalSessionMode').value='single';
+  $('amrinModalSessionMode').disabled=true;
+  $('amrinModalSeriesSelect').disabled=true;
+  $('amrinModalSessionNo').disabled=true;
+  handleAmrinSessionModeChange();
+  $('amrinFormHeading').innerHTML='<i class="bi bi-pencil-square"></i> Edit Jadwal';
+  $('amrinModalTitle').textContent='Ubah Jadwal '+e.tanggal;
+  $('amrinSaveButton').textContent='Simpan Perubahan';
+  $('amrinCancelEdit').style.display='inline-block';
+  refreshAmrinSuggestions();
   bootstrap.Modal.getOrCreateInstance($('amrinScheduleModal')).show();
-  const firstField=$('amrinModalEvent');
+  const firstField=$('amrinModalSelectedDate');
   if(firstField) setTimeout(()=>firstField.focus(),150);
 }
 function deleteAmrinSchedule(id){
   if(!confirm('Yakin ingin menghapus jadwal ini?'))return;const pin=getAmrinPin();if(!pin)return;
-  gas.run.withSuccessHandler(r=>{showToast('Jadwal dihapus',r.message||'Jadwal berhasil dihapus.','success',4200,true);fetchAndRenderCalendar();bootstrap.Modal.getOrCreateInstance($('amrinScheduleModal')).hide();}).withFailureHandler(e=>showToast('Jadwal gagal dihapus',e.message||'Gagal menghapus jadwal.','danger')).deleteJadwalAmrin({id,wilayah:amrinUnlockedRegion,pin});
+  const hideLoading=showOperationLoading('Menghapus jadwal...');
+  gas.run.withSuccessHandler(r=>{hideLoading();showToast('Jadwal dihapus',r.message||'Jadwal berhasil dihapus.','success',4200,true);fetchAndRenderCalendar();bootstrap.Modal.getOrCreateInstance($('amrinScheduleModal')).hide();}).withFailureHandler(e=>{hideLoading();showToast('Jadwal gagal dihapus',e.message||'Gagal menghapus jadwal.','danger');}).deleteJadwalAmrin({id,wilayah:amrinUnlockedRegion,pin});
 }
 
 
