@@ -4396,3 +4396,10 @@ input[type="checkbox"], input[type="radio"], .form-check-input, input[type="rang
   #tabJadwal .calendar-event-count{font-size:8px;}
   #tabJadwal .amrin-agenda-list{grid-template-columns:1fr;}
 }
+
+
+/* UPDATE: Indikator proses saat operasi absensi/jadwal menunggu server. */
+.hk-operation-loading{position:fixed;inset:0;z-index:2100;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(15,23,42,.34);opacity:0;visibility:hidden;transition:opacity .15s ease,visibility .15s ease;}
+.hk-operation-loading.is-visible{opacity:1;visibility:visible;}
+.hk-operation-loading-card{display:flex;align-items:center;gap:14px;max-width:min(92vw,360px);padding:18px 22px;border:1px solid #d8e8dc;border-radius:14px;background:#fff;box-shadow:0 12px 36px rgba(15,23,42,.18);color:#174b32;font-weight:700;}
+.hk-operation-loading .spinner-border{flex:0 0 auto;width:1.8rem;height:1.8rem;}
