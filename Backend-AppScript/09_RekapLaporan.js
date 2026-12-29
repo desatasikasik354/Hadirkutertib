@@ -1,3 +1,10 @@
+/** Rekap berisi PII/alasan izin; wajib sesi petugas/admin aktif. */
+function requireReportSession_(token) {
+  const session = validateAnySessionToken_(token, false);
+  if (!['admin','petugas'].includes(String(session.role || '').toLowerCase())) throw new Error('Rekap pribadi hanya dapat diakses Admin/Petugas.');
+  return session;
+}
+
 // UPDATE: agregasi status satu kewajiban kegiatan dari beberapa sesi.
 // Kehadiran pada sesi mana pun memenuhi kewajiban; jika tidak hadir, status
 // Izin/Sakit terakhir yang tercatat dipakai satu kali, selain itu Tanpa Keterangan.
@@ -27,6 +34,7 @@ function summarizeAmrinActivityAttendance_(activityMap) {
 
 function getDetailedRecapReport(p) {
   p = p || {};
+  requireReportSession_(p.token);
   const start = String(p.tanggalMulai || '').trim();
   const end = String(p.tanggalSelesai || '').trim();
   if (!/^\d{4}-\d{2}-\d{2}$/.test(start) || !/^\d{4}-\d{2}-\d{2}$/.test(end) || start > end || Utilities.formatDate(new Date(start+'T00:00:00'),CONFIG.TIMEZONE,'yyyy-MM-dd')!==start || Utilities.formatDate(new Date(end+'T00:00:00'),CONFIG.TIMEZONE,'yyyy-MM-dd')!==end) {
@@ -37,7 +45,7 @@ function getDetailedRecapReport(p) {
   // Filter kelompok hanya berlaku untuk acara tingkat Kelompok. Jika parameter tidak dikirim,
   // perilaku lama (rekap seluruh kelompok) tetap dipertahankan untuk kompatibilitas API.
   const selectedGroup = ev.tingkat === 'Kelompok' ? String(p.kelompok || '').trim() : '';
-  const jamaahList = getJamaahList();
+  const jamaahList = getJamaahListInternal_();
   if (selectedGroup && !jamaahList.some(person => String(person.kelompok || '').trim() === selectedGroup)) {
     throw new Error('Nama kelompok tidak ditemukan pada data jamaah aktif. Muat ulang pilihan kelompok.');
   }
@@ -221,6 +229,7 @@ function getDetailedRecapReport(p) {
 /** Rekap seluruh catatan Izin dan Sakit; endpoint baca-saja, tidak mengubah data sumber. */
 function getPermissionRecapReport(p) {
   p = p || {};
+  requireReportSession_(p.token);
   const start = String(p.tanggalMulai || '').trim();
   const end = String(p.tanggalSelesai || '').trim();
   const validDate = v => /^\d{4}-\d{2}-\d{2}$/.test(v) && Utilities.formatDate(new Date(v + 'T00:00:00'), CONFIG.TIMEZONE, 'yyyy-MM-dd') === v;
@@ -242,9 +251,9 @@ function getPermissionRecapReport(p) {
   if (genderFilter && !['L','P'].includes(genderFilter)) throw new Error('Filter jenis kelamin tidak valid.');
   const inside = d => { const x = normalizeDate_(d); return !!x && x >= start && x <= end; };
   const jamaahById = {};
-  getJamaahList().forEach(x => jamaahById[String(x.id)] = x);
+  getJamaahListInternal_().forEach(x => jamaahById[String(x.id)] = x);
   const tamuById = {};
-  getTamuList().forEach(x => tamuById[String(x.id)] = x);
+  getTamuListInternal_().forEach(x => tamuById[String(x.id)] = x);
   const rows = [];
   const appendRows = (records, isGuest) => records.forEach(x => {
     const status = String(x.Status || '').trim();
@@ -305,7 +314,8 @@ function getPermissionRecapReport(p) {
   };
 }
 
-function getPersonalAttendance(type, id) {
+function getPersonalAttendance(type, id, token) {
+requireReportSession_(token);
 const isGuest = type === 'tamu';
 const person = isGuest ? findTamu_(id) : findJamaah_(id);
 if (!person) throw new Error('Data peserta tidak ditemukan.');

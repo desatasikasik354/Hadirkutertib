@@ -98,13 +98,17 @@ const ui = SpreadsheetApp.getUi();
 const r = ui.prompt('Atur PIN Izin', 'Masukkan PIN izin baru (minimal 4 karakter):', ui.ButtonSet.OK_CANCEL);
 if (r.getSelectedButton() !== ui.Button.OK) return;
 const pin = String(r.getResponseText() || '').trim();
-if (pin.length < 4) {
-ui.alert('PIN izin minimal 4 karakter.');
+if (pin.length < 4 || pin.length > 64) {
+ui.alert('PIN izin harus 4–64 karakter.');
 return;
 }
-PropertiesService.getScriptProperties().setProperty(CONFIG.IZIN_PIN_PROPERTY, pin);
+const props = PropertiesService.getScriptProperties();
+const salt = Utilities.getUuid();
+props.setProperty('IZIN_PIN_SALT', salt);
+props.setProperty('IZIN_PIN_HASH', staffPinHash_(pin, salt));
+props.deleteProperty(CONFIG.IZIN_PIN_PROPERTY);
 setPermissionLock_(true);
-ui.alert('PIN izin berhasil disimpan. Akses menu dan link perizinan otomatis DIKUNCI.');
+ui.alert('PIN izin berhasil disimpan dalam bentuk hash. Akses menu dan link perizinan otomatis DIKUNCI.');
 }
 
 // Menu internal dan tautan ?page=izin menggunakan satu status kunci server.
@@ -113,7 +117,7 @@ function getPermissionAccessStatus(accessType) {
 const props = PropertiesService.getScriptProperties();
 const raw = props.getProperty(CONFIG.IZIN_LOCKED_PROPERTY);
 const locked = raw !== 'false'; // fail-closed: selain nilai eksplisit false, akses dianggap terkunci
-const hasPin = Boolean(String(props.getProperty(CONFIG.IZIN_PIN_PROPERTY) || '').trim());
+const hasPin = Boolean(String(props.getProperty('IZIN_PIN_HASH') || '').trim() || String(props.getProperty(CONFIG.IZIN_PIN_PROPERTY) || '').trim());
 return { locked, hasPin, accessType: accessType === 'link' ? 'link' : 'menu' };
 }
 
@@ -209,9 +213,21 @@ const type = 'izin';
 const status = getPermissionAccessStatus(accessType);
 if (!status.locked) return { success: true, token: '', accessType: type, message: 'Akses sedang dibuka.' };
 const props = PropertiesService.getScriptProperties();
-const savedPin = String(props.getProperty(CONFIG.IZIN_PIN_PROPERTY) || '').trim();
-if (!savedPin) throw new Error('PIN izin belum diatur. Atur melalui ABSENSI PENGAJIAN > Atur PIN Izin.');
-if (String(pin || '').trim() !== savedPin) throw new Error('PIN izin salah.');
+const enteredPin = String(pin || '').trim();
+const pinSalt = String(props.getProperty('IZIN_PIN_SALT') || '');
+const pinHash = String(props.getProperty('IZIN_PIN_HASH') || '');
+const legacyPin = String(props.getProperty(CONFIG.IZIN_PIN_PROPERTY) || '').trim();
+if (!pinHash && !legacyPin) throw new Error('PIN izin belum diatur. Atur melalui ABSENSI PENGAJIAN > Atur PIN Izin.');
+let validPin = !!(pinSalt && pinHash && staffPinHash_(enteredPin, pinSalt) === pinHash);
+if (!pinHash && legacyPin && enteredPin === legacyPin) {
+  const newSalt = Utilities.getUuid();
+  props.setProperty('IZIN_PIN_SALT', newSalt);
+  props.setProperty('IZIN_PIN_HASH', staffPinHash_(enteredPin, newSalt));
+  props.deleteProperty(CONFIG.IZIN_PIN_PROPERTY);
+  validPin = true;
+}
+if (!validPin) { enforceLoginFailureThrottle_('permission_pin'); throw new Error('PIN izin salah.'); }
+clearLoginFailureThrottle_('permission_pin');
 const token = 'PERM_' + Utilities.getUuid();
 const cacheKey = CONFIG.PERMISSION_SESSION_PREFIX + token;
 CacheService.getScriptCache().put(cacheKey, type, CONFIG.SESSION_TIMEOUT_MINUTES * 60);
@@ -275,7 +291,8 @@ function editAttendanceStatus(p) {
   const salt = String(props.getProperty('HK_ATTENDANCE_EDIT_PIN_SALT') || '');
   const savedHash = String(props.getProperty('HK_ATTENDANCE_EDIT_PIN_HASH') || '');
   if (!salt || !savedHash) throw new Error('PIN khusus edit status belum diatur melalui menu ABSENSI PENGAJIAN di Spreadsheet.');
-  if (staffPinHash_(String(p.editPin || ''), salt) !== savedHash) throw new Error('PIN khusus edit status salah.');
+  if (staffPinHash_(String(p.editPin || ''), salt) !== savedHash) { enforceLoginFailureThrottle_('attendance_edit_pin'); throw new Error('PIN khusus edit status salah.'); }
+  clearLoginFailureThrottle_('attendance_edit_pin');
   const id = String(p.id || '').trim();
   const jadwalId = String(p.jadwalId || '').trim();
   const newStatus = String(p.status || '').trim();

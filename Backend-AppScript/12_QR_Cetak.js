@@ -30,10 +30,10 @@ if (!jamaahSheet) {
 throw new Error('Sheet ' + CONFIG.SHEET_JAMAAH + ' tidak ditemukan.');
 }
 if (!cetakSheet) {
-return getJamaahList();
+return getJamaahListInternal_();
 }
 
-const daftar = getJamaahList();
+const daftar = getJamaahListInternal_();
 const lastRow = cetakSheet.getLastRow();
 if (lastRow >= 2) {
 cetakSheet.getRange(2, 1, lastRow - 1, Math.max(cetakSheet.getLastColumn(), 4)).clearContent();

@@ -1,3 +1,28 @@
+/** Rate limit per alamat client dan action; counter tersimpan sementara di Script Cache. */
+function enforceApiRateLimit_(clientKey, action) {
+  const limits = {
+    searchSdcJamaah: [60, 60],
+    submitSdcRequest: [12, 3600],
+    getSdcRequestStatus: [30, 600],
+    verifyStaffPin: [8, 900],
+    verifyStaffCredentials: [8, 900],
+    verifyPiketPin: [8, 900],
+    unlockPermissionAccess: [8, 900]
+  };
+  const rule = limits[action] || [180, 60];
+  const digest = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, String(clientKey || 'unknown'), Utilities.Charset.UTF_8);
+  const clientHash = Utilities.base64EncodeWebSafe(digest).replace(/=+$/g, '').slice(0, 24);
+  const key = 'HK_API_RATE_' + action + '_' + clientHash;
+  const cache = CacheService.getScriptCache();
+  const lock = LockService.getScriptLock();
+  lock.waitLock(5000);
+  try {
+    const count = Number(cache.get(key) || 0);
+    if (count >= rule[0]) throw new Error('Batas permintaan tercapai untuk sementara. Silakan coba kembali nanti.');
+    cache.put(key, String(count + 1), rule[1]);
+  } finally { lock.releaseLock(); }
+}
+
 function onOpen() {
 SpreadsheetApp.getUi().createMenu('ABSENSI PENGAJIAN')
 .addItem('Inisialisasi / Migrasi Database', 'setupDatabase')
@@ -27,7 +52,9 @@ SpreadsheetApp.getUi().createMenu('ABSENSI PENGAJIAN')
 */
 function doPost(e) {
 try {
-const request = JSON.parse((e && e.postData && e.postData.contents) || '{}');
+const rawBody = String((e && e.postData && e.postData.contents) || '{}');
+if (rawBody.length > 50000) throw new Error('Permintaan terlalu besar.');
+const request = JSON.parse(rawBody);
 const expectedSecret = PropertiesService.getScriptProperties().getProperty('VERCEL_API_SECRET');
 if (!expectedSecret || String(request.secret || '') !== expectedSecret) {
 throw new Error('Akses API tidak sah.');
@@ -102,7 +129,10 @@ const action = String(request.action || '');
 if (!Object.prototype.hasOwnProperty.call(actions, action)) {
 throw new Error('Aksi API tidak diizinkan.');
 }
-const args = Array.isArray(request.args) ? request.args : [];
+// Rate limit per client IP (diturunkan oleh proxy Vercel, bukan input browser langsung).
+enforceApiRateLimit_(String(request.clientKey || 'unknown'), action);
+if (!Array.isArray(request.args) || request.args.length > 8) throw new Error('Parameter API tidak valid atau terlalu banyak.');
+const args = request.args;
 const result = actions[action].apply(null, args);
 return ContentService
 .createTextOutput(JSON.stringify({ ok: true, result: result === undefined ? null : result }))

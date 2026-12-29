@@ -98,7 +98,8 @@ return !!start && start <= nowClock;
 
 function getDashboard(p) {
 p = p || {};
-const people = getJamaahList();
+requireReportSession_(p.token);
+const people = getJamaahListInternal_();
 const now = new Date();
 const today = Utilities.formatDate(now, CONFIG.TIMEZONE, 'yyyy-MM-dd');
 const nowClock = Utilities.formatDate(now, CONFIG.TIMEZONE, 'HH:mm');
@@ -225,6 +226,7 @@ function attendanceDateTimeValue_(record) {
 
 function getEventDashboard(p) {
 p = p || {};
+requireReportSession_(p.token);
 const ev = validateEvent_(p);
 const mode = String(p.modeTanggal || 'tanggal').toLowerCase();
 const value = String(p.nilaiTanggal || '').trim();
@@ -263,7 +265,7 @@ const selectedGroup = ev.tingkat === 'Kelompok' ? String(p.kelompok || '').trim(
 if (ev.tingkat === 'Kelompok' && !selectedGroup) {
   throw new Error('Wilayah/kelompok pada jadwal kegiatan belum tersedia. Periksa data Jadwal Amrin Jami.');
 }
-const jamaahList = getJamaahList();
+const jamaahList = getJamaahListInternal_();
 if (selectedGroup && !jamaahList.some(person => String(person.kelompok || '').trim() === selectedGroup)) {
   throw new Error('Nama kelompok tidak ditemukan pada data jamaah aktif. Muat ulang pilihan kelompok.');
 }

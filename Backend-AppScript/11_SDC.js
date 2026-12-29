@@ -6,7 +6,7 @@ function getSdcScheduleOptions(p) {
   const date = String(p.tanggal || '').trim();
   const personId = String(p.idJamaah || '').trim();
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return { schedules: [] };
-  const person = getJamaahList().find(x => x.id === personId);
+  const person = getJamaahListInternal_().find(x => x.id === personId);
   if (!person) return { schedules: [] };
   const ev = validateEvent_(p);
   const region = ev.tingkat === 'Desa' ? 'Desa Indihiang' : String(person.kelompok || '').trim();
@@ -36,7 +36,7 @@ function getSdcScheduleOptions(p) {
 function searchSdcJamaah(p) {
   const q = String(p && p.query || '').trim().toLowerCase();
   if (q.length < 3) return [];
-  return getJamaahList().filter(x => x.nama.toLowerCase().includes(q) || x.id.toLowerCase().includes(q))
+  return getJamaahListInternal_().filter(x => x.nama.toLowerCase().includes(q) || x.id.toLowerCase().includes(q))
     .slice(0,25).map(x => ({ id:x.id, nama:x.nama, kelompok:x.kelompok }));
 }
 
@@ -67,13 +67,19 @@ function submitSdcRequest(p) {
   if (isNaN(date.getTime()) || Utilities.formatDate(date, CONFIG.TIMEZONE, 'yyyy-MM-dd') !== tanggal) throw new Error('Tanggal pengajian tidak valid.');
   const today = Utilities.formatDate(new Date(), CONFIG.TIMEZONE, 'yyyy-MM-dd');
   if (tanggal > today) throw new Error('Tanggal pengajian tidak boleh di masa depan.');
-  const jamaahMaster = getJamaahList();
+  const jamaahMaster = getJamaahListInternal_();
   const person = jamaahMaster.find(x => x.id === id);
   if (!person) throw new Error('Jamaah tidak ditemukan pada data Jamaah Tetap. Muat ulang form.');
   if (jenisPengaju === 'Peserta') { namaPengaju = person.nama; }
   if (jenisPengaju === 'Keluarga') {
     const family = jamaahMaster.find(x => x.id === idPengaju);
     if (!family) throw new Error('Nama pemohon keluarga tidak ditemukan pada master Jamaah Tetap.');
+    const validRelation = readObjects_(CONFIG.SHEET_WALI).some(rel =>
+      String(rel.ID_Orang_Tua || '').trim() === idPengaju &&
+      String(rel.ID_Anak || '').trim() === id &&
+      String(rel.Aktif).toLowerCase() !== 'false'
+    );
+    if (!validRelation) throw new Error('Relasi pemohon keluarga dengan peserta belum terdaftar/aktif pada data Relasi Orang Tua. Hubungi administrator untuk memperbarui relasi.');
     namaPengaju = family.nama;
   }
   const ev = validateEvent_(p);
@@ -149,7 +155,7 @@ function reviewSdcRequest(p) {
     const headers = headerMap_(sh);
     const rowIndex = rows.findIndex(x => String(x.Request_ID) === requestId) + 2;
     if (decision === 'Disetujui') {
-      const person = getJamaahList().find(x => x.id === String(request.ID_Jamaah));
+      const person = getJamaahListInternal_().find(x => x.id === String(request.ID_Jamaah));
       if (!person) throw new Error('Data jamaah tidak ditemukan. Pengajuan tidak dapat disahkan.');
       const event = validateEvent_({ tingkatKegiatan:request.Tingkat_Kegiatan, jenisKegiatan:request.Jenis_Kegiatan, namaAcara:request.Nama_Acara });
       const selectedScheduleId = String(request.Jadwal_ID || '').trim();

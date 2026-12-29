@@ -1,4 +1,16 @@
-function getJamaahList() {
+/** Endpoint publik aplikasi: daftar lengkap hanya tersedia untuk sesi petugas/admin. */
+function getJamaahList(p) {
+  const session = validateAnySessionToken_(p && p.token, false);
+  if (!['admin','petugas','piket'].includes(String(session.role || '').toLowerCase())) throw new Error('Sesi tidak memiliki akses ke daftar Jamaah.');
+  return getJamaahListInternal_();
+}
+function getTamuList(p) {
+  const session = validateAnySessionToken_(p && p.token, false);
+  if (!['admin','petugas','piket'].includes(String(session.role || '').toLowerCase())) throw new Error('Sesi tidak memiliki akses ke daftar Tamu.');
+  return getTamuListInternal_();
+}
+
+function getJamaahListInternal_() {
 try {
 return readObjects_(CONFIG.SHEET_JAMAAH)
 .filter(o => String(o.ID_Jamaah || '').trim() && String(o.Nama_Lengkap || '').trim())
@@ -19,7 +31,7 @@ return [];
 }
 }
 
-function getTamuList() {
+function getTamuListInternal_() {
 try {
 return readObjects_(CONFIG.SHEET_TAMU)
 .filter(o => String(o.ID_Tamu || '').trim() && String(o.Nama_Lengkap || '').trim())
@@ -82,14 +94,14 @@ function isDapukan995_(value) {
 }
 function hasOther995InGroup_(kelompok, excludeId) {
   const target=String(kelompok||'').trim().toLowerCase();
-  return getJamaahList().some(x=>x.id!==String(excludeId||'').trim() && String(x.kelompok||'').trim().toLowerCase()===target && isDapukan995_(x.dapukan));
+  return getJamaahListInternal_().some(x=>x.id!==String(excludeId||'').trim() && String(x.kelompok||'').trim().toLowerCase()===target && isDapukan995_(x.dapukan));
 }
 function findWali995ForGroup_(kelompok, excludeId) {
-  const matches=getJamaahList().filter(x=>x.id!==String(excludeId||'').trim() && String(x.kelompok||'').trim().toLowerCase()===String(kelompok||'').trim().toLowerCase() && isDapukan995_(x.dapukan));
+  const matches=getJamaahListInternal_().filter(x=>x.id!==String(excludeId||'').trim() && String(x.kelompok||'').trim().toLowerCase()===String(kelompok||'').trim().toLowerCase() && isDapukan995_(x.dapukan));
   return matches.length===1 ? matches[0] : null;
 }
 function assertWaliCanLeaveGroup_(waliId, group) {
-  const dependents=getJamaahList().filter(x=>x.id!==String(waliId||'').trim() && x.statusYatimPiatu && String(x.kelompok||'').trim().toLowerCase()===String(group||'').trim().toLowerCase());
+  const dependents=getJamaahListInternal_().filter(x=>x.id!==String(waliId||'').trim() && x.statusYatimPiatu && String(x.kelompok||'').trim().toLowerCase()===String(group||'').trim().toLowerCase());
   if(dependents.length) throw new Error('Tidak dapat mengubah atau mengarsipkan Jamaah dapukkan 995 ini. Masih ada anak yatim piatu yang bergantung pada wali kelompok tersebut: '+dependents.map(x=>x.nama+' ('+x.id+')').join(', ')+'.');
 }
 
@@ -123,7 +135,7 @@ function saveSettingJamaah(p) {
   if(!['L','P'].includes(gender)) throw new Error('Jenis kelamin wajib dipilih.');
   if(dob && !/^\d{4}-\d{2}-\d{2}$/.test(dob)) throw new Error('Tanggal lahir harus menggunakan format tanggal yang valid.');
   if(wa && !/^[+0-9][0-9\s-]{7,19}$/.test(wa)) throw new Error('Nomor WhatsApp tidak valid. Gunakan kode negara bila diperlukan.');
-  const existingPerson=id?getJamaahList().find(x=>x.id===id):null;
+  const existingPerson=id?getJamaahListInternal_().find(x=>x.id===id):null;
   if(existingPerson && isDapukan995_(existingPerson.dapukan) && (!isDapukan995_(dapukan) || String(existingPerson.kelompok).trim().toLowerCase()!==kelompok.toLowerCase())) assertWaliCanLeaveGroup_(id,existingPerson.kelompok);
   if(isDapukan995_(dapukan) && hasOther995InGroup_(kelompok,id)) throw new Error('Kelompok '+kelompok+' sudah memiliki Jamaah dengan dapukkan 995. Satu kelompok hanya boleh memiliki satu.');
   if(yatimPiatu && !findWali995ForGroup_(kelompok,id)) throw new Error('Tidak dapat menetapkan status yatim piatu: belum ada Jamaah dapukkan 995 yang aktif di kelompok '+kelompok+'. Daftarkan penanggung jawab kelompok terlebih dahulu.');
@@ -145,7 +157,7 @@ function setJamaahArchiveStatus(p) {
   const session=requireAdmin_(p && p.token); ensureSettingSchema_();
   const id=String(p && p.id || '').trim(); if(!id) throw new Error('ID Jamaah wajib diisi.');
   if(p.archived===true) {
-    const active=getJamaahList().find(x=>x.id===id); if(!active) throw new Error('Jamaah aktif tidak ditemukan.');
+    const active=getJamaahListInternal_().find(x=>x.id===id); if(!active) throw new Error('Jamaah aktif tidak ditemukan.');
     if(isDapukan995_(active.dapukan)) assertWaliCanLeaveGroup_(id,active.kelompok);
     archiveJamaah_(id,'',true);
   } else {
@@ -165,7 +177,7 @@ function saveGuardianRelations(p) {
   const parentId=String(p.parentId||'').trim(), childId=String(p.childId||'').trim(), relationship=String(p.relationship||'').trim();
   if(!parentId||!childId||parentId===childId) throw new Error('Pilih orang tua dan anak yang berbeda.');
   if(!['Ayah','Ibu','Wali'].includes(relationship)) throw new Error('Hubungan harus Ayah, Ibu, atau Wali.');
-  const jamaah=getJamaahList(); const ids=new Set(jamaah.map(x=>x.id)); const child=jamaah.find(x=>x.id===childId); if(child && child.statusYatimPiatu) throw new Error('Anak berstatus yatim piatu menggunakan wali otomatis dapukkan 995, bukan relasi orang tua manual.'); if(!ids.has(parentId)||!ids.has(childId)) throw new Error('Orang tua dan anak harus terdaftar sebagai Jamaah Tetap aktif.');
+  const jamaah=getJamaahListInternal_(); const ids=new Set(jamaah.map(x=>x.id)); const child=jamaah.find(x=>x.id===childId); if(child && child.statusYatimPiatu) throw new Error('Anak berstatus yatim piatu menggunakan wali otomatis dapukkan 995, bukan relasi orang tua manual.'); if(!ids.has(parentId)||!ids.has(childId)) throw new Error('Orang tua dan anak harus terdaftar sebagai Jamaah Tetap aktif.');
   const sh=getSheet_(CONFIG.SHEET_WALI), all=readObjects_(CONFIG.SHEET_WALI);
   if(all.some(x=>String(x.ID_Orang_Tua)===parentId&&String(x.ID_Anak)===childId&&String(x.Aktif).toLowerCase()!=='false')) throw new Error('Relasi orang tua dan anak tersebut sudah tercatat.');
   appendObject_(sh,{Relasi_ID:'REL-'+Utilities.getUuid(),ID_Orang_Tua:parentId,ID_Anak:childId,Hubungan:relationship,Aktif:true,Dibuat_Pada:new Date(),Diubah_Pada:new Date()});
@@ -185,7 +197,7 @@ function getMuslimunAssignmentData(p) {
     Tingkat_Kegiatan:String(x.Tingkat_Kegiatan||''),Jenis_Kegiatan:String(x.Jenis_Kegiatan||''),
     Nama_Acara:String(x.Nama_Acara||''),Sesi_Ke:x.Sesi_Ke
   })).filter(x=>x.id);
-  const people=getJamaahList();
+  const people=getJamaahListInternal_();
   const scheduleId=String(p.jadwalId||'').trim();
   const schedule=schedules.find(x=>x.id===scheduleId);
   if(scheduleId&&!schedule)throw new Error('Jadwal acara tidak ditemukan.');
@@ -246,7 +258,7 @@ function saveMuslimunAssignments(p) {
   const hasAttendance=readObjects_(CONFIG.SHEET_ABSEN).some(x=>String(x.Jadwal_ID||'').trim()===scheduleId);
   if(normalizeDate_(schedule.Tanggal)<today||hasAttendance)throw new Error('Penetapan jadwal yang sudah menjadi riwayat atau memiliki absensi tidak dapat diubah.');
   if(!Array.isArray(p.assignments))throw new Error('Daftar peserta manual tidak valid.');
-  const people=getJamaahList(),byId=new Map(people.map(x=>[x.id,x]));
+  const people=getJamaahListInternal_(),byId=new Map(people.map(x=>[x.id,x]));
   const group=String(schedule.Tingkat_Kegiatan||'').trim()==='Kelompok'?String(schedule.Wilayah||'').trim():'';
   const groupPeople=group?people.filter(x=>x.kelompok===group):people;
   const autoRows=buildAutomaticEligibilityForSchedule_(schedule,groupPeople);
@@ -317,7 +329,7 @@ function getEligibilityOverview(p) {
     namaAcara:String(x.Nama_Acara||''), kelompok:String(x.Wilayah||'')
   })).filter(x=>x.id);
   const scheduleMap=new Map(schedules.map(x=>[x.id,x]));
-  const people=new Map(getJamaahList().map(x=>[x.id,x]));
+  const people=new Map(getJamaahListInternal_().map(x=>[x.id,x]));
   const rows=readObjects_(CONFIG.SHEET_MUSLIMUN).map(x=>{
     const sc=scheduleMap.get(String(x.Jadwal_ID||''));
     const person=people.get(String(x.ID_Jamaah||''));
@@ -361,12 +373,12 @@ function saveEligibilitySettings(p) {
 
 function findJamaah_(id) {
 const x = String(id || '').trim().toUpperCase();
-return getJamaahList().find(p => p.id.toUpperCase() === x) || null;
+return getJamaahListInternal_().find(p => p.id.toUpperCase() === x) || null;
 }
 
 function findTamu_(id) {
 const x = String(id || '').trim().toUpperCase();
-return getTamuList().find(p => p.id.toUpperCase() === x) || null;
+return getTamuListInternal_().find(p => p.id.toUpperCase() === x) || null;
 }
 
 function menuTambahJamaah() {
@@ -822,12 +834,16 @@ const ui = SpreadsheetApp.getUi();
 const r = ui.prompt('Atur PIN Piket', 'PIN piket baru minimal 6 karakter:', ui.ButtonSet.OK_CANCEL);
 if (r.getSelectedButton() !== ui.Button.OK) return;
 const pin = r.getResponseText().trim();
-if (pin.length < 6) {
-ui.alert('PIN piket minimal 6 karakter.');
+if (pin.length < 6 || pin.length > 64) {
+ui.alert('PIN piket harus 6–64 karakter.');
 return;
 }
-PropertiesService.getScriptProperties().setProperty(CONFIG.PIKET_PIN_PROPERTY, pin);
-ui.alert('PIN piket berhasil disimpan.');
+const props = PropertiesService.getScriptProperties();
+const salt = Utilities.getUuid();
+props.setProperty('PIKET_PIN_SALT', salt);
+props.setProperty('PIKET_PIN_HASH', staffPinHash_(pin, salt));
+props.deleteProperty(CONFIG.PIKET_PIN_PROPERTY);
+ui.alert('PIN piket berhasil disimpan dalam bentuk hash.');
 }
 
 function menuPeriksaCounter() {

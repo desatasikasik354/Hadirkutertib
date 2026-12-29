@@ -1,3 +1,26 @@
+/** Throttle server-side berbasis Script Cache; gagal fechado saat batas tercapai. */
+function enforcePublicThrottle_(name, limit, windowSeconds) {
+  const cache = CacheService.getScriptCache();
+  const key = 'HK_THROTTLE_' + String(name).replace(/[^A-Z0-9_]/gi, '_');
+  const lock = LockService.getScriptLock();
+  lock.waitLock(5000);
+  try {
+    const current = Number(cache.get(key) || 0);
+    if (current >= limit) throw new Error('Terlalu banyak permintaan. Silakan coba kembali beberapa saat lagi.');
+    cache.put(key, String(current + 1), windowSeconds);
+  } finally { lock.releaseLock(); }
+}
+function enforceLoginFailureThrottle_(name) {
+  const cache = CacheService.getScriptCache();
+  const key = 'HK_LOGIN_FAIL_' + String(name).toLowerCase().replace(/[^a-z0-9_-]/g, '_').slice(0,60);
+  const current = Number(cache.get(key) || 0);
+  if (current >= 5) throw new Error('Terlalu banyak percobaan login gagal. Tunggu 15 menit sebelum mencoba kembali.');
+  cache.put(key, String(current + 1), 900);
+}
+function clearLoginFailureThrottle_(name) {
+  CacheService.getScriptCache().remove('HK_LOGIN_FAIL_' + String(name).toLowerCase().replace(/[^a-z0-9_-]/g, '_').slice(0,60));
+}
+
 function isPiketEvent_(p) {
 return String(p && p.jenisKegiatan || '').trim().toLowerCase() === 'piket';
 }
@@ -61,17 +84,18 @@ function verifyStaffCredentials(username, password) {
     const adminHash = String(props.getProperty('STAFF_PASSWORD_HASH') || '');
     const adminSalt = String(props.getProperty('STAFF_PASSWORD_SALT') || '');
     if (adminHash && adminSalt) {
-      if (adminHash !== staffPinHash_(entered, adminSalt)) throw new Error('Username atau password administrator salah.');
+      if (adminHash !== staffPinHash_(entered, adminSalt)) { enforceLoginFailureThrottle_('staff_admin'); throw new Error('Username atau password administrator salah.'); }
     } else {
       // Kompatibilitas: administrator yang belum migrasi tetap dapat memakai PIN lama.
       const legacyAdminPin = String(props.getProperty(CONFIG.STAFF_PIN_PROPERTY) || '').trim();
-      if (!legacyAdminPin || entered !== legacyAdminPin) throw new Error('Username atau password administrator salah.');
+      if (!legacyAdminPin || entered !== legacyAdminPin) { enforceLoginFailureThrottle_('staff_admin'); throw new Error('Username atau password administrator salah.'); }
     }
+    clearLoginFailureThrottle_('staff_admin');
     return newSession_('admin', 'admin', 'ALL', 'Administrator');
   }
 
   const account = staffAccounts_().find(a => String(a.username || '').toLowerCase() === u && a.active !== false);
-  if (!account) throw new Error('Username atau password petugas salah, atau akun tidak aktif.');
+  if (!account) { enforceLoginFailureThrottle_('staff_' + u); throw new Error('Username atau password petugas salah, atau akun tidak aktif.'); }
 
   // Password hash baru diprioritaskan. Akun lama tetap menggunakan pinHash sampai admin
   // menetapkan password baru melalui Pengelolaan Petugas.
@@ -81,15 +105,30 @@ function verifyStaffCredentials(username, password) {
   } else if (account.pinHash && account.pinSalt) {
     valid = account.pinHash === staffPinHash_(entered, account.pinSalt);
   }
-  if (!valid) throw new Error('Username atau password petugas salah, atau akun tidak aktif.');
+  if (!valid) { enforceLoginFailureThrottle_('staff_' + u); throw new Error('Username atau password petugas salah, atau akun tidak aktif.'); }
+  clearLoginFailureThrottle_('staff_' + u);
   return newSession_('petugas', account.username, account.scope, account.name);
 }
 // Kompatibilitas untuk frontend lama: PIN lama tetap masuk sebagai administrator.
 function verifyStaffPin(pin) { return verifyStaffCredentials('admin', pin); }
 function verifyPiketPin(pin) {
-  const saved = PropertiesService.getScriptProperties().getProperty(CONFIG.PIKET_PIN_PROPERTY);
-  if (!saved) throw new Error('PIN piket belum diatur.');
-  if (String(pin || '').trim() !== saved) throw new Error('PIN piket salah.');
+  const props = PropertiesService.getScriptProperties();
+  const entered = String(pin || '').trim();
+  const salt = String(props.getProperty('PIKET_PIN_SALT') || '');
+  const savedHash = String(props.getProperty('PIKET_PIN_HASH') || '');
+  const legacy = String(props.getProperty(CONFIG.PIKET_PIN_PROPERTY) || '');
+  let valid = !!(salt && savedHash && savedHash === staffPinHash_(entered, salt));
+  if (!salt || !savedHash) {
+    valid = !!legacy && entered === legacy;
+    if (valid) {
+      const newSalt = Utilities.getUuid();
+      props.setProperty('PIKET_PIN_SALT', newSalt);
+      props.setProperty('PIKET_PIN_HASH', staffPinHash_(entered, newSalt));
+      props.deleteProperty(CONFIG.PIKET_PIN_PROPERTY);
+    }
+  }
+  if (!valid) { enforceLoginFailureThrottle_('piket'); throw new Error('PIN piket salah.'); }
+  clearLoginFailureThrottle_('piket');
   return newSession_('piket', 'piket', 'ALL');
 }
 function validateAnySessionToken_(token, requirePiket = false) {

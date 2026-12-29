@@ -104,7 +104,7 @@ function getManualAttendanceData(p) {
   }
   const today = Utilities.formatDate(new Date(), CONFIG.TIMEZONE, 'yyyy-MM-dd');
   const now = new Date();
-  const allPeople = getJamaahList();
+  const allPeople = getJamaahListInternal_();
   // Semua sumber lookup dibaca satu kali per permintaan, bukan satu kali per jamaah.
   const lookupCache = buildManualEligibilityLookupCache_(p, ev, now);
   const eligibilityReasons = {};
@@ -174,7 +174,7 @@ function submitAttendanceBulk(p) {
   if (CONFIG.ENABLE_GEOFENCE) validateLocation_(p.lat, p.lng);
   const ev = validateEvent_(p);
 
-  const peopleById = new Map(getJamaahList().map(person => [person.id, person]));
+  const peopleById = new Map(getJamaahListInternal_().map(person => [person.id, person]));
   const people = uniqueIds.map(id => {
     const person = peopleById.get(id);
     if (!person) throw new Error('Jamaah dengan ID ' + id + ' tidak ditemukan atau sudah diarsipkan.');
@@ -365,7 +365,7 @@ function getMakeupAttendanceStatuses(p) {
   const date = String(p.tanggal || '').trim();
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) throw new Error('Pilih tanggal kegiatan untuk melihat status Absensi Susulan.');
   const type = p.tipePeserta === 'tamu' ? 'tamu' : 'jamaah';
-  const people = type === 'tamu' ? getTamuList() : getJamaahList();
+  const people = type === 'tamu' ? getTamuListInternal_() : getJamaahListInternal_();
   const attendance = readObjects_(type === 'tamu' ? CONFIG.SHEET_ABSEN_TAMU : CONFIG.SHEET_ABSEN);
   const idHeader = type === 'tamu' ? 'ID_Tamu' : 'ID_Jamaah';
   const allSchedules = readScheduleObjects_().filter(row => normalizeDate_(row.Tanggal) === date &&
