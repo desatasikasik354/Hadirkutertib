@@ -31,11 +31,17 @@ function recoverPendingTransactions_() {
           j.recoveryNote = 'Interrupted before COMMITTING; business batch was not issued.';
           hkTxSetIdempotency_(j.idempotencyKey, j.transactionId, j.payloadDigest, 'FAILED', null);
           report.failed++;
-        } else if (j.status === 'ROLLING_BACK' && j.snapshot &&
-                   hkTxCurrentMatchesSnapshot_(j.spreadsheetId, j.snapshot)) {
-          j.status = 'ROLLED_BACK';
-          j.recoveryNote = 'Before-image matches after interrupted compensation; rollback finalized.';
-          hkTxSetIdempotency_(j.idempotencyKey, j.transactionId, j.payloadDigest, 'ROLLED_BACK', null);
+        } else if (j.status === 'ROLLING_BACK') {
+          if (j.snapshot && hkTxCurrentMatchesSnapshot_(j.spreadsheetId, j.snapshot)) {
+            j.status = 'ROLLED_BACK';
+            j.recoveryNote = 'Before-image matches after interrupted compensation; rollback finalized.';
+            hkTxSetIdempotency_(j.idempotencyKey, j.transactionId, j.payloadDigest, 'ROLLED_BACK', null);
+          } else {
+            j.status = 'RECOVERY_REQUIRED';
+            j.recoveryNote = 'Rollback was interrupted and before-image is not verified; manual reconciliation required.';
+            hkTxSetIdempotency_(j.idempotencyKey, j.transactionId, j.payloadDigest, 'RECOVERY_REQUIRED', null);
+            report.needsReview++;
+          }
         } else if (j.expected && j.expected.length &&
                    hkTxVerifyExpected_(j.spreadsheetId, j.expected)) {
           j.status = 'COMPLETED';
