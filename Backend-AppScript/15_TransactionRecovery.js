@@ -209,3 +209,13 @@ function runTransactionFoundationSelfTest_() {
   return {ok: failed === 0, total: results.length, passed: results.length - failed,
     failed: failed, results: results};
 }
+
+/**
+ * Public editor entry point for the DEV-only offline foundation self-test.
+ * Safe to run manually; the underlying test performs no external writes.
+ */
+function runTransactionFoundationSelfTest() {
+  const result = runTransactionFoundationSelfTest_();
+  Logger.log(JSON.stringify(result));
+  return result;
+}
