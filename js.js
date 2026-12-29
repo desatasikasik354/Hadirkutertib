@@ -877,8 +877,8 @@ gas.run.withSuccessHandler(d => {
   populateBulkFilters();
   renderBulkParticipantList();
   msg('staffMessage', err.message || 'Gagal memuat master Jamaah Tetap.', false);
-}).getJamaahList();
-gas.run.withSuccessHandler(d => { tamuData = Array.isArray(d) ? d : []; updateParticipantList(); updateRecapOptions(); updateMakeupParticipantOptions(); }).getTamuList();
+}).getJamaahList({token:token()});
+gas.run.withSuccessHandler(d => { tamuData = Array.isArray(d) ? d : []; updateParticipantList(); updateRecapOptions(); updateMakeupParticipantOptions(); }).getTamuList({token:token()});
 }
 
 function fillList(id, data) { const l = $(id); if (!l) return; l.innerHTML = ''; data.forEach(p => l.add(new Option(p.id + ' - ' + p.nama, p.id + ' - ' + p.nama))); }
@@ -1628,7 +1628,7 @@ function submitAttendanceStatusEdit() {
     .editAttendanceStatus(payload);
 }
 
-function registerGuest() { if (expired()) { lockStaffSession('Sesi berakhir.'); return; } const p = { token: token(), nama: $('newGuestName').value, jenisKelamin: $('newGuestGender').value, asalDesa: $('newGuestVillage').value, keterangan: $('newGuestNote').value }; gas.run.withSuccessHandler(r => { msg('guestMessage', 'Tamu tersimpan: ' + r.nama + ' (' + r.id + ').', true); $('newGuestName').value = ''; $('newGuestGender').value = ''; $('newGuestVillage').value = ''; $('newGuestNote').value = ''; gas.run.withSuccessHandler(d => { tamuData = d || []; updateParticipantList(); updateRecapOptions(); updateMakeupParticipantOptions(); }).getTamuList(); }).withFailureHandler(e => msg('guestMessage', e.message, false)).addTamu(p); }
+function registerGuest() { if (expired()) { lockStaffSession('Sesi berakhir.'); return; } const p = { token: token(), nama: $('newGuestName').value, jenisKelamin: $('newGuestGender').value, asalDesa: $('newGuestVillage').value, keterangan: $('newGuestNote').value }; gas.run.withSuccessHandler(r => { msg('guestMessage', 'Tamu tersimpan: ' + r.nama + ' (' + r.id + ').', true); $('newGuestName').value = ''; $('newGuestGender').value = ''; $('newGuestVillage').value = ''; $('newGuestNote').value = ''; gas.run.withSuccessHandler(d => { tamuData = d || []; updateParticipantList(); updateRecapOptions(); updateMakeupParticipantOptions(); }).getTamuList({token:token()}); }).withFailureHandler(e => msg('guestMessage', e.message, false)).addTamu(p); }
 
 function resetIzinScheduleOptions() {
   izinScheduleRequestId++;
@@ -1833,7 +1833,7 @@ function loadDashboard() {
     } else {
       console.error('Dashboard:', message);
     }
-  }).getDashboard({});
+  }).getDashboard({token:token()});
 }
 
 function populateDashEventOptions(kindValue) {
@@ -1859,7 +1859,7 @@ function loadDashboardGroups() {
     const select = $('dashGroup');
     if (select) select.innerHTML = '<option value="">Kelompok gagal dimuat</option>';
     console.error('Daftar kelompok dashboard:', error && error.message ? error.message : error);
-  }).getJamaahList();
+  }).getJamaahList({token:token()});
 }
 function renderDashboardGroups() {
   ['dashGroup', 'graphGroup'].forEach(id => {
@@ -1991,7 +1991,7 @@ function loadGraphData() {
   if (!eventName) { msg('graphMessage','Pilih nama acara terlebih dahulu.',false); return; }
   if (level === 'Kelompok' && !group) { msg('graphMessage','Pilih nama kelompok terlebih dahulu.',false); return; }
   if (!period.start || !period.end || period.start > period.end) { msg('graphMessage','Periode grafik tidak valid.',false); return; }
-  const p = {tingkatKegiatan:level,jenisKegiatan:kind,namaAcara:eventName,tanggalMulai:period.start,tanggalSelesai:period.end};
+  const p = {token:token(),tingkatKegiatan:level,jenisKegiatan:kind,namaAcara:eventName,tanggalMulai:period.start,tanggalSelesai:period.end};
   if (group) p.kelompok = group;
   $('graphMessage').style.display = 'none';
   $('graphEmptyState').innerHTML = '<span class="spinner-border spinner-border-sm"></span><strong>Menyusun grafik...</strong><span>Mengambil data rekap dari server.</span>';
@@ -2060,7 +2060,7 @@ function loadEventDashboard() {
   const selectedGroup = level === 'Kelompok' ? String($('dashGroup')?.value || '').trim() : '';
   if (level === 'Kelompok' && !selectedGroup) { msg('eventDashboardResult','Pilih Nama Kelompok terlebih dahulu agar rekap dan persentasenya sesuai kelompok.',false); return; }
   if (!start || !end || start>end) { msg('eventDashboardResult','Rentang tanggal tidak valid. Periksa tanggal mulai dan selesai.',false); return; }
-  const p={tingkatKegiatan:level,jenisKegiatan:kind,namaAcara:eventName,tanggalMulai:start,tanggalSelesai:end,jenisPeserta:$('dashParticipantType')?.value||'semua'};
+  const p={token:token(),tingkatKegiatan:level,jenisKegiatan:kind,namaAcara:eventName,tanggalMulai:start,tanggalSelesai:end,jenisPeserta:$('dashParticipantType')?.value||'semua'};
   if (selectedGroup) p.kelompok = selectedGroup;
   const el=$('eventDashboardResult'); el.innerHTML='<div class="dash-empty-state"><span class="spinner-border spinner-border-sm"></span><strong>Menyusun rekap...</strong><span>Memeriksa data dan kelayakan peserta dari server.</span></div>';
   gas.run.withSuccessHandler(d=>{
@@ -2389,7 +2389,7 @@ function loadPersonalRecap() {
       }
     }).withFailureHandler(e=>{
       completed++; const card=document.createElement('div');card.className='alert alert-danger';card.textContent='Gagal memuat '+person.nama+': '+(e&&e.message?e.message:'Terjadi kesalahan');result.appendChild(card);
-    }).getPersonalAttendance(type, person.id);
+    }).getPersonalAttendance(type, person.id, token());
   });
 }
 
@@ -2424,7 +2424,7 @@ function loadPermissionRecap() {
   const result=$('permissionRecapResult');
   if (!start || !end || start>end) { result.innerHTML='<div class="alert alert-warning">Periksa tanggal mulai dan tanggal selesai.</div>'; return; }
   result.innerHTML='<div class="text-muted small"><span class="spinner-border spinner-border-sm me-2"></span>Memuat rekap izin dan sakit...</div>';
-  const p={tanggalMulai:start,tanggalSelesai:end,status:$('permRecapStatus').value,jenisPeserta:$('permRecapType').value,tingkat:$('permRecapLevel').value,kelompok:$('permRecapGroup').value,jenisKegiatan:$('permRecapKind').value,namaAcara:$('permRecapEvent').value,cari:$('permRecapSearch').value,jenisKelamin:$('permRecapGender')?.value||''};
+  const p={token:token(),tanggalMulai:start,tanggalSelesai:end,status:$('permRecapStatus').value,jenisPeserta:$('permRecapType').value,tingkat:$('permRecapLevel').value,kelompok:$('permRecapGroup').value,jenisKegiatan:$('permRecapKind').value,namaAcara:$('permRecapEvent').value,cari:$('permRecapSearch').value,jenisKelamin:$('permRecapGender')?.value||''};
   gas.run.withSuccessHandler(data=>{permissionRecapData=data||null;renderPermissionRecap();}).withFailureHandler(e=>{permissionRecapData=null;result.innerHTML='<div class="alert alert-danger">'+esc(e&&e.message?e.message:'Gagal memuat rekap izin dan sakit.')+'</div>';}).getPermissionRecapReport(p);
 }
 function renderPermissionRecap() {
@@ -3153,6 +3153,7 @@ function selectTodayActivity(ev, card) {
     status.textContent = (error && error.message) || 'Ringkasan belum dapat dimuat.';
     grid.querySelectorAll('strong').forEach(x => x.textContent = '—');
   }).getEventDashboard({
+    token: token(),
     tingkatKegiatan: ev.tingkatKegiatan || '',
     jenisKegiatan: ev.jenisKegiatan || '',
     namaAcara: ev.namaAcara || '',
