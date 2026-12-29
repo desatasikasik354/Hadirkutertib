@@ -18,22 +18,94 @@ module.exports = async function handler(req, res) {
     });
   }
 
+  // Lapisan allowlist tambahan. Otorisasi tetap wajib ditegakkan di Apps Script.
+  const ALLOWED_ACTIONS = new Set([
+    "verifyStaffPin",
+    "verifyStaffCredentials",
+    "listStaffAccounts",
+    "saveStaffAccount",
+    "setStaffAccountActive",
+    "getSdcFormOptions",
+    "getSdcScheduleOptions",
+    "searchSdcJamaah",
+    "submitSdcRequest",
+    "getAttendanceSessionOptions",
+    "getMakeupScheduleOptions",
+    "listSdcRequests",
+    "reviewSdcRequest",
+    "getSdcRequestStatus",
+    "verifyPiketPin",
+    "logoutStaff",
+    "getEventOptions",
+    "getPermissionAccessStatus",
+    "checkPermissionSession",
+    "getPermissionScheduleOptions",
+    "checkPermissionStaffSession",
+    "editAttendanceStatus",
+    "unlockPermissionAccess",
+    "getJamaahList",
+    "getSettingJamaahData",
+    "saveSettingJamaah",
+    "setJamaahArchiveStatus",
+    "saveGuardianRelations",
+    "getGuardianRelations",
+    "getEligibilitySettings",
+    "saveEligibilitySettings",
+    "getEligibilityCriteria",
+    "saveEligibilityCriteria",
+    "getMuslimunAssignmentData",
+    "saveMuslimunAssignments",
+    "getEligibilityOverview",
+    "getAdminEventRules",
+    "saveAdminEventRules",
+    "getTamuList",
+    "submitAttendanceByScan",
+    "submitAttendance",
+    "submitAttendanceFast",
+    "getManualAttendanceData",
+    "submitAttendanceBulk",
+    "submitAttendanceMakeup",
+    "getMakeupAttendanceStatuses",
+    "checkAttendanceSchedule",
+    "addTamu",
+    "submitPermission",
+    "getDashboard",
+    "getEventDashboard",
+    "getPersonalAttendance",
+    "getPermissionRecapReport",
+    "getDetailedRecapReport",
+    "getJadwalAmrin",
+    "getAmrinScheduleSeries",
+    "saveJadwalAmrin",
+    "saveJadwalAmrinBatch",
+    "updateJadwalAmrin",
+    "deleteJadwalAmrin",
+    "getAmrinScheduleTemplates",
+    "saveJadwalAmrinRecurring"
+  ]);
+
   const body = req.body || {};
-  if (typeof body.action !== 'string' || !Array.isArray(body.args)) {
+  if (typeof body.action !== 'string' || !ALLOWED_ACTIONS.has(body.action) || !Array.isArray(body.args) || body.args.length > 8) {
     return res.status(400).json({ ok: false, error: 'Format permintaan API tidak valid.' });
   }
+
+  const serializedBody = JSON.stringify(body);
+  if (Buffer.byteLength(serializedBody, 'utf8') > 50000) return res.status(413).json({ ok:false, error:'Permintaan terlalu besar.' });
 
   // Jangan mencatat secret, isi args, data jamaah, atau isi lengkap respons backend.
   const requestId = req.headers['x-vercel-id'] || req.headers['x-request-id'] || 'tidak-tersedia';
   const startedAt = Date.now();
   const action = body.action;
 
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 25000);
   try {
     const upstream = await fetch(gasUrl, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ secret, action, args: body.args }),
-      redirect: 'follow'
+      body: JSON.stringify({ secret, action, args: body.args, clientKey: String(req.headers['x-real-ip'] || (req.headers['x-forwarded-for'] || '').split(',').pop() || req.socket?.remoteAddress || 'unknown').trim().slice(0, 100) }),
+      redirect: 'follow',
+      signal: controller.signal
     });
 
     const raw = await upstream.text();
@@ -134,5 +206,7 @@ if (action === 'getManualAttendanceData') {
       error: 'Tidak dapat menghubungi backend Apps Script. Periksa log Vercel menggunakan Request ID.',
       requestId
     });
+  } finally {
+    clearTimeout(timeout);
   }
 };
