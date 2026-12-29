@@ -127,8 +127,8 @@ function rollbackTransactionById_(transactionId, confirmation) {
     if (!j.snapshot || !j.spreadsheetId || !j.expected) {
       throw new Error('Snapshot atau expected state transaksi tidak tersedia.');
     }
-    if (['COMPLETED', 'ROLLED_BACK', 'FAILED'].indexOf(j.status) >= 0) {
-      throw new Error('Transaksi terminal; rollback otomatis ditolak.');
+    if (['ROLLED_BACK', 'FAILED'].indexOf(j.status) >= 0) {
+      throw new Error('Transaksi sudah dibatalkan atau gagal; rollback ulang ditolak.');
     }
 
     const matchesExpected = hkTxVerifyExpected_(j.spreadsheetId, j.expected);
