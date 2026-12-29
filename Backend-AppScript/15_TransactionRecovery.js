@@ -3,6 +3,28 @@
  * Conservative journal reconciliation. Never blindly replay or restore.
  * Not connected to business endpoints in Phase 1.
  */
+/**
+ * Conservative ambiguity check: if the intended post-image is identical to
+ * the before-image, current values cannot prove whether the batch committed.
+ */
+function hkTxExpectedEqualsSnapshot_(expected, snapshot) {
+  if (!Array.isArray(expected) || !snapshot || !Array.isArray(snapshot.ranges)) return false;
+  return expected.every(function(item) {
+    const before = snapshot.ranges.filter(function(x) { return x.range === item.range; })[0];
+    if (!before || !Array.isArray(item.values) || !Array.isArray(before.values)) return false;
+    if (item.values.length !== before.values.length) return false;
+    return item.values.every(function(row, r) {
+      if (!Array.isArray(row) || !Array.isArray(before.values[r]) ||
+          row.length !== before.values[r].length) return false;
+      return row.every(function(value, col) {
+        const intended = hkTxToExtendedValue_(value);
+        const prior = before.values[r][col] || null;
+        return JSON.stringify(intended) === JSON.stringify(prior);
+      });
+    });
+  });
+}
+
 function recoverPendingTransactions_() {
   const lock = LockService.getScriptLock();
   lock.waitLock(HK_TX_CONFIG.LOCK_TIMEOUT_MS);
@@ -42,6 +64,13 @@ function recoverPendingTransactions_() {
             hkTxSetIdempotency_(j.idempotencyKey, j.transactionId, j.payloadDigest, 'RECOVERY_REQUIRED', null);
             report.needsReview++;
           }
+        } else if (['COMMITTING', 'COMMITTED', 'VERIFIED', 'RECOVERY_REQUIRED'].indexOf(j.status) >= 0 &&
+                   hkTxExpectedEqualsSnapshot_(j.expected, j.snapshot)) {
+          j.status = 'RECOVERY_REQUIRED';
+          j.recoveryNote = 'Before-image equals intended post-image; current values cannot prove whether commit occurred. Manual review required.';
+          hkTxSetIdempotency_(j.idempotencyKey, j.transactionId, j.payloadDigest,
+            'RECOVERY_REQUIRED', null);
+          report.needsReview++;
         } else if (j.expected && j.expected.length &&
                    hkTxVerifyExpected_(j.spreadsheetId, j.expected)) {
           j.status = 'COMPLETED';
