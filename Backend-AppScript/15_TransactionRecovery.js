@@ -24,8 +24,20 @@ function recoverPendingTransactions_() {
       if (['COMPLETED', 'ROLLED_BACK', 'FAILED'].indexOf(j.status) >= 0) continue;
 
       try {
-        if (j.expected && j.expected.length &&
-            hkTxVerifyExpected_(j.spreadsheetId, j.expected)) {
+        // These states are guaranteed to precede the business batch request.
+        // Do not compare expected values here: they may coincidentally match old data.
+        if (['CREATED', 'PREPARED', 'SNAPSHOTTED'].indexOf(j.status) >= 0) {
+          j.status = 'FAILED';
+          j.recoveryNote = 'Interrupted before COMMITTING; business batch was not issued.';
+          hkTxSetIdempotency_(j.idempotencyKey, j.transactionId, j.payloadDigest, 'FAILED', null);
+          report.failed++;
+        } else if (j.status === 'ROLLING_BACK' && j.snapshot &&
+                   hkTxCurrentMatchesSnapshot_(j.spreadsheetId, j.snapshot)) {
+          j.status = 'ROLLED_BACK';
+          j.recoveryNote = 'Before-image matches after interrupted compensation; rollback finalized.';
+          hkTxSetIdempotency_(j.idempotencyKey, j.transactionId, j.payloadDigest, 'ROLLED_BACK', null);
+        } else if (j.expected && j.expected.length &&
+                   hkTxVerifyExpected_(j.spreadsheetId, j.expected)) {
           j.status = 'COMPLETED';
           j.result = j.result || {transactionId: j.transactionId, status: 'COMPLETED'};
           j.recoveryNote = 'Expected values verified; transaction finalized by recovery.';
@@ -34,7 +46,6 @@ function recoverPendingTransactions_() {
           report.completed++;
         } else if (j.snapshot &&
                    hkTxCurrentMatchesSnapshot_(j.spreadsheetId, j.snapshot)) {
-          // The batch was not applied; no business data needs restoring.
           j.status = 'FAILED';
           j.recoveryNote = 'Current data matches before-image snapshot; commit was not applied.';
           hkTxSetIdempotency_(j.idempotencyKey, j.transactionId, j.payloadDigest, 'FAILED', null);
