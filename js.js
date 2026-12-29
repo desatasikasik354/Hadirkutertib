@@ -399,6 +399,11 @@ const done = r => {
  sessionStorage.setItem(KEY.DISPLAY, accountDisplayName); localStorage.setItem(KEY.DISPLAY, accountDisplayName);
  sessionStorage.setItem(KEY.SCOPE, r.scope || 'ALL'); localStorage.setItem(KEY.SCOPE, r.scope || 'ALL');
  touch(); cancelStaffAccess(); renderLock(); refreshSdcNavIndicator();
+ // Setelah login berhasil, muat ulang master Jamaah dengan token sesi yang baru.
+ // loadPeople() saat startup dapat berjalan sebelum login dan ditolak oleh endpoint
+ // yang sekarang dilindungi autentikasi; tanpa pemanggilan ulang, filter kelompok kosong.
+ loadPeople();
+ loadDashboardGroups();
  if(scheduleToApply) applyAttendanceSchedule(scheduleToApply);
  const attendanceBtn=document.querySelector('#mainTabs button[data-bs-target="#tabPetugas"]'); if(attendanceBtn&&window.bootstrap) bootstrap.Tab.getOrCreateInstance(attendanceBtn).show();
  $('activeEventBadge').textContent = (eventContext?.namaAcara || 'Pilih acara') + ' — ' + (r.displayName || r.username || 'petugas');
